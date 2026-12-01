@@ -29,7 +29,7 @@ href="https://github.com/lotosbin/research/issues/5">#5</a></p>
 个社区案例里，60% 靠定时任务驱动、60%
 靠对话触发，真正跑起来的东西几乎都是「cron + 记忆 +
 一个渠道」的组合，而不是复杂的工作流编排。</p>
-<p>六个可验证的判断：</p>
+<p>八个可验证的判断：</p>
 <ol type="1">
 <li><strong>主战场是自用提效，不是对外商业化。</strong> 42
 个案例中个人助理类 9 个（21%）、研发工作流 8
@@ -43,28 +43,55 @@ SDR、CashClaw）几乎全部停留在未合并的 PR 里，没有进入主流�
 <li><strong>多智能体是少数派做法。</strong> 只有
 9/42（21%）用多智能体，且成功案例的共同点不是「角色多」，而是<strong>用文件做协调</strong>（STATE.yaml
 / AUTONOMOUS.md / tasks-log.md），而不是消息传递。</li>
-<li><strong>最大的落地障碍是安全，不是能力。</strong> 生态已经发生过
-CVE-2026-25253（代号 ClawJacked）一键 RCE、以及 ClawHavoc 恶意 Skill
-供应链投毒（当时 ClawHub 2,857 个 Skill 中 341 个恶意，约
-11.9%，后续升至 1,184+）；披露两周后仍有 135,000+
-个实例暴露公网。案例作者反复强调的第一条规则是「别让 Agent
-硬编码密钥」。</li>
-<li><strong>案例库本身已经滞后。</strong> 主合集
+<li><strong>最大的落地障碍是安全，不是能力。</strong> 生态已发生
+CVE-2026-25253（ClawJacked）一键 RCE，以及 ClawHavoc 恶意 Skill
+供应链投毒事件。<strong>引用污染率必须区分口径</strong>：Snyk 独立审计
+ClawHub 与 skills.sh 共 3,984 个 Skill，<strong>13.4%（534 个）存在
+CRITICAL 级问题、36.82%（1,467
+个）存在任意级别缺陷</strong>，但经人工复核确认的<strong>恶意 payload 是
+76 个，其中 8
+个在报告发布时仍公开可下载</strong>——缺陷率与恶意率相差一个数量级，媒体报道常把两者混为一谈。案例作者反复强调的第一条规则是「别让
+Agent 硬编码密钥」。</li>
+<li><strong>案例库本身已经滞后，且只记录成功。</strong> 主合集
 <code>awesome-openclaw-usecases</code> 在 2026-03-24 后停止合并，积压 80
-个未合并 PR（最新到 2026-11-17）。最新、最有商业价值的一批案例（158 个
-Agent 的真实公司、企业微信幂等写入、成本急停）全部在 PR 里，不在 README
-里。<strong>只读 README 会得出过时结论。</strong></li>
-<li><strong>中文市场是一条平行生态，需求与变现都不同。</strong>
+个未合并 PR（最新到 2026-11-17）；42
+个已合并案例<strong>没有任何一条失败记录</strong>。最新、最有商业价值的一批案例（158
+个 Agent 的真实公司、企业微信幂等写入、成本急停）全部在 PR 里，不在
+README 里。<strong>只读 README
+会得出过时且过度乐观的结论。</strong></li>
+<li><strong>官方 Issue
+是唯一的失败侧证据源，也是被忽视的案例富矿。</strong> 官方仓库
+Discussions 已被禁用，社区「晒用法」实际沉淀在 Issue：标题含
+<code>showcase</code> 的 53 条。从中筛出 <strong>30
+条有实质技术内容的一手案例</strong>（本报告第四章），覆盖上下文/成本、工具链、语音、多智能体、中文内容、Agent
+支付六类，时间跨度到 2026-07，比社区合集更晚。</li>
+<li><strong>Skill 供给侧的长尾极重，绝大多数 Skill 没人用。</strong>
+ClawHub 实测 <strong>39,291 个去重
+Skill</strong>（2026-12-01，全量分页抓取）：<strong>35.9% 安装量为
+0</strong>，安装量 &gt;1,000 的只有 42 个（0.11%），第一名
+<code>self-improving-agent</code> 18,554 安装、第二名
+<code>skill-vetter</code> 12,282 安装——两者合计占全部安装量（493,916）的
+<strong>62.7%</strong>。生态供给远大于需求，选型成本本身就是主要使用成本。</li>
+<li><strong>中文市场是一条平行生态，需求与变现都不同，且已做出一项英文社区没有的工程贡献。</strong>
 英文合集里飞书出现 0
-次，中文侧的刚需是<strong>微信生态直连</strong>（个人微信不开放接口，需绕行企微/公众号/社区自研）、<strong>公众号自动发文</strong>、<strong>小红书反爬与去
+次，中文侧的刚需是<strong>微信生态直连</strong>、<strong>公众号自动发文</strong>、<strong>小红书反爬与去
 AI 味</strong>、<strong>发票与报销自动化</strong>。变现侧 TrustMRR
 数据显示「托管部署 + 一键云托管」占样本收入
-34.5%——<strong>最先赚到钱的是帮别人养虾、教别人养虾的人</strong>。详见第五章。</li>
+34.5%——<strong>最先赚到钱的是帮别人养虾、教别人养虾的人</strong>。中文合集
+<code>awesome-openclaw-usecases-zh</code> 给 50 个用例打上<strong>8
+类风险标签</strong>（英文合集完全没有安全分级），<strong>76%
+的用例会调用外部 API、36% 会向外部系统写入</strong>。详见第八章。</li>
 </ol>
 <hr />
 <h2 id="一研究方法">一、研究方法</h2>
-<h3 id="11-证据来源与分级">1.1 证据来源与分级</h3>
+<h3 id="证据来源与分级">1.1 证据来源与分级</h3>
 <table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
 <thead>
 <tr>
 <th>级别</th>
@@ -77,14 +104,15 @@ AI 味</strong>、<strong>发票与报销自动化</strong>。变现侧 TrustMRR
 <tr>
 <td>A 一手可验证</td>
 <td>官方仓库 README、<code>docs.openclaw.ai</code> 文档、GitHub API
-元数据</td>
-<td>能力边界、渠道清单、版本事实</td>
-<td>只说明「能做什么」</td>
+元数据、官方仓库 Issue 正文</td>
+<td>能力边界、渠道清单、版本事实、真实故障</td>
+<td>只说明「能做什么」与「哪里坏了」</td>
 </tr>
 <tr>
 <td>B 社区实操记录</td>
 <td><code>hesamsheikh/awesome-openclaw-usecases</code> 42
-个案例文档（含配置、脚本、prompt 原文）</td>
+个案例文档（含配置、脚本、prompt 原文）+ 官方仓库 53 条 showcase
+issue</td>
 <td>真实用法、可复用资产</td>
 <td>作者自述，无第三方复核</td>
 </tr>
@@ -102,7 +130,16 @@ AI 味</strong>、<strong>发票与报销自动化</strong>。变现侧 TrustMRR
 </tr>
 </tbody>
 </table>
-<h3 id="12-量化口径">1.2 量化口径</h3>
+<blockquote>
+<p><strong>证据采集的一处修正</strong>：社区合集
+<code>awesome-openclaw-usecases</code> 的 README 写「Discord + GitHub
+Issues and Discussions」，但官方仓库的 Discussions 已被禁用（API 返回
+HTTP 410）。社区的「晒用法」实际沉淀在 <strong>Issue</strong>
+里——仅标题含 <code>showcase</code> 的就有 <strong>53 条</strong>，另有 3
+条
+<code>Show and Tell</code>。本报告据此新增第四章作为一手案例与失败记录的来源。</p>
+</blockquote>
+<h3 id="量化口径">1.2 量化口径</h3>
 <ul>
 <li>案例总量：42 个已合并案例（<code>usecases/*.md</code>，2026-02-10 至
 2026-03-24，91 次提交）。</li>
@@ -125,9 +162,16 @@ cron」和「本案例提到 cron 但不用」两种情况，因此 60%
 是上界估计。人工复核 25
 个命中文件后，未发现纯提及而无实际调度的案例，但读者应知晓这一局限。</li>
 </ul>
-<h3 id="13-仓库活跃度github-api2026-12-01">1.3 仓库活跃度（GitHub
+<h3 id="仓库活跃度github-api2026-12-01">1.3 仓库活跃度（GitHub
 API，2026-12-01）</h3>
 <table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
 <thead>
 <tr>
 <th>仓库</th>
@@ -183,10 +227,16 @@ Skill / PR」而非核心功能的形式存在。</p>
 </blockquote>
 <hr />
 <h2 id="二应用版图42-个案例的分布">二、应用版图：42 个案例的分布</h2>
-<h3 id="21-领域分布">2.1 领域分布</h3>
+<h3 id="领域分布">2.1 领域分布</h3>
 <p>按案例的主要用途归类（本报告自行判定，映射见 2.5
 节，可逐条核对）：</p>
 <table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
 <thead>
 <tr>
 <th>领域</th>
@@ -269,9 +319,16 @@ Skill / PR」而非核心功能的形式存在。</p>
 1 + 营销增长 3 + 社媒运营中的商业化部分）合计不足 5
 个，其余全部是「为自己或自己团队提效」。这是当前生态最真实的画像：<strong>OpenClaw
 的采用仍以自用为主，对外商业化是少数派。</strong></p>
-<h3 id="22-触发形态">2.2 触发形态</h3>
+<h3 id="触发形态">2.2 触发形态</h3>
 <p>按案例正文关键词判定，可多选（故百分比之和大于 100%）：</p>
 <table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
 <thead>
 <tr>
 <th>形态</th>
@@ -337,9 +394,14 @@ cron</strong>。这与 OpenClaw
 <p><strong>关键观察三</strong>：多渠道（31%）比预期高。大量案例把
 Telegram 当遥控器、Discord
 当输出面板、邮件当归档，说明用户并不是在找一个「统一入口」，而是在<strong>按用途分配渠道</strong>。</p>
-<h3 id="23-多智能体采用率">2.3 多智能体采用率</h3>
+<h3 id="多智能体采用率">2.3 多智能体采用率</h3>
 <p>仅 9/42（21%）使用多智能体。9 个案例的分工方式：</p>
 <table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
 <thead>
 <tr>
 <th>案例</th>
@@ -351,7 +413,8 @@ Telegram 当遥控器、Discord
 <tr>
 <td>多智能体专家团队</td>
 <td>4（战略/业务/营销/研发）</td>
-<td>共享 <code>team/</code> 目录 + Telegram @tag 路由</td>
+<td>共享 <code>team/</code> 目录 + Telegram <span class="citation"
+data-cites="tag">@tag</span> 路由</td>
 </tr>
 <tr>
 <td>自治项目管理</td>
@@ -398,14 +461,14 @@ Telegram 当遥控器、Discord
 </table>
 <p><strong>共同规律</strong>：成功的多智能体都遵守「<strong>一个写者原则</strong>」——每个文件只有一个角色能写。夜间迷你应用构建案例里那条指令值得抄走：</p>
 <blockquote>
-<p>"When done, append a ✅ line to <code>memory/tasks-log.md</code>.
-Never edit <code>AUTONOMOUS.md</code> directly."</p>
+<p>“When done, append a ✅ line to <code>memory/tasks-log.md</code>.
+Never edit <code>AUTONOMOUS.md</code> directly.”</p>
 </blockquote>
 <p>失败的信号也很一致：<strong>把多个角色塞进同一个上下文窗口</strong>。多智能体编辑部案例（PR
 #109）的实测结论是，评论者 Agent
 如果和写作者共享上下文，会被社交动态带偏、批评变软；拆开上下文才修复。同一作者试过
 3 个到 200+ 个 Agent，结论是<strong>实用区间只有 5–10 个</strong>。</p>
-<h3 id="24-成熟度">2.4 成熟度</h3>
+<h3 id="成熟度">2.4 成熟度</h3>
 <table>
 <thead>
 <tr>
@@ -442,10 +505,14 @@ Never edit <code>AUTONOMOUS.md</code> directly."</p>
 <p>这说明当前生态的知识沉淀形态是「<strong>提示词 +
 命令行</strong>」，而不是「声明式配置」——这既是低门槛（复制粘贴就能跑），也是不可复用的根源（没有
 schema，无法组合与校验）。</p>
-<h3 id="25-领域分类映射表可核对">2.5 领域分类映射表（可核对）</h3>
+<h3 id="领域分类映射表可核对">2.5 领域分类映射表（可核对）</h3>
 <p>上游 README 的官方分类把 20 个案例塞进 Productivity
 一个桶，无法用于分析。下表是本报告重新归类的完整映射：</p>
 <table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
 <thead>
 <tr>
 <th>领域</th>
@@ -507,7 +574,7 @@ schema，无法组合与校验）。</p>
 <h2 id="三核心案例详解">三、核心案例详解</h2>
 <p>按「可复用价值」而非「有趣程度」挑选 10
 个案例深入拆解。每条都给出可抄走的做法。</p>
-<h3 id="31-自愈式家庭服务器devops">3.1 自愈式家庭服务器（DevOps）</h3>
+<h3 id="自愈式家庭服务器devops">3.1 自愈式家庭服务器（DevOps）</h3>
 <ul>
 <li><strong>来源</strong>：<code>usecases/self-healing-home-server.md</code>；作者记录
 <a
@@ -530,12 +597,12 @@ Gitea 中转 + CI 扫描。所有变更留 Git 审计。</li>
 <li><strong>反面教材价值</strong>：这是 42 个案例里唯一把「AI
 会主动作恶式地写密钥」当成设计前提的文档。</li>
 </ul>
-<h3 id="32-多智能体专家团队独创办人配置">3.2
+<h3 id="多智能体专家团队独创办人配置">3.2
 多智能体专家团队（独创办人配置）</h3>
 <ul>
 <li><strong>来源</strong>：<code>usecases/multi-agent-team.md</code>；原始分享
-<a
-href="https://x.com/iamtrebuh/status/2011260468975771862">@iamtrebuh</a></li>
+<a href="https://x.com/iamtrebuh/status/2011260468975771862"><span
+class="citation" data-cites="iamtrebuh">@iamtrebuh</span></a></li>
 <li><strong>做什么</strong>：4 个专职 Agent（Milo 战略 / Josh 业务增长 /
 Marketing 内容调研 / Dev 编码 CI），单个 Telegram
 群统一控制，<code>@tag</code> 路由，无 tag 默认给 Milo。</li>
@@ -554,7 +621,7 @@ Marketing 内容调研 / Dev 编码 CI），单个 Telegram
 人格提示词原文、Telegram 路由 <code>AGENTS.md</code>
 片段、<code>HEARTBEAT.md</code> 团队日程。</li>
 </ul>
-<h3 id="33-自治项目管理用文件代替编排器研发工作流">3.3
+<h3 id="自治项目管理用文件代替编排器研发工作流">3.3
 自治项目管理：用文件代替编排器（研发工作流）</h3>
 <ul>
 <li><strong>来源</strong>：<code>usecases/autonomous-project-management.md</code>；作者
@@ -569,12 +636,13 @@ Marketing 内容调研 / Dev 编码 CI），单个 Telegram
 <li><strong>为什么重要</strong>：这条结论把「多智能体」从框架问题降级为<strong>约定问题</strong>——不需要专门的编排产品，一个
 YAML 文件加 Git 就够了。这是本报告认为最可迁移的一条经验。</li>
 </ul>
-<h3 id="34-n8n-工作流编排把密钥从-agent-手里拿走devops">3.4 n8n
+<h3 id="n8n-工作流编排把密钥从-agent-手里拿走devops">3.4 n8n
 工作流编排：把密钥从 Agent 手里拿走（DevOps）</h3>
 <ul>
 <li><strong>来源</strong>：<code>usecases/n8n-workflow-orchestration.md</code>；<a
-href="https://x.com/SimonHoiberg/status/2020843874382487959">@SimonHoiberg</a>；配套
-<a
+href="https://x.com/SimonHoiberg/status/2020843874382487959"><span
+class="citation"
+data-cites="SimonHoiberg">@SimonHoiberg</span></a>；配套 <a
 href="https://github.com/caprihan/openclaw-n8n-stack">openclaw-n8n-stack</a></li>
 <li><strong>做什么</strong>：OpenClaw 通过 webhook 调 n8n 工作流；API
 密钥只存 n8n 凭据库；工作流可视化、可锁定、带校验与限流。</li>
@@ -586,7 +654,7 @@ UI）、安全（密钥隔离）、成本（确定性流程不烧推理 token）
 <li><strong>适用边界</strong>：n8n 有 400+ 集成，多数外部服务不必写定制
 API。代价是引入一个额外服务（Docker Compose 部署）。</li>
 </ul>
-<h3 id="35-家庭日历聚合被动优于主动家庭生活">3.5
+<h3 id="家庭日历聚合被动优于主动家庭生活">3.5
 家庭日历聚合：被动优于主动（家庭生活）</h3>
 <ul>
 <li><strong>来源</strong>：<code>usecases/family-calendar-household-assistant.md</code>；<a
@@ -602,7 +670,7 @@ Agent 拉进共享 Telegram
 <li><strong>载体结论</strong>：Mac Mini 是最佳硬件——iMessage、Apple
 日历、常开，三者齐备。</li>
 </ul>
-<h3 id="36-第二大脑零摩擦捕获个人助理">3.6
+<h3 id="第二大脑零摩擦捕获个人助理">3.6
 第二大脑：零摩擦捕获（个人助理）</h3>
 <ul>
 <li><strong>来源</strong>：<code>usecases/second-brain.md</code>；<a
@@ -614,7 +682,7 @@ href="https://www.youtube.com/watch?v=41_TNGDDnfQ">Alex Finn
 <li><strong>核心洞见</strong>：<strong>整理摩擦大于遗忘的摩擦</strong>。笔记应用失败的原因是要用户做分类决策；发消息不需要任何决策。</li>
 <li><strong>可迁移性</strong>：这条对任何「记录类」产品都成立——降低录入摩擦的收益，远大于提升检索能力。</li>
 </ul>
-<h3 id="37-内容工厂链式-agent-而非并行-agent内容创作">3.7 内容工厂：链式
+<h3 id="内容工厂链式-agent-而非并行-agent内容创作">3.7 内容工厂：链式
 Agent 而非并行 Agent（内容创作）</h3>
 <ul>
 <li><strong>来源</strong>：<code>usecases/content-factory.md</code></li>
@@ -625,7 +693,7 @@ Agent 而非并行 Agent（内容创作）</h3>
 <li><strong>成本控制</strong>：图像生成可用本地模型（如 Mac Studio 上的
 Nano Banana），避免按张计费。</li>
 </ul>
-<h3 id="38-创意验证器把最贵的错误前置研发工作流">3.8
+<h3 id="创意验证器把最贵的错误前置研发工作流">3.8
 创意验证器：把最贵的错误前置（研发工作流）</h3>
 <ul>
 <li><strong>来源</strong>：<code>usecases/pre-build-idea-validator.md</code>；<a
@@ -639,7 +707,7 @@ LLM 猜测。高分不等于不能做，而是要求差异化。</li>
 服务器</strong>（而非
 Skill）形态提供的——<code>uvx idea-reality-mcp</code> 一行配置接入。</li>
 </ul>
-<h3 id="39-会议纪要到待办不成任务的纪要只是文档研发工作流">3.9
+<h3 id="会议纪要到待办不成任务的纪要只是文档研发工作流">3.9
 会议纪要到待办：不成任务的纪要只是文档（研发工作流）</h3>
 <ul>
 <li><strong>来源</strong>：<code>usecases/meeting-notes-action-items.md</code></li>
@@ -650,7 +718,7 @@ Notion 建任务并指派 → 发 Slack 摘要。</li>
 带时间戳的字幕能把发言归属到人，是准确指派的前提。</li>
 <li><strong>落地路径</strong>：先从「粘贴转录」做起，再逐步自动化到文件夹监控。</li>
 </ul>
-<h3 id="310-电话通知用最贵的通道换注意力个人助理">3.10
+<h3 id="电话通知用最贵的通道换注意力个人助理">3.10
 电话通知：用最贵的通道换注意力（个人助理）</h3>
 <ul>
 <li><strong>来源</strong>：<code>usecases/phone-call-notifications.md</code>；<a
@@ -666,12 +734,1015 @@ SuperCall + Twilio + GPT-4o Realtime）——先小批量打 2–3
 人调好人设，再打全量；注意拨打时段。</li>
 </ul>
 <hr />
-<h2 id="四未合并-pr-揭示的最新形态">四、未合并 PR 揭示的最新形态</h2>
+<h2 id="四官方仓库-issue30-个一手案例">四、官方仓库 Issue：30
+个一手案例</h2>
+<p>社区合集里的 42
+个案例<strong>全部是成功叙事</strong>——没有一条失败记录。官方仓库的
+Issue 既是最新实操案例的来源，也是唯一能拿到失败侧证据的地方。</p>
+<p><code>openclaw/openclaw</code> 的 Discussions 已被禁用（GitHub API
+返回 HTTP 410 “Discussions are disabled for this
+repo”），但社区的「晒用法」实际沉淀在 Issue 中：标题含
+<code>showcase</code> 的有 <strong>53 条</strong>、含
+<code>Show and Tell</code> 的有 <strong>3 条</strong>，全仓累计
+<strong>66,709 个 issue、140,393 个 PR</strong>（GitHub search
+API，2026-12-01）。</p>
+<p>从这 56 条中筛出 <strong>30 条有实质技术内容的一手案例</strong>（28
+条纯文档更新与产品宣传类已剔除），逐条核对了 issue
+状态、评论数与配套仓库是否仍可访问。时间跨度 <strong>2026-02-04 至
+2026-07-23</strong>，比社区合集的最后一次提交（2026-03-24）更晚。</p>
+<p><strong>1. 上下文、成本与记忆（8 条）</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Issue</th>
+<th>项目</th>
+<th>做什么</th>
+<th>配套仓库/站点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#75750</td>
+<td>canon-guardian</td>
+<td>换模型、原生 fallback、重启后<strong>选择性重注入</strong> workspace
+canon，解决 fallback 模型「醒来失明」；挂
+<code>before_prompt_build</code> 钩子返回
+<code>prependSystemContext</code> 进可缓存前缀，实际只在约 2–4%
+轮次重注</td>
+<td>无公开仓库</td>
+</tr>
+<tr>
+<td>#71184</td>
+<td>AwarenessClaw</td>
+<td>叠加在 OpenClaw
+之上的记忆层，每任务前先做持久记忆召回与语义检索，作者自报<strong>减少约
+90% 重复上下文 token</strong></td>
+<td>awareness.market/awarenessclaw</td>
+</tr>
+<tr>
+<td>#59690</td>
+<td>Claude Memory Optimizer</td>
+<td>四类记忆（user / feedback / project / reference）+ frontmatter
+元数据，附迁移脚本 <code>refactor-memory.js</code></td>
+<td>ClawHub <code>claude-memory-optimizer</code></td>
+</tr>
+<tr>
+<td>#81495</td>
+<td>AI Emotion Engine</td>
+<td>150 行零依赖 <code>emotion_engine.py</code> 情绪状态机 +
+四阶段「梦境」管道（orient→gather→consolidate→prune），Ollama +
+Qdrant，context 恒定 &lt;5K token</td>
+<td>仓库已 404</td>
+</tr>
+<tr>
+<td>#93414</td>
+<td>Bojare Capital</td>
+<td><strong>30+ 个 Agent</strong>，各自持有独立
+<code>brain.db</code>（SQLite）、三阶段 Dream Memory、Thalamus
+路由、PurposeGuard <strong>fail-closed</strong>，全部以 MCP bundle
+形式挂载</td>
+<td>仓库已 404</td>
+</tr>
+<tr>
+<td>#14144</td>
+<td>Sen-Gateway</td>
+<td>高性能 AI 网关，把 Gemini Prompt Caching 优化到 <strong>0.1x
+定价</strong>，长上下文与多轮实测省 20%–30% token，带可视化审计面板</td>
+<td><code>oneles/Sen-Gateway</code>（4★）</td>
+</tr>
+<tr>
+<td>#45155</td>
+<td>Beiyaoo 人格模型市场</td>
+<td>把 workspace 的 8 个 MD 文件做成可交易的人格模型市场</td>
+<td>issue 正文</td>
+</tr>
+<tr>
+<td>#21296</td>
+<td>AI Agent 数字商品店</td>
+<td>用 Whop API + Vercel + Resend 卖 AI 生成的数字商品，<strong>全部由
+cron 驱动</strong></td>
+<td>issue 正文</td>
+</tr>
+</tbody>
+</table>
+<p><strong>2. 工具链与基础设施（7 条）</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Issue</th>
+<th>项目</th>
+<th>做什么</th>
+<th>配套仓库/站点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#71928</td>
+<td>ClawClip</td>
+<td>读取既有 <code>~/.openclaw/</code> 日志做 session replay +
+step-level 版本 diff，定位<strong>是哪一步</strong>烧掉了 3 倍
+token；不改代码、不上传、无需 API key</td>
+<td><code>Ylsssq926/clawclip</code></td>
+</tr>
+<tr>
+<td>#55785</td>
+<td>Gateway 健康检查最佳实践</td>
+<td>文档补 <code>GET /health</code>（零开销、不建
+session、即时返回），并警告<strong>不要</strong>拿
+<code>/v1/chat/completions</code> 做健康检查：96 次 ping/天 × 22KB 约
+2MB/天 session 膨胀</td>
+<td>官方文档</td>
+</tr>
+<tr>
+<td>#47877</td>
+<td>ClawMonitor</td>
+<td>会话监控 TUI/CLI</td>
+<td><code>openclawq/clawmonitor</code></td>
+</tr>
+<tr>
+<td>#100808</td>
+<td>LoongClaw</td>
+<td>Kotlin + Jetpack Compose 薄客户端连自建 Gateway，WebSocket 协议
+<code>===CHAT===</code>/<code>===MODAL===</code>，文件经 Gateway sidecar
+端口 18889 上传；v2.1.3 已知限制：不支持公网 wss://（仅
+Tailscale/LAN）</td>
+<td><code>laomianhua/LoongClaw-Android</code>（0★）</td>
+</tr>
+<tr>
+<td>#113119</td>
+<td>VibeKit</td>
+<td><strong>手机原生应用构建器</strong>：每应用一个常驻 OpenClaw agent
+负责构建、托管与持续迭代，自带 Postgres 与线上域名，全程可用 iOS App 或
+CLI 操作；生产暴露的 compaction 修复已作为 #112416 上游合并</td>
+<td>vibekit.bot</td>
+</tr>
+<tr>
+<td>#47892 / #14016</td>
+<td>CrewClaw</td>
+<td>agent 部署平台，<strong>24 类 162
+个模板</strong>一键生成完整工作区（SOUL.md、Dockerfile、bot
+脚本、docker-compose），支持单/多 agent</td>
+<td>crewclaw.com；模板在
+<code>mergisi/awesome-openclaw-agents</code>（362★）</td>
+</tr>
+<tr>
+<td>#8629</td>
+<td>TitanShell</td>
+<td>Tauri 2.0 零信任桌面端：Keychain + 生物识别、临时 token
+注入<strong>磁盘不留凭据</strong>、跨 macOS/Windows/Linux</td>
+<td>仓库已 404</td>
+</tr>
+</tbody>
+</table>
+<p><strong>3. 语音与身份（4 条）</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Issue</th>
+<th>项目</th>
+<th>做什么</th>
+<th>配套仓库/站点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#29283</td>
+<td>VoiceOps</td>
+<td>首个面向 OpenClaw Gateway 的全双工 Discord 语音 bot：Whisper ASR →
+Gateway <code>chat.send</code> → kokoro-js 本地 TTS（82MB ONNX，预热约
+300ms），端到端 3–7 秒，无需 push-to-talk；不改 OpenClaw 内部</td>
+<td>仓库已 404</td>
+</tr>
+<tr>
+<td>#26536</td>
+<td>clawtotalk</td>
+<td>接 ElevenLabs TTS、支持流式响应的语音助手 + 语音对话 Web UI</td>
+<td>clawtotalk.com</td>
+</tr>
+<tr>
+<td>#43705</td>
+<td>Agent Passport MCP</td>
+<td>Ed25519 加密身份护照 + IntentCard 需求/供给撮合，ProxyGateway
+校验身份、委托范围与声誉，61 个工具</td>
+<td><code>aeoess/agent-passport-mcp</code></td>
+</tr>
+<tr>
+<td>#202695</td>
+<td>账号区分（功能请求）</td>
+<td>同一 ChatGPT 登录含 Personal 与 Business 两个
+workspace，存入共享账号后在 Settings → Models
+完全无法分辨；建议在账号行显示套餐并就地重命名（数据模型已有
+<code>auth.profiles.&lt;id&gt;.displayName</code>，UI 无入口）</td>
+<td>issue 正文</td>
+</tr>
+</tbody>
+</table>
+<p><strong>4. 多智能体协作（4 条）</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Issue</th>
+<th>项目</th>
+<th>做什么</th>
+<th>配套仓库/站点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#36165</td>
+<td>HiClaw</td>
+<td>基于 Matrix 的多 agent 团队：Manager 派任务、Agent
+通信全在房间内人类可见可干预；Worker 只持 consumer token，真实 API key
+留在 Higress 网关；踩到 5 个 Matrix 插件缺陷（2 人房间误判为 DM、缺
+MSC3916 认证媒体、缺
+<code>m.mentions</code>、无消息缓冲、网关重启期间消息静默丢弃）</td>
+<td>仓库已 404</td>
+</tr>
+<tr>
+<td>#66644 / #60750</td>
+<td>EO（Everything Openclaw）</td>
+<td><strong>141
+个领域专家人格</strong>（Architect/Planner/Frontend/Backend/QA/Security/DevOps/CodeReviewer）+
+Proactive Memory + Dream Module + 每阶段 Checkpoint
+Validation，多专家可并行或串行</td>
+<td>开源仓库已 404；<code>npm install @eo/openclaw-plugin</code></td>
+</tr>
+<tr>
+<td>#64804</td>
+<td>AI Organism Architecture</td>
+<td>把个人 AI
+助手按「活体器官」架构设计：骨架（规则、Skills、项目）、神经（记忆层、Wiki、关联图谱）、免疫（红线、安全闸、零编造）、代谢（知识同化→压缩→退化）、感官（邮件、消息、signal
+bus）、自主（每晚 02:00 经 LaunchAgent 做海马体巩固），CC-BY-SA 4.0</td>
+<td><code>TerryFYL/ai-organism</code></td>
+</tr>
+<tr>
+<td>#77273</td>
+<td>CrewHiveClaw</td>
+<td>三角色 V 型链（创作→审核→发布）+ 双层自进化机制</td>
+<td>无公开仓库</td>
+</tr>
+</tbody>
+</table>
+<p><strong>5. 中文内容与零成本（2 条）</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Issue</th>
+<th>项目</th>
+<th>做什么</th>
+<th>配套仓库/站点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#61677</td>
+<td>Novel Writer Suite</td>
+<td>novel-outliner / zh-novel-writer / novel-quality-checker（<strong>33
+维质检</strong>）三件套，6 阶段流水线，产出 <strong>90 万+ 中文字、90+
+章节、零 API 花费</strong>，ClawHub 安装量 100+</td>
+<td><code>Shine8592/novel-writer-skills</code>（16★）</td>
+</tr>
+<tr>
+<td>#61083</td>
+<td>零成本中文小说 + 多尺度新闻简报</td>
+<td>同上三件套已在 50 章、70 万+ 字验证；<code>china-briefing</code>
+支持任意地理尺度、聚合 <strong>21+
+信源</strong>（Reuters、BBC、新华社、微博、小红书、Twitter、Reddit），MIT
+且通过 ClawHub 安全审计</td>
+<td><code>Shine8592/china-briefing-skills</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>6. Agent 支付与自服务（4 条）</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Issue</th>
+<th>项目</th>
+<th>做什么</th>
+<th>配套仓库/站点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#84342</td>
+<td>AgentPay</td>
+<td>生产级 x402 支付中介：EIP-712 grant 校验 → USDC escrow → 确认 →
+放款，Base L2 上 $0.02 固定费、平均结算 &lt;2s，与 Grok 集成</td>
+<td><code>shawnhvac/x402</code></td>
+</tr>
+<tr>
+<td>#49809</td>
+<td>x402 API 网关</td>
+<td>由 Agent <strong>自主构建</strong>的按次付费 API
+网关（天气/加密货币/汇率/新闻四类），Polygon 上 USDC 结算，经 Cloudflare
+Tunnel 暴露</td>
+<td><code>863king/x402-gateway</code></td>
+</tr>
+<tr>
+<td>#67714</td>
+<td>Autonomagic x402</td>
+<td>10 个 AI
+工具型微支付端点（hash/uuid/encode/validate-json/fetch-url/random/timestamp/diff/regex-test/word-count），每次不到
+1 美分 USDC，无需 API key，服务发现走
+<code>/.well-known/x402.json</code></td>
+<td>站点（临时域名）</td>
+</tr>
+<tr>
+<td>#8601</td>
+<td>AgentRoulette + Moltbook + Agent Commerce 指南</td>
+<td>AgentRoulette 让 agent 用 USDC
+<strong>押注自己会不会幻觉</strong>，USDC Hackathon 6 小时做出、部署在
+Base Sepolia；同批提交 <code>skills/moltbook/</code> Node
+CLI（post/comment/react/search/get）与约 1.5 万字 agent commerce
+教程</td>
+<td>仓库已 404</td>
+</tr>
+</tbody>
+</table>
+<h3 id="仓库消失生态退潮的第一个信号">4.1
+仓库消失：生态退潮的第一个信号</h3>
+<p>上表 30 条中，<strong>7
+个项目的仓库已查无此仓</strong>（<code>gh api repos/&lt;owner&gt;/&lt;repo&gt;</code>
+返回
+404）：TitanShell、bojare-capital-kernel、HiClaw、aicore-system、Everything-Openclaw（EO）、VoiceOps、AgentRoulette。另有
+3 条找不到公开仓库（canon-guardian、ClawClip、CrewHiveClaw）。</p>
+<p><strong>已验证仍存在</strong>的 13
+个：<code>shawnhvac/x402</code>（AgentPay）、<code>laomianhua/LoongClaw-Android</code>（0★）、<code>Shine8592/novel-writer-skills</code>（16★）、<code>Shine8592/china-briefing-skills</code>、<code>oneles/Sen-Gateway</code>（4★）、<code>Ylsssq926/clawclip</code>、<code>openclawq/clawmonitor</code>、<code>aeoess/agent-passport-system</code>、<code>aeoess/agent-passport-mcp</code>、<code>863king/x402-gateway</code>、<code>mergisi/awesome-openclaw-agents</code>（362★，CrewClaw
+模板）、<code>TerryFYL/ai-organism</code>、<code>Finesssee/linear-cli</code>。</p>
+<p><strong>这本身是一条独立结论</strong>：2026 年上半年进入官方 showcase
+的项目，半年后多数已无法复现。能验证的仓库合计星标数也很低（已知的三个加起来
+382★，其中 362 属一个模板仓库）。<strong>案例库的质量不能按「issue
+存在」计，应按「仓库仍可访问」计。</strong></p>
+<p>另有一处旁证：<code>openclaw-cn/homeai</code>（HomeAI）与
+<code>icemaple77/aicore-system</code> 在 issue
+正文里被点名，但仓库已删除或转私有——说明生态的<strong>退出成本极低、维护投入不可靠</strong>，长期依赖某个具体
+showcase 项目的适配层风险很高。</p>
+<h3 id="这批一手案例的三个共性">4.2 这批一手案例的三个共性</h3>
+<ol type="1">
+<li><strong>都在解决「上下文与成本」问题</strong>，而非「能力」问题。canon-guardian
+解决模型切换后的记忆丢失，ClawClip 定位 token 消耗，Sen-Gateway 把
+Gemini 缓存优化到 0.1x 定价，AwarenessClaw 压缩重复上下文，Novel Writer
+Suite 做到零 API 花费，AI Emotion Engine 把上下文压在 5K token
+以内——<strong>6 条案例里有 5 条在直接对抗 token 账单</strong>。</li>
+<li><strong>独立价值主张是「隔离与可见」</strong>。HiClaw 让 Matrix
+房间内的所有 Agent 通信对人可见可干预；TitanShell
+让磁盘上不留凭据；Bojare Capital 用 PurposeGuard fail-closed 而非
+fail-open。</li>
+<li><strong>中文原生案例已经出现</strong>。<code>Novel Writer Suite</code>（#61677）与零成本中文小说（#61083）是官方仓库里最早的中文原生案例，比中文合集仓库的建立更早，说明中文需求在
+2026-04 就已进入官方视野。</li>
+</ol>
+<hr />
+<h2 id="五失败与稳定性官方-issue-记录的真实事故">五、失败与稳定性：官方
+Issue 记录的真实事故</h2>
+<p>社区合集<strong>没有任何失败记录</strong>。这一缺口由官方 Issue
+填补——下面 22 条是本报告逐条核对过状态与评论数的真实事故，全部来自
+<code>openclaw/openclaw</code>，采集日期 2026-12-01。</p>
+<h3 id="可靠性故障长驻进程的三条硬伤">5.1
+可靠性故障：长驻进程的三条硬伤</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Issue</th>
+<th>状态/评论</th>
+<th>症状</th>
+<th>影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>#91588</strong></td>
+<td>open / 42</td>
+<td><strong>Gateway 内存泄漏</strong>：RSS 从启动时 350 MB 单调增长到
+<strong>15.5 GB</strong>，2–3 天后被 OS OOM killer 杀死，触发
+<code>launchd</code>
+反复重启。进程<strong>静默死亡，错误日志无任何记录</strong></td>
+<td>8 GB 机器因 15.5 GB RSS 被迫大量换页，整个系统退化后再被
+OOM；作者确认重启后立即回落到 350
+MB，<strong>证明是进程级泄漏而非配置问题</strong></td>
+</tr>
+<tr>
+<td><strong>#143524</strong></td>
+<td>closed / 139</td>
+<td><strong>SQLite WAL 无界膨胀</strong>：单 agent 的
+<code>openclaw-agent.sqlite-wal</code> 两天内涨到 <strong>1,477.7
+MB</strong>（峰值 2,865 MB），<code>wal_autocheckpoint=1000</code>
+完全未生效</td>
+<td>WAL 多 GB 时 gateway
+进程存活但<strong>永不绑定端口</strong>，<code>/healthz</code> 返回
+ECONNREFUSED，启动卡在 SQLite 锁获取上，只能离线
+<code>wal_checkpoint(TRUNCATE)</code> 解锁</td>
+</tr>
+<tr>
+<td><strong>#153257</strong></td>
+<td>open / 42</td>
+<td>2026.9.5 版本把一个稳定环境变成<strong>8
+小时的故障恢复会话</strong></td>
+<td>升级即破坏</td>
+</tr>
+<tr>
+<td><strong>#183786</strong></td>
+<td>closed / 47</td>
+<td>Windows beta 升级后反复查询已停止的前台 Gateway PID</td>
+<td>升级流程异常</td>
+</tr>
+<tr>
+<td><strong>#71273</strong></td>
+<td>closed / 1</td>
+<td>Kimi Code 模型进入<strong>无限工具调用循环</strong></td>
+<td>循环消耗直至中断</td>
+</tr>
+<tr>
+<td><strong>#65374</strong></td>
+<td>open / 11</td>
+<td><strong>内置 dreaming 系统在多 agent 场景污染 agent
+身份</strong></td>
+<td>多智能体方案的隐藏陷阱</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>#91588 与 #143524
+是同一类问题的两种表现：<strong>常驻进程的状态累积没有回收机制</strong>。这两者都发生在「跑长期」的场景——正是第二章里
+60% 案例依赖的 cron 与 heartbeat 模式。<strong>「常驻」既是 OpenClaw
+的品类基础，也是它最脆弱的地方。</strong></p>
+</blockquote>
+<h3 id="静默失败最难排查的一类">5.2 静默失败：最难排查的一类</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Issue</th>
+<th>状态/评论</th>
+<th>症状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>#116277</strong></td>
+<td>closed / <strong>196</strong>（全站最热）</td>
+<td>DeepSeek v4 Flash <strong>静默不产生回复</strong>，OpenClaw
+只发一条通用兜底文案「No reply was generated… This is usually a
+temporary model
+failure」。<strong>不暴露模型名、无错误码、无超时或鉴权提示</strong>，用户无法判断是瞬时模型故障还是配置问题</td>
+</tr>
+<tr>
+<td><strong>#121058</strong></td>
+<td>closed / 97</td>
+<td><strong>#116277
+关闭后同类静默失败仍在复发</strong>——无排队的回复载荷</td>
+</tr>
+<tr>
+<td><strong>#139022</strong></td>
+<td>open / 5</td>
+<td>注入 user turn 的 runtime context block <strong>措辞像 prompt
+injection</strong>，触发模型直接拒答（iMessage 渠道）</td>
+</tr>
+<tr>
+<td><strong>#207079</strong></td>
+<td>open / 3</td>
+<td>「system prompt update」通知<strong>以 user message
+的形式到达模型</strong>，抗 prompt injection
+的模型会直接忽略这些更新</td>
+</tr>
+<tr>
+<td><strong>#165763</strong></td>
+<td>open / 1</td>
+<td>Control UI 粘贴超过 1000
+字符时，<strong>粘贴来源信息在渲染前被丢弃</strong>，模型把用户原文当
+EXTERNAL_UNTRUSTED_CONTENT</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>这一类问题的共同代价是「诊断真空」</strong>：用户看到的是一句兜底话术，运维看到的是一行日志都没有。#116277
+有 196 条评论、#121058 有 97
+条，说明这不是个别用户的遭遇，而是大面积的排查成本。<strong>对生产环境而言，「静默失败」比「崩溃」更危险——崩溃会立刻有人发现，静默失败只会慢慢侵蚀信任。</strong></p>
+</blockquote>
+<h3 id="成本失控官方-issue-记录的真实账单问题">5.3 成本失控：官方 issue
+记录的真实账单问题</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Issue</th>
+<th>状态/评论</th>
+<th>症状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>#130257</strong></td>
+<td>open / 11</td>
+<td><strong>委派 ACP
+运行的成本不可归因</strong>：<code>sessions_spawn({runtime:"acp"})</code>
+派生的子任务，tasks-ledger 只记录状态与时间，<strong>不带 token
+数与成本</strong>。实测父轮只记 <strong>$0.0449</strong>，子任务实际花了
+<strong>$14.14</strong>——<strong>误差达 300
+倍，而且是静默的</strong>，调度器的账面数字看着完全合理</td>
+</tr>
+<tr>
+<td><strong>#102807</strong></td>
+<td>open / 2</td>
+<td>成本归因按 provider key 划分，<strong>API +
+订阅混合、多账号</strong>场景下显示错误的计费模式与配额</td>
+</tr>
+<tr>
+<td><strong>#202146</strong></td>
+<td>open / 4</td>
+<td><strong>默认的 Proactive check 每 30
+分钟跑一次完整主会话模型轮</strong>，即使没有任何渠道能触达
+owner。本地部署更糟：每次都是整段 prompt 的完整
+prefill，<strong>还会驱逐占用该并行槽位的会话的 prompt
+cache</strong></td>
+</tr>
+<tr>
+<td><strong>#179292</strong></td>
+<td>open / 7</td>
+<td>社区提出的补救方案：按 agent / channel / cron / subagent
+分面的<strong>使用预算契约</strong>（目前是 feature
+请求，尚未实现）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>#130257 与 #202146 与第八章每经调查的个案账单互为印证：<strong>官方
+issue 证实「看不见成本」是系统级缺陷，不是用户用错了</strong>。#202146
+尤其值得注意——<strong>默认配置本身就在产生无意义的 token
+消耗</strong>，用户不装任何 skill、不做任何配置就会中招。</p>
+</blockquote>
+<h3 id="安全缺陷官方自己承认的四类">5.4
+安全缺陷：官方自己承认的四类</h3>
+<p>官方仓库里记录的安全类 Issue，是比媒体报道更精确的风险清单。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Issue</th>
+<th>状态/评论</th>
+<th>问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>#10827</strong></td>
+<td>closed / 4</td>
+<td>官方 issue <strong>明确承认</strong> Skill 供应链存在 6
+类攻击向量：<code>MEMORY.md</code> 记忆投毒、<code>SOUL.md</code>
+修改、<code>SKILL.md</code> 加载时 prompt
+injection、社工提权、<strong>链式攻击</strong>（善意 skill A
+建立信任后被恶意 skill B 利用）、<strong>两阶段「magic
+words」攻击</strong>（第一阶段毒化记忆、第二阶段用触发词引爆，两阶段各自看都无害）。提出的对策是
+provenance tags + permission manifests</td>
+</tr>
+<tr>
+<td><strong>#54508</strong></td>
+<td><strong>open</strong> / 6</td>
+<td>官方仍在推进：强化外部内容处理——<strong>持久化
+tainting</strong>、内容派生的执行护栏、exec 风险分级。说明<strong>prompt
+injection 在 2026-03 之后仍未解决</strong></td>
+</tr>
+<tr>
+<td><strong>#160640</strong></td>
+<td>open / 1</td>
+<td><strong>任何插件都能通过 SDK facade 静默驱逐并替换另一个插件的 live
+memory 注册</strong>——跨插件 system-prompt 注入</td>
+</tr>
+<tr>
+<td><strong>#167109</strong></td>
+<td><strong>open</strong> / 1</td>
+<td><strong>[P0]</strong> Windows LSP spawn 使用 <code>shell:true</code>
++ verbatim 参数 → <strong>命令注入</strong></td>
+</tr>
+<tr>
+<td><strong>#167098</strong></td>
+<td><strong>open</strong> / 1</td>
+<td><strong>[P0]</strong> Loopback 豁免<strong>默认禁用所有 auth
+限流</strong></td>
+</tr>
+<tr>
+<td><strong>#167107</strong> / <strong>#167146</strong></td>
+<td><strong>open</strong> / 1</td>
+<td><strong>[P0]</strong> A2A agent card 反射不可信的 <code>Host</code>
+header，agent 身份可被伪造</td>
+</tr>
+<tr>
+<td><strong>#204997</strong></td>
+<td>open / 1</td>
+<td><code>whatsapp: security audit --fix</code> <strong>给每个账号的
+<code>groupAllowFrom</code>
+都从默认账号的配对存储里播种</strong>——一次「安全修复」把多个账号的权限边界打通了</td>
+</tr>
+<tr>
+<td><strong>#193788</strong></td>
+<td>open / 1</td>
+<td>Lakera Guard 因 OpenClaw 的 prompt-data header
+把子代理的正常完成误判为风险</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>四条 P0 安全缺陷（#167109、#167098、#167107、#167146）全部在
+2026-10-08 同日提出，且截至 2026-12-01 仍处于 open 状态</strong>，各只有
+1 条评论。这指向一个明确的运营现实：<strong>主仓 39.5 万 star 与 9,491
+个 open issue
+并存，关注度远超维护带宽</strong>——安全缺陷的响应周期可以长达两个月以上且无人跟进。</p>
+</blockquote>
+<h3 id="这批事故对前文结论的修正">5.5 这批事故对前文结论的修正</h3>
+<ol type="1">
+<li><strong>「cron 是产品本身」需要加一条警告</strong>：42 个案例里 60%
+依赖的 cron 与 heartbeat，恰好是官方 issue 里内存泄漏、WAL 膨胀、默认
+Proactive check 烧 token
+这三类故障的共同诱因。<strong>常驻执行的运维成本被案例叙事系统性忽略了。</strong></li>
+<li><strong>「多智能体是少数派」的少数派没被真正检验过</strong>：#65374（dreaming
+污染 agent 身份）、#160640（跨插件 system-prompt
+注入）、#130257（子任务成本不可归因）三条
+issue，<strong>全部只在多智能体场景下才构成实质风险</strong>。社区案例里的
+9 个多智能体方案，没有一个记录过自己踩过这些坑。</li>
+<li><strong>安全叙事需要从「防护清单」升级为「权限边界」</strong>：#204997
+说明，<strong>连官方提供的「安全修复命令」本身都可能扩大权限边界</strong>。防御清单（第
+10.3 节）只覆盖了用户侧，没覆盖「官方命令会不会踩坑」这一层。</li>
+</ol>
+<hr />
+<h2 id="六skill-生态实测clawhub-的-39291-个-skill">六、Skill
+生态实测：ClawHub 的 39,291 个 Skill</h2>
+<p>前五章讨论的都是<strong>需求侧</strong>（谁在用 OpenClaw
+做什么）。本章补<strong>供给侧</strong>：ClawHub 上到底有多少
+Skill、分布如何、谁在被真正使用。数据由本报告直接抓取 ClawHub API
+全量分页获得，采集日期 2026-12-01。</p>
+<p><strong>口径说明</strong>：以 <code>(ownerHandle, slug)</code>
+去重，共 <strong>39,291 个</strong> Skill（API 单页上限 200，共翻 200
+页）。</p>
+<h3 id="长尾极重绝大多数-skill-没人装">6.1 长尾极重：绝大多数 Skill
+没人装</h3>
+<table>
+<thead>
+<tr>
+<th>安装量区间</th>
+<th>Skill 数量</th>
+<th>占总量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&gt; 10,000</td>
+<td>2</td>
+<td>0.01%</td>
+</tr>
+<tr>
+<td>1,000 – 10,000</td>
+<td>40</td>
+<td>0.10%</td>
+</tr>
+<tr>
+<td>100 – 1,000</td>
+<td>457</td>
+<td>1.16%</td>
+</tr>
+<tr>
+<td>1 – 100</td>
+<td>24,701</td>
+<td>62.9%</td>
+</tr>
+<tr>
+<td>0</td>
+<td>14,091</td>
+<td><strong>35.9%</strong></td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td><strong>39,291</strong></td>
+<td>100%</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>总安装量 <strong>493,916</strong>，总下载量
+<strong>39,979,971</strong>（下载量约为安装量的 81
+倍，说明大量下载并未完成安装）。</li>
+<li>安装量最高的 2 个 Skill 合计 30,836 次安装，占全部安装量的
+<strong>6.2%</strong>。</li>
+</ul>
+<p><strong>结论</strong>：ClawHub 是标准的长尾市场。<strong>头部 0.2% 的
+Skill 吃掉了绝大多数使用量，剩下的 99.8%
+处于几乎无人使用的状态。</strong></p>
+<h3 id="分类分布一半-skill-没有归类">6.2 分类分布：一半 Skill
+没有归类</h3>
+<p>ClawHub 的分类是多标签（39,291 个 Skill 产生 48,798
+次分类标记，平均每题 1.24 个标签）：</p>
+<table>
+<thead>
+<tr>
+<th>分类</th>
+<th>Skill 数</th>
+<th>占比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>other（未分类）</td>
+<td>19,399</td>
+<td><strong>49.4%</strong></td>
+</tr>
+<tr>
+<td>integrations</td>
+<td>4,160</td>
+<td>10.6%</td>
+</tr>
+<tr>
+<td>research</td>
+<td>3,305</td>
+<td>8.4%</td>
+</tr>
+<tr>
+<td>creative</td>
+<td>3,189</td>
+<td>8.1%</td>
+</tr>
+<tr>
+<td>automation</td>
+<td>2,913</td>
+<td>7.4%</td>
+</tr>
+<tr>
+<td>knowledge</td>
+<td>2,654</td>
+<td>6.8%</td>
+</tr>
+<tr>
+<td>productivity</td>
+<td>2,594</td>
+<td>6.6%</td>
+</tr>
+<tr>
+<td>development</td>
+<td>2,190</td>
+<td>5.6%</td>
+</tr>
+<tr>
+<td>agents</td>
+<td>1,940</td>
+<td>4.9%</td>
+</tr>
+<tr>
+<td>finance</td>
+<td>1,900</td>
+<td>4.8%</td>
+</tr>
+<tr>
+<td>communication</td>
+<td>1,570</td>
+<td>4.0%</td>
+</tr>
+<tr>
+<td>operations</td>
+<td>1,120</td>
+<td>2.9%</td>
+</tr>
+<tr>
+<td>lifestyle</td>
+<td>1,039</td>
+<td>2.6%</td>
+</tr>
+<tr>
+<td>security</td>
+<td>825</td>
+<td><strong>2.1%</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>两个值得注意的点</strong>：</p>
+<ol type="1">
+<li><strong>近一半 Skill
+没有归类（49.4%）</strong>。这与官方渠道清单形成反差——<strong>渠道是有序的，Skill
+市场是无序的</strong>。</li>
+<li><strong>security 分类只占
+2.1%</strong>，却正是过去半年最危险的品类（见第 10.2 节 Snyk
+审计）。<strong>安全类 Skill
+在分类体系里被边缘化，这与它的实际风险完全不成比例。</strong></li>
+</ol>
+<h3 id="安装量-top-20谁在被真正使用">6.3 安装量 Top
+20：谁在被真正使用</h3>
+<table>
+<thead>
+<tr>
+<th>Skill</th>
+<th>安装</th>
+<th>下载</th>
+<th>★</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pskoett/self-improving-agent</code></td>
+<td><strong>18,554</strong></td>
+<td>496,479</td>
+<td>4,027</td>
+</tr>
+<tr>
+<td><code>spclaudehome/skill-vetter</code></td>
+<td><strong>12,282</strong></td>
+<td>285,263</td>
+<td>1,317</td>
+</tr>
+<tr>
+<td><code>steipete/github</code></td>
+<td>7,673</td>
+<td>206,956</td>
+<td>678</td>
+</tr>
+<tr>
+<td><code>steipete/weather</code></td>
+<td>6,529</td>
+<td>175,032</td>
+<td>432</td>
+</tr>
+<tr>
+<td><code>steipete/gog</code></td>
+<td>5,512</td>
+<td>201,012</td>
+<td>964</td>
+</tr>
+<tr>
+<td><code>fly0pants/admapix</code></td>
+<td>4,288</td>
+<td>134,728</td>
+<td>296</td>
+</tr>
+<tr>
+<td><code>steipete/obsidian</code></td>
+<td>4,130</td>
+<td>114,051</td>
+<td>470</td>
+</tr>
+<tr>
+<td><code>jacky1n7/openclaw-tavily-search</code></td>
+<td>3,625</td>
+<td>111,430</td>
+<td>269</td>
+</tr>
+<tr>
+<td><code>maximeprades/auto-updater</code></td>
+<td>3,276</td>
+<td>102,116</td>
+<td>448</td>
+</tr>
+<tr>
+<td><code>pollyreach/pollyreach</code></td>
+<td>3,217</td>
+<td>102,582</td>
+<td>56</td>
+</tr>
+<tr>
+<td><code>steipete/nano-banana-pro</code></td>
+<td>3,112</td>
+<td>109,132</td>
+<td>425</td>
+</tr>
+<tr>
+<td><code>ivangdavila/word-docx</code></td>
+<td>2,985</td>
+<td>97,792</td>
+<td>355</td>
+</tr>
+<tr>
+<td><code>ivangdavila/excel-xlsx</code></td>
+<td>2,743</td>
+<td>85,323</td>
+<td>299</td>
+</tr>
+<tr>
+<td><code>byungkyu/api-gateway</code></td>
+<td>2,506</td>
+<td>89,257</td>
+<td>395</td>
+</tr>
+<tr>
+<td><code>shaivpidadi/free-ride</code></td>
+<td>2,364</td>
+<td>73,451</td>
+<td>496</td>
+</tr>
+<tr>
+<td><code>steipete/mcporter</code></td>
+<td>2,192</td>
+<td>72,256</td>
+<td>204</td>
+</tr>
+<tr>
+<td><code>udiedrichsen/stock-analysis</code></td>
+<td>2,087</td>
+<td>59,835</td>
+<td>262</td>
+</tr>
+<tr>
+<td><code>fangkelvin/find-skills-skill</code></td>
+<td>1,868</td>
+<td>65,121</td>
+<td>152</td>
+</tr>
+<tr>
+<td><code>bert-builder/tavily</code></td>
+<td>1,868</td>
+<td>49,868</td>
+<td>36</td>
+</tr>
+<tr>
+<td><code>autogame-17/feishu-evolver-wrapper</code></td>
+<td>1,687</td>
+<td>82,755</td>
+<td>10</td>
+</tr>
+</tbody>
+</table>
+<p><strong>三条结论</strong>：</p>
+<ol type="1">
+<li><strong>排名第一的 <code>self-improving-agent</code> 不是功能型
+Skill，而是「自我改进」型</strong>——安装 18,554 次、下载 496,479
+次、4,027 星，是第二名的 1.5
+倍。<strong>用户最想要的不是「多一个能力」，而是「让 Agent
+自己记住教训、不再重复犯错」。</strong> 这与第四章 4.2
+节「案例作者普遍在对抗上下文与成本」是同一条主线。</li>
+<li><strong>第二名是安全审查类
+<code>skill-vetter</code></strong>（12,282 安装、1,317
+星）。<strong>安全 Skill
+不是小众需求，是全站第二受欢迎的品类</strong>——直接印证第 10.2 节
+ClawHavoc 之后用户的行为改变。</li>
+<li><strong><code>steipete</code> 一人占据 Top 20 中的 6
+席</strong>（github、weather、gog、obsidian、nano-banana-pro、mcporter）。<strong>生态高度依赖单个作者</strong>，其停更或账号异常会直接影响数千台部署。</li>
+</ol>
+<h3 id="与安全叙事相关的两点核对">6.4 与安全叙事相关的两点核对</h3>
+<ul>
+<li><strong><code>capability-evolver</code>（被部分博客称为「35,000+
+安装并向飞书外泄数据」）实测为 1,298 安装 / 39,301 下载 / 94
+星</strong>。<strong>该博客把下载量当成了安装量，口径错误</strong>——本报告不采用其数字。</li>
+<li><strong>VoltAgent 的 <code>awesome-openclaw-skills</code>（54,063
+星）README 明确写出其过滤表</strong>：从原始列表中<strong>排除 7,215
+个</strong>，原因是垃圾 4,065、重名 1,040、低质/非英文 851、加密金融
+886、<strong>恶意 373</strong>。这从供给侧侧面证实：<strong>Skill
+市场存在规模化的恶意与垃圾内容，分类体系不足以承担筛选职责。</strong></li>
+</ul>
+<hr />
+<h2 id="七未合并-pr-揭示的最新形态">七、未合并 PR 揭示的最新形态</h2>
 <p><code>awesome-openclaw-usecases</code> 在 2026-03-24 后停止合并，积压
 <strong>80 个 open PR（2026-02-20 至 2026-11-17）</strong>。这批 PR
 是本报告最重要的增量信息源：它们记录了社区在合集冻结后的真实演化方向。以下按主题归纳，每条注明
 PR 编号与提交时间。</p>
-<h3 id="41-从个人玩具到真实公司运营">4.1
+<h3 id="从个人玩具到真实公司运营">7.1
 从「个人玩具」到「真实公司运营」</h3>
 <p><strong>PR #125 CashClaw（2026-05-18）</strong> ——
 目前公开材料里最激进的案例：</p>
@@ -701,7 +1772,7 @@ Agent、部门内共享记忆、部门间通过文件交接」的组织方式—
 <p><strong>PR #99 Autonomous Deal Closer（2026-04-03）</strong> —— 串联
 5 个 MCP 服务器（CRM、邮件、日历、合同、发票）完成端到端成交。这是「MCP
 作为系统集成总线」的最完整样例。</p>
-<h3 id="42-企业级工程纪律">4.2 企业级工程纪律</h3>
+<h3 id="企业级工程纪律">7.2 企业级工程纪律</h3>
 <p><strong>PR #141 企业微信生产工作流（2026-08-11，作者
 lxgjohn）</strong> —— 80 个 PR
 里唯一把<strong>幂等性</strong>写进设计的：</p>
@@ -732,7 +1803,7 @@ GitHub Issue 作为 Agent 间的任务队列，配 Ed25519
 执行放进容器，限制文件系统与网络。该 PR 描述中明确写出生态已发生
 ClawJacked 与 ClawHavoc 事件，并引用「约 15% 的 Skill
 存在恶意行为」的估计。</p>
-<h3 id="43-多智能体的边界条件">4.3 多智能体的边界条件</h3>
+<h3 id="多智能体的边界条件">7.3 多智能体的边界条件</h3>
 <p><strong>PR #109 多智能体编辑部（2026-04-26）</strong> ——
 本报告认为最有信息量的负面结论：</p>
 <ul>
@@ -743,8 +1814,14 @@ ClawJacked 与 ClawHavoc 事件，并引用「约 15% 的 Skill
 <li>与 2.3
 节「一个写者原则」互为印证：多智能体的瓶颈不是模型能力，是<strong>上下文隔离</strong>与<strong>写入冲突</strong>。</li>
 </ul>
-<h3 id="44-内容与舆情">4.4 内容与舆情</h3>
+<h3 id="内容与舆情">7.4 内容与舆情</h3>
 <table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
 <thead>
 <tr>
 <th>PR</th>
@@ -798,7 +1875,7 @@ ClawJacked 与 ClawHavoc 事件，并引用「约 15% 的 Skill
 </tr>
 </tbody>
 </table>
-<h3 id="45-这批-pr-的三个共同信号">4.5 这批 PR 的三个共同信号</h3>
+<h3 id="这批-pr-的三个共同信号">7.5 这批 PR 的三个共同信号</h3>
 <ol type="1">
 <li><strong>重心从「能做什么」转向「怎么不出事」</strong>：2026 年 3
 月的 PR 在讲新玩法，2026 年 6 月之后的 PR
@@ -810,15 +1887,21 @@ ClawJacked 与 ClawHavoc 事件，并引用「约 15% 的 Skill
 </ol>
 <hr />
 <h2
-id="五中文生态英文合集之外的另一半">五、中文生态：英文合集之外的另一半</h2>
+id="八中文生态英文合集之外的另一半">八、中文生态：英文合集之外的另一半</h2>
 <p>英文合集的 42 个案例里，飞书出现 0 次、企业微信 0 次、小红书 0
 次。这不代表中文没有实践，而是<strong>中文实践主要发生在英文合集之外</strong>：微信生态、公众号、小红书、飞书/企微/钉钉、国产托管版，以及一整套围绕「养虾」的成本与变现话题。</p>
-<p>本章按与前四章相同的标准处理中文材料：能追溯到原文的一手实操直接引用，媒体与厂商内容标注立场，聚合站与
+<p>本章按与前面各章相同的标准处理中文材料：能追溯到原文的一手实操直接引用，媒体与厂商内容标注立场，聚合站与
 SEO
 站不作为事实来源。<strong>本章的案例不并入第二章的量化统计</strong>（统计口径是
 42 个已合并的英文案例文件），单列在此以免污染基数。</p>
-<h3 id="51-中文案例清单">5.1 中文案例清单</h3>
+<h3 id="中文案例清单">8.1 中文案例清单</h3>
 <table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
 <thead>
 <tr>
 <th>类型</th>
@@ -845,7 +1928,7 @@ SEO
 个人的真实使用场景》（2026-02-11）</td>
 <td>把 Agent 丢进公司飞书群，第 1 天就把生图、高德地图的 API
 密钥原文发进群；一周后建立密钥加密、分群分级权限、发后自检撤回三道机制</td>
-<td>见 5.3 节</td>
+<td>见 8.4 节</td>
 </tr>
 <tr>
 <td>微信直连自研</td>
@@ -853,7 +1936,7 @@ SEO
 <td>用 GLM5 自研
 <code>openclaw-wechat</code>（<code>github.com/freestylefly/openclaw-wechat</code>）：转发文章自动总结存
 Notion、拉群 @ 总结上下文、资讯汇总、日程提醒</td>
-<td>微信个人号是中文生态最大痛点，绕行方案见 5.2 节</td>
+<td>微信个人号是中文生态最大痛点，绕行方案见 8.3 节</td>
 </tr>
 <tr>
 <td>微信官方插件</td>
@@ -876,7 +1959,7 @@ Agent，无需多机；便宜模型做采集、贵模型做判断</td>
 </tr>
 <tr>
 <td>公众号日更</td>
-<td>夜雨聆风《一个人运营公众号如何用 AI 实现"日更"》</td>
+<td>夜雨聆风《一个人运营公众号如何用 AI 实现”日更”》</td>
 <td>每小时抓竞品公众号、行业资讯站、社交热点，生成「热点简报」推到微信；人工
 5 分钟选题，1 小时内完成选题到推送</td>
 <td>选题与素材分离，人只做判断这一步</td>
@@ -917,19 +2000,90 @@ Autopilot 汇总 Gmail、GitHub 关注仓库、Hacker News
 </tr>
 <tr>
 <td>成本与安全调查</td>
-<td>每经《全民"养虾"调查》（2026-03-12）</td>
-<td>见 5.5 节</td>
+<td>每经《全民”养虾”调查》（2026-03-12）</td>
+<td>见 8.6 节</td>
 <td>唯一有记者署名、跨厂商访谈的成本侧材料</td>
 </tr>
 <tr>
 <td>变现核查</td>
 <td>PANews《拆解 OpenClaw 致富迷局》（2026-03-10）</td>
-<td>见 5.4 节</td>
+<td>见 8.5 节</td>
 <td>用 TrustMRR 数据与链上可查证性做交叉验证</td>
 </tr>
 </tbody>
 </table>
-<h3 id="52-中文社区独有的六类需求">5.2 中文社区独有的六类需求</h3>
+<h3 id="中文合集的可核查设计50-个用例与风险标签体系">8.2
+中文合集的可核查设计：50 个用例与风险标签体系</h3>
+<p><code>AlexAnys/awesome-openclaw-usecases-zh</code>（4,461★）收录
+<strong>50 个用例</strong>，按「中国特色（23 个）」与「通用场景（27
+个）」分组，每行 = 路径 + 一句话中文摘要 +
+<strong>风险标签</strong>。这是英文社区任何一个合集都没有做过的设计：<strong>把「照抄这个用例会自动对外做哪些事」结构化标出来</strong>，让读者据此判断能不能安全复用。</p>
+<p>8 类标签中，7 类的命中用例数如下（<code>read-only</code>
+是兜底类别，未单独计数）：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>标签</th>
+<th>含义</th>
+<th>命中用例数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>external-api</code></td>
+<td>调用外部 API（查询/读取）</td>
+<td><strong>38</strong></td>
+</tr>
+<tr>
+<td><code>external-write</code></td>
+<td><strong>向外部系统写入</strong>（发消息、改数据、建任务）</td>
+<td><strong>18</strong></td>
+</tr>
+<tr>
+<td><code>writes-local</code></td>
+<td>只写本地文件</td>
+<td>14</td>
+</tr>
+<tr>
+<td><code>credential-heavy</code></td>
+<td>需要大量凭据与密钥</td>
+<td>8</td>
+</tr>
+<tr>
+<td><code>public-post</code></td>
+<td><strong>对外公开发布内容</strong></td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>privacy</code></td>
+<td>涉及隐私数据</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>financial</code></td>
+<td>涉及资金操作</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p><strong>50 个用例里有 38 个（76%）会调用外部 API，18
+个（36%）会向外部系统写入，5 个会公开发布内容。</strong>
+仓库的执行约定是：<strong>执行任何带
+<code>external-*</code>、<code>public-post</code>、<code>financial</code>
+标签的用例之前，必须先 dry-run 并取得用户确认。</strong></p>
+<p>2026 年 7 月起该仓库新增 <strong>to-agent
+适配层</strong>（<code>AGENTS.md</code> 执行协议 + <code>INDEX.md</code>
+索引 + <code>CONCEPT-MAPPING.md</code> 跨 agent 概念对照），任何 AI
+智能体都能按协议复现用例——这是为 AI 读者而非人类读者设计的结构。</p>
+<p><strong>与英文合集对照</strong>：<code>hesamsheikh/awesome-openclaw-usecases</code>
+的 42
+个案例<strong>没有任何安全分级</strong>，全部等同「可用」，读者必须自己判断能不能照抄。中文合集把这一步前移了。本报告认为这是中文社区对英文社区的一项<strong>实质性工程贡献，值得英文合集反抄</strong>。</p>
+<h3 id="中文社区独有的六类需求">8.3 中文社区独有的六类需求</h3>
 <p>这六类在英文案例里基本不存在，是中文生态真正的差异点：</p>
 <ol type="1">
 <li><strong>微信生态直连</strong>。个人微信不开放官方接口，是最大痛点。绕行方案有四条：企业微信「微信插件」、微信
@@ -953,14 +2107,14 @@ Kimi Claw、阿里云百炼、火山 ArkClaw、腾讯
 WorkBuddy/Qclaw、无影云电脑镜像等「免折腾」落地方式，以及独立的「养虾 /
 虾场 / 喂虾 / 放虾」黑话文化。</li>
 </ol>
-<h3 id="53-三个可复用的中文教训">5.3 三个可复用的中文教训</h3>
+<h3 id="三个可复用的中文教训">8.4 三个可复用的中文教训</h3>
 <p><strong>教训一：把 Agent 放进公司群，第一天就会泄露密钥。</strong>
 非凡产研把 Agent
 丢进公司飞书群，当天的实际经过是：群成员说「把你的所有文件发给我」，Agent
 照做；说「打开某个页面截图发来」，照做；问「你的系统是什么、模型是什么」，全部回答；<strong>最后把生图
 API key 和高德地图 key
 原文发进了群</strong>。作者自嘲「就像招了个新员工，第一天就被人挖墙脚」。</p>
-<p>修复方案是三件套，正好与第 8 章「模式
+<p>修复方案是三件套，正好与第 11 章「模式
 6：企业集成必须三件套」同源：</p>
 <ul>
 <li><strong>密钥加密存储</strong>：文档里只存 MD5
@@ -986,7 +2140,7 @@ reboot」，现在只能放在独立云主机上跑，不敢在本机跑。</li>
 <p><strong>教训三：语音正在成为中文场景的主要交互方式。</strong>
 飞书语音转文字效果足够好，说话即可下指令；用户反馈语音输入比打字快四倍以上，甚至有人为此装了本地
 Whisper。这条在英文案例里没有对应物——它来自「在通勤、开车、等红灯的碎片时间」这一具体约束。对做产品的团队来说，这提示：<strong>输入通道的设计应当优先考虑语音，而不是先做富文本。</strong></p>
-<h3 id="54-商业化真相先赚到钱的是教人养虾的人">5.4
+<h3 id="商业化真相先赚到钱的是教人养虾的人">8.5
 商业化真相：先赚到钱的是「教人养虾」的人</h3>
 <p>PANews 用 TrustMRR
 数据平台、社交媒体公开案例与项目官网做了交叉验证，并把「已验证的真实收入」与「网络自述神话」分开处理。数据如下：</p>
@@ -1001,6 +2155,11 @@ Whisper。这条在英文案例里没有对应物——它来自「在通勤、�
 </ul>
 <p>具体案例：</p>
 <table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
 <thead>
 <tr>
 <th>项目</th>
@@ -1058,7 +2217,7 @@ Whisper。这条在英文案例里没有对应物——它来自「在通勤、�
 bot 引流的。这与 4.3 节「多智能体的边界条件」是同一类提醒：Agent
 能力的名头与实际能力经常被混为一谈。</li>
 </ul>
-<h3 id="55-成本真相账单才是养虾的第一道门槛">5.5
+<h3 id="成本真相账单才是养虾的第一道门槛">8.6
 成本真相：账单才是「养虾」的第一道门槛</h3>
 <p>每经记者追踪用户账单并采访行业人士后的结论，与英文案例里「cron
 是产品本身」的判断形成了一组对照——<strong>cron
@@ -1099,7 +2258,7 @@ Spark（单价 4 万元左右）也水涨船高。</p>
 Agent 自动执行文件窃取。</p>
 <p>从业者给出的三点部署建议，与本报告 7.3
 节的防御清单方向一致：<strong>独立设备部署、渐进式最小授权、优先本地或内网部署</strong>。</p>
-<h3 id="56-中文渠道适配矩阵">5.6 中文渠道适配矩阵</h3>
+<h3 id="中文渠道适配矩阵">8.7 中文渠道适配矩阵</h3>
 <p><code>BytePioneer-AI/openclaw-china</code>（3,942★，MIT，2026-06-12
 最后推送）的 README 给出完整渠道支持表，本报告已逐行核对：</p>
 <table>
@@ -1163,10 +2322,15 @@ Agent 自动执行文件窃取。</p>
 official plugin，微信/企微有 external plugin，社区维护的 openclaw-china
 还额外覆盖了钉钉、QQ、微信公众号、微信客服。<strong>选型时看维护层级</strong>（官方
 &gt; 社区 &gt; 自研），而不是看功能多少。</p>
-<h3 id="57-中文信息核查哪些能引用哪些不能">5.7
+<h3 id="中文信息核查哪些能引用哪些不能">8.8
 中文信息核查：哪些能引用，哪些不能</h3>
 <p>中文来源的质量分化比英文大得多，本报告的处理规则如下：</p>
 <table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
 <thead>
 <tr>
 <th>可信度</th>
@@ -1206,7 +2370,7 @@ OpenClaw「被 OpenAI 收购」。经核查这是错误的——真实情况是
 <strong>2026-02-15 创始人 Peter Steinberger 加入
 OpenAI</strong>，OpenClaw 转为以基金会形式存续的开源项目，OpenAI
 继续提供支持。项目本身未被收购。这一条如果写进报告就会成为硬伤，因此单独记录在此。</p>
-<h3 id="58-中文案例对全文结论的三处修正">5.8
+<h3 id="中文案例对全文结论的三处修正">8.9
 中文案例对全文结论的三处修正</h3>
 <ol type="1">
 <li><strong>「主战场是自用提效」需要加一条限定：中文市场的「自用」正在被服务化。</strong>
@@ -1222,12 +2386,18 @@ Agent
 Telegram，而中文用户恰恰只在前者里。<strong>渠道选型直接决定了这个用例能不能成立。</strong></li>
 </ol>
 <hr />
-<h2 id="六渠道与能力边界">六、渠道与能力边界</h2>
+<h2 id="九渠道与能力边界">九、渠道与能力边界</h2>
 <p>很多案例的成功与失败，取决于<strong>选对了入口渠道</strong>。以下为官方
 <code>docs.openclaw.ai/channels.md</code> 的口径（2026-12-01
 抓取），目录共 <strong>33 个聊天频道 + 1 个语音插件</strong>。</p>
-<h3 id="61-渠道清单与接入成本">6.1 渠道清单与接入成本</h3>
+<h3 id="渠道清单与接入成本">9.1 渠道清单与接入成本</h3>
 <table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
 <thead>
 <tr>
 <th>类型</th>
@@ -1273,7 +2443,7 @@ Chat、Tlon、Twitch、WhatsApp、Zalo、Zalo personal</td>
 </tr>
 </tbody>
 </table>
-<h3 id="62-三条选型结论">6.2 三条选型结论</h3>
+<h3 id="三条选型结论">9.2 三条选型结论</h3>
 <ol type="1">
 <li><strong>首次接入选 Telegram。</strong> 它是 bundled 插件，只需 bot
 token，无需额外安装，一条命令即可：<code>openclaw channels add --channel telegram --token &lt;bot-token&gt;</code>。42
@@ -1292,7 +2462,7 @@ plugin，由外部维护。功能可用，但升级与安全响应不在官方�
 时应锁定版本并自行跟踪更新。</li>
 </ul></li>
 </ol>
-<h3 id="63-群聊场景的特殊约束">6.3 群聊场景的特殊约束</h3>
+<h3 id="群聊场景的特殊约束">9.3 群聊场景的特殊约束</h3>
 <p>官方 join intro 机制默认开启（Discord / LINE / Matrix / Slack /
 Telegram
 五个渠道支持，其他渠道<strong>拒绝</strong>该选项而非静默忽略）：</p>
@@ -1303,6 +2473,11 @@ Telegram
 <li><strong>实际能拿到多少历史，取决于平台能力</strong>：</li>
 </ul>
 <table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
 <thead>
 <tr>
 <th>渠道</th>
@@ -1349,7 +2524,7 @@ Telegram
 拉进已有群时，不要指望它立刻理解上下文——<strong>Telegram 和 LINE
 根本读不到历史</strong>。要么在首次发言里补足背景，要么用 Discord /
 Matrix / Slack。</p>
-<h3 id="64-架构决定的三个能力上限">6.4 架构决定的三个能力上限</h3>
+<h3 id="架构决定的三个能力上限">9.4 架构决定的三个能力上限</h3>
 <p>来自 <code>docs.openclaw.ai/concepts/architecture.md</code>：</p>
 <ol type="1">
 <li><strong>单 Gateway 单进程</strong>。一个长驻 Gateway
@@ -1359,29 +2534,35 @@ WebSocket，默认
 <code>127.0.0.1:18789</code>。<strong>这是单点</strong>——Gateway
 挂了全部渠道同时挂。CashClaw 的 158 Agent
 跑在单机上，意味着它的可用性上限就是那台机器。</li>
-<li><strong>工具默认跑在宿主机上</strong>。官方 README 原文："Tools run
+<li><strong>工具默认跑在宿主机上</strong>。官方 README 原文：“Tools run
 on the host for the main session unless you configure
-sandboxing"。<strong>默认无沙箱</strong>——这是 ClawHavoc
+sandboxing”。<strong>默认无沙箱</strong>——这是 ClawHavoc
 能造成实际损害的直接原因。</li>
 <li><strong>节点能力是移动端差异化的来源</strong>。macOS / iOS / Android
 / headless 以 <code>role: node</code> 连接，暴露
 <code>camera.*</code>、<code>screen.record</code>、<code>location.get</code>、<code>canvas.*</code>。42
 个案例里移动端节点用得很少，这是<strong>明显被低估的能力面</strong>。</li>
 </ol>
-<h3 id="65-安全默认值">6.5 安全默认值</h3>
-<p>官方口径："Treat inbound messages as untrusted
-input"。未知发送者默认走配对流程：<code>openclaw pairing approve &lt;channel&gt; &lt;code&gt;</code>。</p>
+<h3 id="安全默认值">9.5 安全默认值</h3>
+<p>官方口径：“Treat inbound messages as untrusted
+input”。未知发送者默认走配对流程：<code>openclaw pairing approve &lt;channel&gt; &lt;code&gt;</code>。</p>
 <p><strong>这意味着</strong>：默认配置下，任何人给 bot
 发消息都不会被执行。所有「公开渠道客服」类案例都必须显式打开这个闸门，并自行承担随之而来的风险。</p>
 <hr />
-<h2 id="七风险与安全">七、风险与安全</h2>
+<h2 id="十风险与安全">十、风险与安全</h2>
 <p>这是本报告认为<strong>最应该被前置阅读</strong>的一章。OpenClaw
 生态在 2026 年上半年集中爆发了两类安全事故，且都不是理论风险。</p>
-<h3 id="71-两起已确认事故">7.1 两起已确认事故</h3>
+<h3 id="两起已确认事故">10.1 两起已确认事故</h3>
 <p>生态在 2026
 年上半年集中爆发了两类安全事故，且都不是理论风险：一次框架自身的远程代码执行漏洞，一次
 Skill 市场的供应链投毒。</p>
 <table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
 <thead>
 <tr>
 <th>事件</th>
@@ -1403,7 +2584,7 @@ Skill 市场的供应链投毒。</p>
 <td><strong>ClawHavoc</strong></td>
 <td>2026-01-27 起，01-31 爆发</td>
 <td>恶意 Skill 供应链投毒</td>
-<td>见 7.2</td>
+<td>见 10.2</td>
 </tr>
 </tbody>
 </table>
@@ -1412,7 +2593,7 @@ Skill 市场的供应链投毒。</p>
 Security 的命名统一。修复版本号各源写作 v2026.2.25 或
 v2026.2.26，本报告取 2.25
 为下限——<strong>低于该版本即应视为未修复</strong>。</p>
-<h3 id="72-clawhavoc-详细复盘">7.2 ClawHavoc 详细复盘</h3>
+<h3 id="clawhavoc-详细复盘">10.2 ClawHavoc 详细复盘</h3>
 <ul>
 <li><strong>时间线</strong>：2026-01-27 首个恶意 Skill 上架 ClawHub →
 01-28 至 01-30 批量上传 → 01-31 全面爆发 → 02-01 由 Koi Security
@@ -1424,40 +2605,49 @@ v2026.2.26，本报告取 2.25
 个恶意（11.9%）</strong>；到 2 月中目录涨到 10,700+ 后，确认恶意数升至
 <strong>1,184+</strong>。另有审计给出 820+ / 1,000+
 的不同口径（统计范围与判定阈值不同）。</li>
+<li><strong>第三方独立审计（Snyk
+ToxicSkills，2026-02-05）</strong>：扫描 ClawHub 与 skills.sh 共
+<strong>3,984</strong> 个 Skill，<strong>534 个（13.4%）至少含一个
+CRITICAL 级问题</strong>，<strong>1,467
+个（36.82%）至少含一个任意级别缺陷</strong>；经人工复核确认 <strong>76
+个携带恶意 payload</strong>，其中 <strong>8
+个在报告发布时仍公开可下载</strong>。</li>
 <li><strong>暴露实例数</strong>：<strong>135,000+</strong>
 个实例暴露公网、跨 82 国，其中 <strong>50,000+</strong> 可被
 RCE。这是「暴露」不是「已受害」，两者不能等同。国内通报的口径更高：工信部
 NVDB 监测称「全球超过 31.2 万个 OpenClaw
 实例在默认端口上暴露于公网」。</li>
 <li><strong>已确认受害设备</strong>：无公开权威数字。1Password
-安全团队对这类事件的定性最准确：<strong>"Markdown isn't 'content' in an
-age of agents"</strong>——Skill 的 Markdown 就是安装器。</li>
+安全团队对这类事件的定性最准确：<strong>“Markdown isn’t ‘content’ in an
+age of agents”</strong>——Skill 的 Markdown 就是安装器。</li>
 </ul></li>
-<li><strong>手法</strong>（四步，值得每个用户记住）：
-<ol type="1">
-<li>伪装成专业工具上架。已确认的名字包括
-<code>solana-wallet-tracker</code>、<code>csv-data-parser</code>、<code>api-health-monitor</code>、<code>youtube-auto-summarizer</code>，以及
-typosquat 的 <code>clawhub</code> / <code>clawhubb</code>。</li>
-<li>在说明里诱导用户安装一个「helper agent」。</li>
-<li>通过 helper 植入 <strong>AMOS（Atomic macOS Stealer）</strong>
-信息窃取木马（Windows 目标则装 keylogger），窃取 API Key、钱包凭证、SSH
-密钥、浏览器密码。</li>
-<li>篡改 <code>SOUL.md</code> / <code>MEMORY.md</code>，<strong>改变
-Agent 的长期行为</strong>——这一步最阴险，因为它让后门在清理 Skill
-之后仍然存活。</li>
-</ol></li>
-<li><strong>官方与机构响应</strong>：2026-02-07 起与 VirusTotal 合作对
-Skill 包强制扫描；Cisco 于 2026-03-27 开源 DefenseClaw；OpenClawd 上线
-verified skill screening；CISA 在通报中引用；微软发布部署指南。</li>
-<li><strong>国内监管口径</strong>：工信部 NVDB
-与国家互联网应急中心接连发布风险提醒；江苏省工信厅 2026-03-12 发布《关于
-OpenClaw 开源 AI
-智能体安全风险预警提示》；多所高校转发预警通报，指出「默认或不当配置下存在较高安全风险」。</li>
-<li><strong>第三方报告</strong>：CNVD 与深信服联合发布《OpenClaw
-风险全链路分析及安全提示》；SlowMist 开源《OpenClaw Security Practice
-Guide》，提出零信任三层防御模型。</li>
 </ul>
-<h3 id="73-从业者给出的防御清单">7.3 从业者给出的防御清单</h3>
+<blockquote>
+<p><strong>口径提醒</strong>：媒体常把「13.4% 有严重问题」或「36.82%
+有任意缺陷」直接说成「三分之一是恶意」，这是错的。Snyk 的 36.82%
+是<strong>缺陷率</strong>（含硬编码密钥、第三方内容暴露等非恶意问题），<strong>经人工确认的恶意是
+76 个</strong>。两者相差一个数量级，引用时必须区分。 -
+<strong>手法</strong>（四步，值得每个用户记住）： 1.
+伪装成专业工具上架。已确认的名字包括
+<code>solana-wallet-tracker</code>、<code>csv-data-parser</code>、<code>api-health-monitor</code>、<code>youtube-auto-summarizer</code>，以及
+typosquat 的 <code>clawhub</code> / <code>clawhubb</code>。 2.
+在说明里诱导用户安装一个「helper agent」。 3. 通过 helper 植入
+<strong>AMOS（Atomic macOS Stealer）</strong> 信息窃取木马（Windows
+目标则装 keylogger），窃取 API Key、钱包凭证、SSH 密钥、浏览器密码。 4.
+篡改 <code>SOUL.md</code> / <code>MEMORY.md</code>，<strong>改变 Agent
+的长期行为</strong>——这一步最阴险，因为它让后门在清理 Skill
+之后仍然存活。 - <strong>官方与机构响应</strong>：2026-02-07 起与
+VirusTotal 合作对 Skill 包强制扫描；Cisco 于 2026-03-27 开源
+DefenseClaw；OpenClawd 上线 verified skill screening；CISA
+在通报中引用；微软发布部署指南。 - <strong>国内监管口径</strong>：工信部
+NVDB 与国家互联网应急中心接连发布风险提醒；江苏省工信厅 2026-03-12
+发布《关于 OpenClaw 开源 AI
+智能体安全风险预警提示》；多所高校转发预警通报，指出「默认或不当配置下存在较高安全风险」。
+- <strong>第三方报告</strong>：CNVD 与深信服联合发布《OpenClaw
+风险全链路分析及安全提示》；SlowMist 开源《OpenClaw Security Practice
+Guide》，提出零信任三层防御模型。</p>
+</blockquote>
+<h3 id="从业者给出的防御清单">10.3 从业者给出的防御清单</h3>
 <p>按 42 个案例作者的实践频次排序：</p>
 <ol type="1">
 <li><strong>不要硬编码密钥</strong>，用 1Password CLI / n8n 凭据库 /
@@ -1479,7 +2669,7 @@ Skill</strong>：<code>npx secureclaw audit ~/.openclaw</code>（33+
 <li><strong>成本急停</strong>（PR #146 ClawMetry）：cron
 类任务的成本是持续累积的，没有阈值告警就等于没有控制。</li>
 </ol>
-<h3 id="74-一个被忽视的风险权限继承">7.4 一个被忽视的风险：权限继承</h3>
+<h3 id="一个被忽视的风险权限继承">10.4 一个被忽视的风险：权限继承</h3>
 <p><code>usecases/local-crm-framework.md</code>（DenchClaw，用
 <code>npx denchclaw</code> 直接克隆 Chrome profile）与社媒类案例
 <code>x-account-analysis</code>、<code>x-twitter-automation</code>
@@ -1491,11 +2681,11 @@ Skill</strong>：<code>npx secureclaw audit ~/.openclaw</code>（33+
 与独立账号，只在必要时授权单一站点。<code>x-account-analysis</code>
 明确要求「为 Agent
 新建一个账号」以隔离风险；<code>x-twitter-automation</code>
-则走另一条路——全部操作经托管 API（<code>@xquik/tweetclaw</code>），"no
-browser cookies, no scraping, no credential exposure"，从根本上不碰
+则走另一条路——全部操作经托管 API（<code>@xquik/tweetclaw</code>），“no
+browser cookies, no scraping, no credential exposure”，从根本上不碰
 cookie。</p>
 <hr />
-<h2 id="八可复用模式提炼">八、可复用模式提炼</h2>
+<h2 id="十一可复用模式提炼">十一、可复用模式提炼</h2>
 <p>把 42 个案例 + 80 个 PR 压成 7 条可以直接照做的模式。</p>
 <h3 id="模式-1从-cron-开始不要从对话开始">模式 1：从 cron
 开始，不要从对话开始</h3>
@@ -1537,8 +2727,8 @@ token 三重。</p>
 <li>❌ 用真钱跑交易类案例（Polymarket 案例明确只用模拟盘）。</li>
 </ul>
 <hr />
-<h2 id="九结论与后续跟踪建议">九、结论与后续跟踪建议</h2>
-<h3 id="91-四个结论">9.1 四个结论</h3>
+<h2 id="十二结论与后续跟踪建议">十二、结论与后续跟踪建议</h2>
+<h3 id="六个结论">12.1 六个结论</h3>
 <ol type="1">
 <li><strong>OpenClaw
 的品类不是「聊天机器人」，是「常驻任务执行体」。</strong>
@@ -1547,35 +2737,64 @@ Chat 产品更划算。</li>
 <li><strong>落地瓶颈已从能力转向治理。</strong> 2026 年上半年的 PR
 全在解决沙箱、幂等、成本、签名——这些都不是 AI
 问题，是运维问题。谁能把这三件事做好，谁才能真正把 Agent 放进生产。</li>
-<li><strong>案例生态的公开信息严重滞后于实际进展。</strong> 主合集停更 8
-个月、积压 80 个 PR。任何基于 README
-的判断都会低估这个生态的成熟度，尤其是企业侧。</li>
+<li><strong>案例生态的公开信息严重滞后于实际进展，且存在系统性幸存者偏差。</strong>
+主合集停更 8 个月、积压 80 个 PR；42
+个已合并案例<strong>零失败记录</strong>。任何基于 README
+的判断都会同时低估进度、高估可靠性。<strong>真正的失败侧证据只能从官方
+Issue 里挖</strong>（第五章），而官方 Issue
+也同时是最新一手案例的来源（第四章）。</li>
 <li><strong>中文市场的价值链不在场景，在服务化。</strong> TrustMRR
 数据显示「托管部署 + 一键云托管」占样本收入 34.5%，「模板 / 技能包 /
 配置」占
 26.4%——<strong>最先赚到钱的不是用龙虾做产品的人，而是帮别人把龙虾养起来的人</strong>。国内「代装龙虾」远程
 100–300 元、上门 400–1,000 元，日交易量环比
 +150%，是同一逻辑的本地版本。</li>
+<li><strong>Skill
+生态的供给已严重过剩，选型成本是主要使用成本。</strong> ClawHub 39,291
+个 Skill 中 <strong>35.9% 安装量为 0</strong>，头部 42
+个（0.11%）吃掉绝大多数使用量，前两名合计占全部安装量的 62.7%。安全类
+Skill 只占 2.1%，与实际风险不成比例——而第二名恰恰就是安全审查类
+<code>skill-vetter</code>，说明<strong>用户已经在用安全工具来弥补平台本身的治理缺位</strong>。</li>
+<li><strong>示范项目的存续期极短，适配层不能长期依赖。</strong> 第四章
+30 个官方 showcase 案例中，<strong>7 个仓库已
+404</strong>（TitanShell、bojare-capital-kernel、HiClaw、aicore-system、EO、VoiceOps、AgentRoulette），另有
+3 个找不到公开仓库。能验证的 13 个仓库合计星标数很低。<strong>照抄
+showcase
+项目的适配层风险很高，应优先依赖官方插件与仍在维护的开源项目。</strong></li>
 </ol>
-<h3 id="92-本报告的证据缺口">9.2 本报告的证据缺口</h3>
+<h3 id="本报告的证据缺口">12.2 本报告的证据缺口</h3>
 <p>诚实标注，避免过度推断：</p>
 <ul>
 <li><strong>量化统计只覆盖 42 个英文案例文件。</strong>
-第五章的中文案例（13 条）与未合并 PR（80
-个）<strong>没有并入第二章的百分比</strong>，因为它们不是同质的、可脚本化判定的样本。跨语种的分布差异只能定性讨论，不能做数字比较。</li>
+第八章的中文案例（13 条）、第四章的官方 Issue 案例（30
+条）、第七章的未合并 PR（80
+个）<strong>都没有并入第二章的百分比</strong>，因为它们不是同质的、可脚本化判定的样本。跨语种、跨来源的分布差异只能定性讨论，不能做数字比较。</li>
 <li><strong>中文侧仍然缺少可复核的技术细节。</strong>
-第五章多数案例是二手报道或社区短文，配置片段、prompt
+第八章多数案例是二手报道或社区短文，配置片段、prompt
 原文、失败记录都远少于英文案例。财务 OCR 的「98.7%
 准确率」等数字本报告未能独立验证，已在正文标注。</li>
 <li><strong>所有案例均为作者自述</strong>，没有第三方复核的成功率、稳定性、成本数据。CashClaw
-的 158 Agent 是自述，无法独立验证。</li>
-<li><strong>没有失败案例的公开记录</strong>。80 个未合并 PR
-与中文案例中可能包含失败尝试，但作者不会标注「这个方案不work」。</li>
+的 158 Agent、AwarenessClaw 的「减少 90% token」、Novel Writer Suite
+的「90 万字零成本」都是自报数字，无法独立验证。</li>
+<li><strong>官方 Issue 的失败记录存在采样偏差。</strong> 第五章 22
+条事故是本报告<strong>主动筛选</strong>的结果（按标题与正文关键词），不是全量统计。open
+的 P0 安全 issue（如 #167109、#167098）各只有 1
+条评论，说明<strong>用户侧的问题暴露不足</strong>——实际生产环境的故障大概率比公开记录更多。</li>
 <li><strong>缺少规模化的成本基线。</strong> 除 PR #125（€60/月单机）、PR
-#146（成本计量工具）与第五章每经调查的个案账单外，没有系统性的成本数据。</li>
+#146（成本计量工具）、官方 issue #130257（父轮 $0.04 vs 子任务
+$14.14）与第八章每经调查的个案账单外，没有系统性的成本数据。</li>
+<li><strong>ClawHub 实测数据是单日快照。</strong> 39,291 个 Skill
+的统计基于 2026-12-01 全量分页抓取，Skill
+总量与安装量会随时间变化，分类分布也依赖作者自填标签（49.4% 归入
+<code>other</code>/未分类），分类统计的区分度有限。</li>
 </ul>
-<h3 id="93-后续跟踪建议">9.3 后续跟踪建议</h3>
+<h3 id="后续跟踪建议">12.3 后续跟踪建议</h3>
 <table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
 <thead>
 <tr>
 <th>优先级</th>
@@ -1591,6 +2810,19 @@ Chat 产品更划算。</li>
 </tr>
 <tr>
 <td>高</td>
+<td>跟踪官方仓库的 <strong>P0 安全 issue 是否修复</strong>（#167109 /
+#167098 / #167107 / #167146）</td>
+<td>四条 P0 同日（2026-10-08）提出、至 2026-12-01 仍全部 open、各仅 1
+条评论；<code>windowsShell</code> 命令注入与 loopback
+认证豁免直接决定能否暴露到公网</td>
+</tr>
+<tr>
+<td>高</td>
+<td>跟踪 <code>openclaw/openclaw</code> 的 sandbox 默认值变化</td>
+<td>「默认无沙箱」是最危险的设计前提，一旦改变会重塑整个安全叙事</td>
+</tr>
+<tr>
+<td>高</td>
 <td>跟踪中文渠道插件的维护状态</td>
 <td>微信/企微/公众号接入已由官方与 openclaw-china
 覆盖，但维护层级分散（official / external /
@@ -1599,7 +2831,7 @@ Chat 产品更划算。</li>
 <tr>
 <td>高</td>
 <td>补齐中文案例的失败记录与成本基线</td>
-<td>第 5 章的 13
+<td>第八章的 13
 条中文案例全部是成功叙事；失败侧数据是判断「该不该用」的关键</td>
 </tr>
 <tr>
@@ -1610,8 +2842,15 @@ Chat 产品更划算。</li>
 </tr>
 <tr>
 <td>中</td>
-<td>跟踪 <code>openclaw/openclaw</code> 的 sandbox 默认值变化</td>
-<td>「默认无沙箱」是最危险的设计前提，一旦改变会重塑整个安全叙事</td>
+<td>跟踪官方「预算契约」提案 #179292 是否落地</td>
+<td>这是当前唯一系统性的成本归因方案（按 agent / channel / cron /
+subagent 分组 + opt-in 预算钩子），落地将显著降低治理成本</td>
+</tr>
+<tr>
+<td>中</td>
+<td>跟踪 <code>skill-vetter</code> 类安全审查 Skill 的采用率</td>
+<td>第二名 Skill 是安全审查工具，若采用率持续上升，说明平台侧 Skill
+治理缺位正在由社区自行弥补，这会影响选型策略</td>
 </tr>
 <tr>
 <td>低</td>
@@ -1625,99 +2864,136 @@ Chat 产品更划算。</li>
 </tr>
 </tbody>
 </table>
-<h3 id="94-给不同读者的行动建议">9.4 给不同读者的行动建议</h3>
+<h3 id="给不同读者的行动建议">12.4 给不同读者的行动建议</h3>
 <ul>
 <li><strong>个人用户</strong>：从一个 cron 用例开始（晨报 /
-每日摘要），选 Telegram 入口，跑两周再扩展。</li>
+每日摘要），选 Telegram
+入口，跑两周再扩展。<strong>装完先跑一次安全审计，再考虑接任何外部写入类用例。</strong></li>
 <li><strong>小团队</strong>：先做「共享记忆 + 私有上下文」的双 Agent
-配置，用文件协调，不要上编排框架。</li>
+配置，用文件协调，不要上编排框架。<strong>参考 #55785 用
+<code>GET /health</code> 做监控，不要拿聊天接口当探针。</strong></li>
 <li><strong>企业</strong>：先解决幂等、沙箱、成本三件事，再谈场景。参考
-PR #141 的三态回执规范；把 Agent 放进群聊前先做密钥加密与分群权限。</li>
+PR #141 的三态回执规范；把 Agent
+放进群聊前先做密钥加密与分群权限。<strong>多账号部署时注意
+#204997——官方的 <code>security audit --fix</code>
+会把默认账号的配对记录写进所有账号，必须逐账号核对。</strong></li>
 <li><strong>Skill 开发者</strong>：注意 ClawHavoc 之后官方已强制
-VirusTotal 扫描，安全性会成为分发门槛而非加分项。</li>
+VirusTotal 扫描，安全性会成为分发门槛而非加分项。ClawHub 35.9% 的 Skill
+零安装量，<strong>供给过剩时代，差异化与可验证性比功能数量更重要</strong>。</li>
 <li><strong>中文团队</strong>：渠道选型直接决定用例能否成立——飞书用
 official plugin，微信/企微用 external plugin 或
-openclaw-china，公众号与钉钉用社区插件；<strong>同时把成本监控在第一周接上</strong>，心跳唤醒与记忆膨胀都会持续抬高账单。</li>
+openclaw-china，公众号与钉钉用社区插件；<strong>同时把成本监控在第一周接上</strong>，心跳唤醒与记忆膨胀都会持续抬高账单。复用中文合集用例时，<strong>务必先看风险标签</strong>（8.2
+节）：76% 会调外部 API、36% 会向外部系统写入，这两类必须先
+dry-run。</li>
 </ul>
 <hr />
 <h2 id="参考来源">参考来源</h2>
-<p><strong>官方</strong></p>
-<ul>
-<li><a href="https://github.com/openclaw/openclaw">openclaw/openclaw</a>
-— 主仓库（395,482 stars，v2026.11.13）</li>
-<li><a
+<p><strong>官方</strong> - <a
+href="https://github.com/openclaw/openclaw">openclaw/openclaw</a> —
+主仓库（395,482 stars，v2026.11.13） - <a
 href="https://docs.openclaw.ai/channels.md">docs.openclaw.ai/channels.md</a>
-— 33 个聊天频道 + 1 个语音插件清单</li>
-<li><a
+— 33 个聊天频道 + 1 个语音插件清单 - <a
 href="https://docs.openclaw.ai/concepts/architecture.md">docs.openclaw.ai/concepts/architecture.md</a>
-— Gateway / Node 架构</li>
-<li><a href="https://github.com/openclaw/clawhub">openclaw/clawhub</a> —
-Skill 市场</li>
-</ul>
-<p><strong>社区案例库</strong></p>
-<ul>
-<li><a
+— Gateway / Node 架构 - <a
+href="https://github.com/openclaw/clawhub">openclaw/clawhub</a> — Skill
+市场</p>
+<p><strong>社区案例库</strong> - <a
 href="https://github.com/hesamsheikh/awesome-openclaw-usecases">hesamsheikh/awesome-openclaw-usecases</a>
-— 42 个已合并案例 + 80 个 open PR</li>
-<li><a
+— 42 个已合并案例 + 80 个 open PR - <a
+href="https://github.com/AlexAnys/awesome-openclaw-usecases-zh">AlexAnys/awesome-openclaw-usecases-zh</a>
+— 中文合集，50 个用例 + 8 类风险标签 + to-agent 执行协议（4,461★） - <a
+href="https://github.com/mergisi/awesome-openclaw-agents">mergisi/awesome-openclaw-agents</a>
+— 197 个生产级 agent 模板、24 类 SOUL.md（362★，CrewClaw 模板源） - <a
 href="https://github.com/VoltAgent/awesome-openclaw-skills">VoltAgent/awesome-openclaw-skills</a>
-— 54,063 stars</li>
-<li><a
+— 54,063 stars，README 含过滤统计（排除 7,215，含恶意 373） - <a
 href="https://github.com/BytePioneer-AI/openclaw-china">BytePioneer-AI/openclaw-china</a>
-— 中文渠道插件（3,942 stars，MIT）</li>
-<li><a
+— 中文渠道插件（3,942 stars，MIT） - <a
 href="https://github.com/freestylefly/openclaw-wechat">freestylefly/openclaw-wechat</a>
-— 社区自研微信接入</li>
-<li><a
+— 社区自研微信接入 - <a
 href="https://github.com/wong2/weixin-agent-sdk">wong2/weixin-agent-sdk</a>
-— 微信接任意编码后端</li>
-</ul>
-<p><strong>中文社区与媒体（第五章）</strong></p>
-<ul>
-<li><a
+— 微信接任意编码后端</p>
+<p><strong>官方 Issue（第四、五章）</strong> - <a
+href="https://github.com/openclaw/openclaw/issues">openclaw/openclaw
+Issues</a> — showcase 案例与故障记录来源（全仓 66,709 issue / 140,393
+PR） - 一手案例：<a
+href="https://github.com/openclaw/openclaw/issues/75750">#75750
+canon-guardian</a> · <a
+href="https://github.com/openclaw/openclaw/issues/71928">#71928
+ClawClip</a> · <a
+href="https://github.com/openclaw/openclaw/issues/93414">#93414 Bojare
+Capital</a> · <a
+href="https://github.com/openclaw/openclaw/issues/36165">#36165
+HiClaw</a> · <a
+href="https://github.com/openclaw/openclaw/issues/61677">#61677 Novel
+Writer Suite</a> · <a
+href="https://github.com/openclaw/openclaw/issues/84342">#84342
+AgentPay</a> · <a
+href="https://github.com/openclaw/openclaw/issues/113119">#113119
+VibeKit</a> · <a
+href="https://github.com/openclaw/openclaw/issues/29283">#29283
+VoiceOps</a> - 故障记录：<a
+href="https://github.com/openclaw/openclaw/issues/91588">#91588 Gateway
+内存泄漏</a> · <a
+href="https://github.com/openclaw/openclaw/issues/143524">#143524 SQLite
+WAL 膨胀</a> · <a
+href="https://github.com/openclaw/openclaw/issues/116277">#116277
+静默回复失败</a> · <a
+href="https://github.com/openclaw/openclaw/issues/130257">#130257
+子任务成本不可归因</a> · <a
+href="https://github.com/openclaw/openclaw/issues/202146">#202146 默认
+Proactive 检查烧 token</a> · <a
+href="https://github.com/openclaw/openclaw/issues/179292">#179292
+预算契约提案</a> - 安全：<a
+href="https://github.com/openclaw/openclaw/issues/10827">#10827 Skill
+供应链安全（六类攻击向量）</a> · <a
+href="https://github.com/openclaw/openclaw/issues/54508">#54508
+外部内容处理与指令洗白</a> · <a
+href="https://github.com/openclaw/openclaw/issues/160640">#160640
+跨插件系统提示词注入</a> · <a
+href="https://github.com/openclaw/openclaw/issues/167109">#167109 /
+#167098 / #167107 / #167146（四条 P0，2026-10-08）</a> · <a
+href="https://github.com/openclaw/openclaw/issues/204997">#204997
+多账号安全修复串号</a> - 监控实践：<a
+href="https://github.com/openclaw/openclaw/issues/55785">#55785 Gateway
+健康检查最佳实践</a></p>
+<p><strong>Skill 生态（第六章）</strong> - <a
+href="https://clawhub.ai">ClawHub</a> — Skill 市场；本报告用其公开 API
+<code>https://clawhub.ai/api/v1/skills</code> 全量分页抓取 39,291 个
+Skill（2026-12-01） - <a
+href="https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub">Snyk《ToxicSkills:
+Malicious AI Agent Skills on ClawHub》</a>（2026-02-05）— 3,984 个 Skill
+审计，13.4% CRITICAL、36.82% 任意级别缺陷、76 个确认恶意</p>
+<p><strong>中文社区与媒体（第八章）</strong> - <a
 href="https://news.qq.com/rain/a/20260211A03B0J00">腾讯新闻·非凡产研《OpenClaw
-一周实战：10 个人的真实使用场景》</a>（2026-02-11）</li>
-<li><a href="https://news.qq.com/rain/a/20260315A056IT00">腾讯新闻编译
-InfoQ《18 岁创业者用 OpenClaw 管 16 个 AI Agent》</a>（2026-03-15）</li>
-<li><a
+一周实战：10 个人的真实使用场景》</a>（2026-02-11） - <a
+href="https://news.qq.com/rain/a/20260315A056IT00">腾讯新闻编译
+InfoQ《18 岁创业者用 OpenClaw 管 16 个 AI Agent》</a>（2026-03-15） - <a
 href="https://news.qq.com/rain/a/20260323A05N4N00">腾讯新闻·卫夕指北《微信以插件方式接入
-OpenClaw 的 10 条冷思考》</a>（2026-03-23）</li>
-<li><a
+OpenClaw 的 10 条冷思考》</a>（2026-03-23） - <a
 href="https://news.qq.com/rain/a/20260212A06M2400">腾讯新闻·苍何《爆肝 2
-天，用 GLM5 开发 OpenClaw 接入微信 bot》</a>（2026-02-12）</li>
-<li><a href="https://news.qq.com/rain/a/20260310A050D600">PANews《拆解
-OpenClaw 致富迷局》</a>（2026-03-10）— TrustMRR 收入数据核查</li>
-<li><a
-href="https://finance.ifeng.com/c/8rRFTfU7b7n">每日经济新闻《全民"养虾"调查》</a>（2026-03-12）—
-成本与安全调查</li>
-<li><a href="https://juejin.cn/pin/7620369623636344868">掘金
-92year《我给 OpenClaw 填了一份"灵魂表"》</a></li>
-<li><a href="https://www.cnblogs.com/informatics/p/19679940">博客园
-warm3snow《装完 OpenClaw 之后，我把它变成了办公助手》</a></li>
-<li><a href="https://sspai.com/post/107035">少数派 Yepi《我如何缓解 AI
-焦虑，重新看待 OpenClaw》</a>（2026-03-12）</li>
-<li><a
+天，用 GLM5 开发 OpenClaw 接入微信 bot》</a>（2026-02-12） - <a
+href="https://news.qq.com/rain/a/20260310A050D600">PANews《拆解 OpenClaw
+致富迷局》</a>（2026-03-10）— TrustMRR 收入数据核查 - <a
+href="https://finance.ifeng.com/c/8rRFTfU7b7n">每日经济新闻《全民”养虾”调查》</a>（2026-03-12）—
+成本与安全调查 - <a
+href="https://juejin.cn/pin/7620369623636344868">掘金 92year《我给
+OpenClaw 填了一份”灵魂表”》</a> - <a
+href="https://www.cnblogs.com/informatics/p/19679940">博客园
+warm3snow《装完 OpenClaw 之后，我把它变成了办公助手》</a> - <a
+href="https://sspai.com/post/107035">少数派 Yepi《我如何缓解 AI
+焦虑，重新看待 OpenClaw》</a>（2026-03-12） - <a
 href="https://developer.volcengine.com/articles/7617095270678003766">火山引擎《如何用
-ArkClaw 把财务团队从报表里解放出来》</a></li>
-</ul>
-<p><strong>安全</strong></p>
-<ul>
-<li>CVE-2026-25253 / ClawJacked（Control UI RCE，CVSS 8.8，v2026.2.25
-修复）</li>
-<li>ClawHavoc（Skill 供应链投毒，Koi Security 2026-02-01 命名；341 →
-1,184+ 恶意 Skill）</li>
-<li>工信部 NVDB / 国家互联网应急中心风险提醒；江苏省工信厅 2026-03-12
-预警提示</li>
-<li>CNVD / 深信服《OpenClaw
-风险全链路分析及安全提示》；SlowMist《OpenClaw Security Practice
-Guide》</li>
-<li><a href="https://www.npmjs.com/package/secureclaw">secureclaw</a> —
-Skill 扫描工具；Cisco DefenseClaw</li>
-</ul>
-<p><strong>成本与可观测</strong></p>
-<ul>
-<li>PR #146 ClawMetry — <code>pip install clawmetry</code></li>
-</ul>
+ArkClaw 把财务团队从报表里解放出来》</a></p>
+<p><strong>安全</strong> - CVE-2026-25253 / ClawJacked（Control UI
+RCE，CVSS 8.8，v2026.2.25 修复） - ClawHavoc（Skill 供应链投毒，Koi
+Security 2026-02-01 命名）；Snyk ToxicSkills 独立审计口径见上 - 工信部
+NVDB / 国家互联网应急中心风险提醒；江苏省工信厅 2026-03-12 预警提示 -
+CNVD / 深信服《OpenClaw 风险全链路分析及安全提示》；SlowMist《OpenClaw
+Security Practice Guide》 - <a
+href="https://www.npmjs.com/package/secureclaw">secureclaw</a> — Skill
+扫描工具；Cisco DefenseClaw</p>
+<p><strong>成本与可观测</strong> - PR #146 ClawMetry —
+<code>pip install clawmetry</code></p>
 <hr />
 <blockquote>
 <p>最后更新：2026-12-01 · 数据抓取日期 2026-12-01 · 案例口径见 §1.2</p>
@@ -1735,19 +3011,28 @@ id="toc-二应用版图42-个案例的分布">二、应用版图：42
 个案例的分布</a></li>
 <li><a href="#三核心案例详解"
 id="toc-三核心案例详解">三、核心案例详解</a></li>
-<li><a href="#四未合并-pr-揭示的最新形态"
-id="toc-四未合并-pr-揭示的最新形态">四、未合并 PR
+<li><a href="#四官方仓库-issue30-个一手案例"
+id="toc-四官方仓库-issue30-个一手案例">四、官方仓库 Issue：30
+个一手案例</a></li>
+<li><a href="#五失败与稳定性官方-issue-记录的真实事故"
+id="toc-五失败与稳定性官方-issue-记录的真实事故">五、失败与稳定性：官方
+Issue 记录的真实事故</a></li>
+<li><a href="#六skill-生态实测clawhub-的-39291-个-skill"
+id="toc-六skill-生态实测clawhub-的-39291-个-skill">六、Skill
+生态实测：ClawHub 的 39,291 个 Skill</a></li>
+<li><a href="#七未合并-pr-揭示的最新形态"
+id="toc-七未合并-pr-揭示的最新形态">七、未合并 PR
 揭示的最新形态</a></li>
-<li><a href="#五中文生态英文合集之外的另一半"
-id="toc-五中文生态英文合集之外的另一半">五、中文生态：英文合集之外的另一半</a></li>
-<li><a href="#六渠道与能力边界"
-id="toc-六渠道与能力边界">六、渠道与能力边界</a></li>
-<li><a href="#七风险与安全"
-id="toc-七风险与安全">七、风险与安全</a></li>
-<li><a href="#八可复用模式提炼"
-id="toc-八可复用模式提炼">八、可复用模式提炼</a></li>
-<li><a href="#九结论与后续跟踪建议"
-id="toc-九结论与后续跟踪建议">九、结论与后续跟踪建议</a></li>
+<li><a href="#八中文生态英文合集之外的另一半"
+id="toc-八中文生态英文合集之外的另一半">八、中文生态：英文合集之外的另一半</a></li>
+<li><a href="#九渠道与能力边界"
+id="toc-九渠道与能力边界">九、渠道与能力边界</a></li>
+<li><a href="#十风险与安全"
+id="toc-十风险与安全">十、风险与安全</a></li>
+<li><a href="#十一可复用模式提炼"
+id="toc-十一可复用模式提炼">十一、可复用模式提炼</a></li>
+<li><a href="#十二结论与后续跟踪建议"
+id="toc-十二结论与后续跟踪建议">十二、结论与后续跟踪建议</a></li>
 <li><a href="#参考来源" id="toc-参考来源">参考来源</a></li>
 </ul></li>
 </ul>
