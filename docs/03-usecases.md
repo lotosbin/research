@@ -369,9 +369,11 @@
 
 ## 六、风险与安全
 
-这是本报告认为**最应该被前置阅读**的一章。OpenClaw 生态在 2026 年上半年集中爆发了三类安全事故，且都不是理论风险。
+这是本报告认为**最应该被前置阅读**的一章。OpenClaw 生态在 2026 年上半年集中爆发了两类安全事故，且都不是理论风险。
 
-### 6.1 三起已确认事故
+### 6.1 两起已确认事故
+
+生态在 2026 年上半年集中爆发了两类安全事故，且都不是理论风险：一次框架自身的远程代码执行漏洞，一次 Skill 市场的供应链投毒。
 
 | 事件 | 时间 | 机制 | 影响 |
 |---|---|---|---|
@@ -403,7 +405,7 @@
 1. **不要硬编码密钥**，用 1Password CLI / n8n 凭据库 / 环境变量注入。上 TruffleHog pre-push hook 强制拦截（3.1 节案例，作者自己在第 1 天泄露过）。
 2. **不要给 Agent 直接推公开仓库的权限**，用本地 Git + 自托管 Gitea 中转 + CI 扫描。
 3. **沙箱化执行**（PR #130 iClaw 的思路）：限制文件系统与网络。
-4. **扫描已安装 Skill**：`npm install -g secureclaw` 后 `secureclaw scan ~/.openclaw/skills/`。同类工具还有 Clawdex、Skill Evaluator。
+4. **扫描本机配置与已装 Skill**：`npx secureclaw audit ~/.openclaw`（33+ 项检查，支持 `--format sarif|html|json` 输出，`secureclaw fix --auto --tier T1` 可自动修复低危项）。同类工具还有 Clawdex、Skill Evaluator。
 5. **定期审计 `SOUL.md` / `MEMORY.md`**。这两个文件决定了 Agent 的长期行为，也是最容易被投毒的地方——ClawHavoc 的第四步正是利用这一点。
 6. **成本急停**（PR #146 ClawMetry）：cron 类任务的成本是持续累积的，没有阈值告警就等于没有控制。
 
@@ -411,7 +413,7 @@
 
 `usecases/local-crm-framework.md`（DenchClaw，用 `npx denchclaw` 直接克隆 Chrome profile）与社媒类案例 `x-account-analysis`、`x-twitter-automation` 都用了「**克隆 Chrome 登录态**」这一技巧。它的效果惊人（Agent 直接拥有你的全部登录身份），但风险同样惊人：**Agent 的任何一次错误决策，都等价于你本人在所有网站上的操作**。
 
-建议：给 Agent 用独立的浏览器 profile 与独立账号，只在必要时授权单一站点。上面两个 X 相关案例的作者都明确建议「给 Agent 新建账号做隔离」——`x-account-analysis` 要求新建专用账号，`x-twitter-automation` 则干脆改用托管 API（`@xquik/tweetclaw`）以避开 cookie 方案。
+建议：给 Agent 用独立的浏览器 profile 与独立账号，只在必要时授权单一站点。`x-account-analysis` 明确要求「为 Agent 新建一个账号」以隔离风险；`x-twitter-automation` 则走另一条路——全部操作经托管 API（`@xquik/tweetclaw`），"no browser cookies, no scraping, no credential exposure"，从根本上不碰 cookie。
 
 ---
 
