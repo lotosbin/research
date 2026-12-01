@@ -13,11 +13,11 @@
 
 ## 相关 Issue
 
-- [#1 跟踪研究 OpenClaw 生态技术](https://github.com/lotosbin/openclaw-research/issues/1)
-- [#2 跟踪研究 OpenClaw 应用案例](https://github.com/lotosbin/openclaw-research/issues/2)
-- [#3 OpenClaw 官方文档与架构研究](https://github.com/lotosbin/openclaw-research/issues/3)
-- [#4 OpenClaw Skill 系统研究](https://github.com/lotosbin/openclaw-research/issues/4)
-- [#5 OpenClaw 实际应用案例收集](https://github.com/lotosbin/openclaw-research/issues/5)
+- [#1 跟踪研究 OpenClaw 生态技术](https://github.com/lotosbin/research/issues/1)
+- [#2 跟踪研究 OpenClaw 应用案例](https://github.com/lotosbin/research/issues/2)
+- [#3 OpenClaw 官方文档与架构研究](https://github.com/lotosbin/research/issues/3)
+- [#4 OpenClaw Skill 系统研究](https://github.com/lotosbin/research/issues/4)
+- [#5 OpenClaw 实际应用案例收集](https://github.com/lotosbin/research/issues/5)
 
 ## 公开报告
 

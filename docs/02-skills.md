@@ -1,6 +1,6 @@
 # OpenClaw Skill 系统研究
 
-> Issue: [#4](https://github.com/lotosbin/openclaw-research/issues/4)
+> Issue: [#4](https://github.com/lotosbin/research/issues/4)
 
 ## 概述
 
