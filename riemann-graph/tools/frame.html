@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<iframe id="f" src="index.html" style="width:390px;height:1200px;border:0"></iframe>
+<script>
+document.getElementById('f').addEventListener('load', function(){
+  var d = this.contentDocument;
+  var o = ['inner='+this.contentWindow.innerWidth, 'docScroll='+d.documentElement.scrollWidth, 'bodyScroll='+d.body.scrollWidth,
+           'figs='+d.querySelectorAll('.mechfig').length,
+           'figW='+(d.querySelector('.mechfig svg')||{getBoundingClientRect:function(){return {width:0}}}).getBoundingClientRect().width.toFixed(0)];
+  document.title = o.join(' | ');
+});
+</script></body></html>
