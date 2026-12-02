@@ -857,7 +857,7 @@ const NODES = [
   {"id": "feq", "zh": ["函数方程"], "en": "Functional equation", "layer": 2, "col": 6, "row": 0, "deps": ["gamma", "euler", "fourier"], "step": 2, "tag": "std", "d": "令 $\\xi(s)=\\pi^{-s/2}\\Gamma(s/2)\\zeta(s)$，则 $\\xi(s)=\\xi(1-s)$。ζ 在 s 与 1−s 处的值被锁死。", "r": "对称轴正是 Re s = 1/2。猜想的“位置”不是人为选的，是函数方程逼出来的。"},
   {"id": "zero", "zh": ["非平凡零点"], "en": "Nontrivial zeros", "layer": 3, "col": 5, "row": 0, "deps": ["cont", "feq"], "step": 3, "tag": "std", "d": "$\\zeta$ 在 $0<\\operatorname{Re}s<1$ 内的零点，关于实轴对称，也关于 $\\operatorname{Re}=1/2$ 对称。前几个虚部是 14.1347、21.0220、25.0109……", "r": "猜想只谈这些点。平凡零点 −2, −4, … 不影响素数分布。"},
   {"id": "rh", "zh": ["黎曼猜想"], "en": "Riemann Hypothesis", "layer": 3, "col": 4, "row": 0, "deps": ["zero"], "step": 3, "tag": "std", "d": "所有非平凡零点都满足 $\\operatorname{Re}\\rho=1/2$。", "r": "待证命题本身。形式化之后，它只是一个 Prop，不含任何证明思路。"},
-  {"id": "count", "zh": ["零点计数"], "en": "Zero counting N(T)", "layer": 3, "col": 6, "row": 0, "deps": ["zero", "gamma"], "step": 4, "tag": "std", "d": "$N(T)=\#\{\\rho:0<\\operatorname{Im}\\rho<T\}=\\frac{T}{2\\pi}\\log\\frac{T}{2\\pi e}+O(\\log T)$，即 Riemann–von Mangoldt 公式。", "r": "它说明零点足够多、密度随高度线性增长。任何“零点很少”的论断都必须先和它对齐。"},
+  {"id": "count", "zh": ["零点计数"], "en": "Zero counting N(T)", "layer": 3, "col": 6, "row": 0, "deps": ["zero", "gamma"], "step": 4, "tag": "std", "d": "$N(T)=\#\{\\rho:0<\\operatorname{Im}\\rho<T\}=\\frac{T}{2\\pi}\\log\\frac{T}{2\\pi e}+O(\\log T)$，即 Riemann–von Mangoldt 公式。", "r": "它说明零点足够多：总量按 $T\\log T$ 增长，局部分布密度按 $\\log T$ 增长。任何“零点很少”的论断都必须先和它对齐。"},
   {"id": "critical", "zh": ["线上零点", "比例"], "en": "Proportion on the line", "layer": 3, "col": 7, "row": 0, "deps": ["count"], "step": 4, "tag": "std", "d": "Hardy–Littlewood 证明临界线上有无穷多零点；Conrey 证到至少 40%，此后推到约 41.7%。", "r": "这条路线能不断逼近 100%，但永远不给 100%。它标出了局部方法的天花板。"},
   {"id": "density", "zh": ["零点密度", "N(σ,T)"], "en": "Zero-density estimate", "layer": 3, "col": 8, "row": 0, "deps": ["count"], "step": 4, "tag": "std", "d": "N(σ,T) 数的是 Re ρ ≥ σ 的零点个数。黎曼猜想等价于：对每个 $\\sigma>1/2$，$N(\\sigma,T)=0$。", "r": "证明不是直接说“没有零点”，而是说“密度为零”。密度是能被不等式逼近的量。"},
   {"id": "free", "zh": ["零点自由区"], "en": "Zero-free region", "layer": 3, "col": 9, "row": 0, "deps": ["density"], "step": 4, "tag": "std", "d": "形如“当 $\\operatorname{Re}s>1-\\frac{c}{\\log t}$ 时 $\\zeta(s)\\ne 0$”的区域。", "r": "经典路线（Vinogradov–Korobov）给出自由区，却永远差最后一步到 1/2。走到尽头就是 2/3 壁垒。"},
@@ -929,6 +929,33 @@ const EXT = {
 <h5>为什么这座桥重要</h5>
 <p>格同时有两副面孔：几何上是离散点集，代数上是二次型与矩阵，分析上是傅里叶对偶的载体。</p>
 <p>这条路线要做的，恰恰是把「素数」这种纯算术对象，搬到「格与自守形式」这套既有几何又有分析的语言里。格就是搬运的起点。</p>`
+  },
+  count: {
+    t: "展开：数高度、密度视角、来源，以及它为什么证不了 RH",
+    h: `<h5>它只做一件事：数高度</h5>
+<p>把 $\\zeta$ 的非平凡零点按虚部排队，数一数虚部落在 $0$ 到 $T$ 之间的有多少个：$N(T)=\\#\\{\\rho:0<\\operatorname{Im}\\rho<T\\}$。</p>
+<h5>把公式拆开</h5>
+<p>$\\frac{T}{2\\pi}\\log\\frac{T}{2\\pi e} = \\frac{T}{2\\pi}\\log\\frac{T}{2\\pi} - \\frac{T}{2\\pi}$。</p>
+<ul>
+<li><b>主体</b> $\\frac{T}{2\\pi}\\log\\frac{T}{2\\pi}$：零点的总量按 $T\\log T$ 增长。</li>
+<li><b>$-\\frac{T}{2\\pi}$</b>：$s=1$ 处那个极点的账（留数为 1）。公式里那个 $e$ 就是这么来的，因为 $\\log\\frac{T}{2\\pi e}=\\log\\frac{T}{2\\pi}-1$。</li>
+<li><b>$O(\\log T)$</b>：误差。比主项小得多，所以这是条渐进公式，相对误差 $O(1/T)$。</li>
+</ul>
+<h5>换成密度看</h5>
+<p>对主项求导，得到高度 $T$ 附近的零点密度：$\\frac{dN}{dT}\\approx\\frac{1}{2\\pi}\\log\\frac{T}{2\\pi}$。那个 log 的含义就是：每升高一个单位高度，多出来的零点个数。</p>
+<p>高度 $T=100$ 时，$N(T)$ 主项约 28（实际 29），零点在高度处的平均间距约 2.3；到 $T=10^{6}$，$N(T)$ 主项约 175 万，平均间距约 0.52。零点在变密，但密得很慢。</p>
+<h5>它从哪来</h5>
+<p>标准路线是辐角原理：$N(T)=\\frac{\\theta(T)}{\\pi}+1+S(T)$。$\\theta(T)$ 是 $\\zeta$ 沿临界线从 $s=\\tfrac12+2i$ 走到 $s=\\tfrac12+iT$ 时累积转过的辐角，以圈计；每转一圈就跨过一条零点线，多一个零点。</p>
+<p>$\\theta(T)$ 的主项由函数方程与 Stirling 公式给出：$\\Gamma(s/2)$ 的阶乘展开贡献 $T\\log T$ 量级的相位，$s=1$ 的极点贡献常数修正。剩下的 $S(T)$ 是振荡余项，$|S(T)|\\lesssim O(\\log T)$，行为近乎随机——这就是那个 $O(\\log T)$。</p>
+<p>另一条路是显式公式：把 $N(T)$ 和素数计数 $\\psi(x)$ 写进同一个式子，两边的振荡来自同一批零点。</p>
+<h5>最关键的一点：$N(T)$ 分辨不出黎曼猜想</h5>
+<p>黎曼猜想说的是<em>位置</em>：所有非平凡零点的实部都等于 $\\tfrac12$。而 $N(T)$ 只说<em>数量</em>，对实部一无所知。</p>
+<p>把全部零点的实部整体往左挪一挪，哪怕违反对称性，$N(T)$ 一个数都不会变。所以「用 $N(T)$ 证 RH」这条路是堵死的。</p>
+<p>$N(T)$ 的真正作用是当校准尺：任何关于零点的断言——密度、间距、显式公式的余项有多准——都必须先和它对齐。零点「很多」是确定的；零点「在哪里」才是问题。</p>
+<h5>于是要换计数方式</h5>
+<p>这就是从「零点计数」走到「零点密度」的那一步：$N(\\sigma,T)=\\#\\{\\rho:\\operatorname{Re}\\rho\\ge\\sigma,\\ 0<\\operatorname{Im}\\rho\\le T\\}$。</p>
+<p>黎曼猜想等价于：对每个 $\\sigma>\\tfrac12$，$N(\\sigma,T)=0$。第 4 步的类比在这里最好用——不是去证明「这间屋子里没有人」，而是证明「人占据的面积是零」。面积为零才等价于没有人。</p>
+<p>密度是能被不等式逼近的量，所以策略变成：证一个下界 $N(\\sigma,T)\\gtrsim T^{2(1-\\sigma)}$（对 $\\sigma>\\tfrac12$），然后去证 RH 就必须把这个下界打成 0。1940 年 Ingham 到 2024 年 Guth–Maynard，密度指数从 0.6 改到 0.52——离需要的 $\\tfrac12$ 还差一线，但仍然只是密度，不是猜想。</p>`
   }
 };
 
