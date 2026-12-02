@@ -12,6 +12,7 @@
 - [100 个人的大实话：在小红书卖手机壁纸，到底能不能赚钱？](./xhs-wallpaper/report.html)（模拟用户研究）
 - [AI 信息差生意调研：月入 3-5 万的模型，哪几句是真的](./docs/06-ai-info-gap-business.md)（可行性拆解 + 变现重算）
 - [AI 信息差生意 · 变现可行性拆解](./ai-info-gap/report.html)（可视化报告）
+- [黎曼猜想是怎么被「证明」的：69 个概念依赖图与 9 步导读](./riemann-graph/index.html)（AI 参与的形式化证明 · 事实核查）
 
 ## 相关 Issue
 
