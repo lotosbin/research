@@ -29,3 +29,4 @@
 - [小红书卖手机壁纸 · 100 位模拟用户反馈](https://lotosbin.github.io/research/xhs-wallpaper/report.html)
 - [AI 信息差生意 · 变现可行性拆解](https://lotosbin.github.io/research/ai-info-gap/report.html)
 - [黎曼猜想是怎么被「证明」的 · 概念依赖图](https://lotosbin.github.io/research/riemann-graph/index.html)
+- [Orca 调研：借 Agent IDE 实现百倍交付](https://lotosbin.github.io/research/orca-agent-ide/index.html)
