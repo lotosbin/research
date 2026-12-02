@@ -29,6 +29,8 @@
   --accent-soft:#D3E4DB;
   --warn:#8E6416;
   --warn-soft:#EFE2C6;
+  --meta:#2F5D7C;
+  --meta-soft:#DBE6EF;
   --risk:#9E3A2C;
   --risk-soft:#F0DAD4;
   --shadow:0 1px 2px rgba(19,26,23,.06), 0 8px 24px rgba(19,26,23,.05);
@@ -42,6 +44,7 @@
     --fg:#E5EBE7; --muted:#93A39B; --line:#2B3733; --line-soft:#232E2A;
     --accent:#6FC0A4; --accent-2:#8CD3B9; --accent-soft:#1C3A30;
     --warn:#D5A359; --warn-soft:#3A2E17;
+    --meta:#7FB2D4; --meta-soft:#1B2C3A;
     --risk:#E3826C; --risk-soft:#3C221D;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
     color-scheme:dark;
@@ -52,6 +55,7 @@
   --fg:#E5EBE7; --muted:#93A39B; --line:#2B3733; --line-soft:#232E2A;
   --accent:#6FC0A4; --accent-2:#8CD3B9; --accent-soft:#1C3A30;
   --warn:#D5A359; --warn-soft:#3A2E17;
+  --meta:#7FB2D4; --meta-soft:#1B2C3A;
   --risk:#E3826C; --risk-soft:#3C221D;
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
   color-scheme:dark;
@@ -131,8 +135,9 @@ figcaption{font-size:12.5px; color:var(--muted); margin-top:10px; line-height:1.
 .legend{display:flex; gap:20px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); margin-bottom:14px}
 .legend span{display:inline-flex; align-items:center; gap:7px; white-space:nowrap}
 .legend i{flex:0 0 auto; width:22px; height:0; border-top:2px solid var(--muted)}
-.legend i.dash{border-top-style:dashed; border-top-color:var(--warn)}
-.legend i.dashbox{width:14px; height:12px; padding:0; border:1.5px dashed var(--warn); border-radius:3px}
+.legend i.meta{border-top-style:dashed; border-top-color:var(--meta)}
+.legend i.report{width:14px; height:12px; padding:0; border:1.5px dashed var(--warn); border-radius:3px}
+.legend i.hub{width:14px; height:12px; padding:0; border:2.5px solid var(--fg); border-radius:3px}
 
 .graphlayout{position:relative}
 .graphbox{
@@ -147,16 +152,20 @@ svg .node rect{
   transition:fill .12s, stroke .12s;
 }
 svg .node text{font-family:var(--font-body); font-size:11.2px; fill:var(--fg); text-anchor:middle; pointer-events:none}
+svg .node.meta rect{stroke:var(--meta); stroke-width:1.4}
 svg .node.report rect{stroke-dasharray:4 3; stroke:var(--warn)}
-svg .node.hub rect{stroke-width:1.6; stroke:var(--muted)}
+svg .node.hub rect{stroke-width:1.9; stroke:var(--muted)}
+svg .node.hub.meta rect{stroke:var(--meta)}
+svg .node.hub.report rect{stroke:var(--warn)}
 svg .node.hub text{font-weight:600}
 svg .node{cursor:pointer; outline:none}
 svg .node:hover rect, svg .node:focus-visible rect{stroke:var(--accent); fill:var(--accent-soft)}
 svg .node.sel rect{fill:var(--accent); stroke:var(--accent)}
 svg .node.sel text{fill:var(--bg)}
 svg .edge{fill:none; stroke:var(--muted); stroke-width:1; opacity:.3}
-svg .edge.meta{stroke-dasharray:5 4; stroke:var(--warn); opacity:.65}
-svg .arrowhead{fill:var(--muted); opacity:.55}
+svg .edge.meta{stroke:var(--meta); stroke-dasharray:5 4; opacity:.62}
+svg .edge.report{stroke:var(--warn); stroke-dasharray:3 3; opacity:.38}
+svg .arrowhead{fill:var(--muted); fill:context-stroke; opacity:.55}
 svg.focusing .node.off{opacity:.3}
 svg.focusing .edge.off{opacity:.07}
 svg.focusing .node.on rect{stroke:var(--accent-2)}
@@ -204,6 +213,7 @@ svg.focusing .edge.on{stroke:var(--accent-2); stroke-width:1.6; opacity:.9}
 .tag{font-family:var(--font-mono); font-size:10.5px; letter-spacing:.05em; padding:2px 8px; border-radius:4px}
 .tag.rep{background:var(--warn-soft); color:var(--warn)}
 .tag.std{background:var(--accent-soft); color:var(--accent)}
+.tag.meta{background:var(--meta-soft); color:var(--meta)}
 .tag.risk{background:var(--risk-soft); color:var(--risk)}
 
 .bandkey{font-family:var(--font-mono); font-size:11px; line-height:1.9; color:var(--muted); letter-spacing:.02em; margin-top:10px}
@@ -217,6 +227,9 @@ svg.focusing .edge.on{stroke:var(--accent-2); stroke-width:1.6; opacity:.9}
 .gm-card{width:100%; text-align:left; font:inherit; background:var(--surface); border:1px solid var(--line-soft); border-radius:10px; padding:11px 13px; margin-bottom:8px; cursor:pointer; display:block}
 .gm-card b{display:block; font-weight:500; font-size:14px}
 .gm-card span{display:block; font-size:12px; color:var(--muted); margin-top:2px}
+.gm-card.meta{border-left:3px solid var(--meta)}
+.gm-card.report{border-left:3px dashed var(--warn)}
+.gm-tag.mt{color:var(--meta); border-color:var(--meta)}
 .gm-tag{font-style:normal; font-family:var(--font-mono); font-size:9.5px; letter-spacing:.06em; color:var(--warn); border:1px dashed var(--warn); border-radius:3px; padding:0 4px; margin-left:7px; vertical-align:1px}
 
 /* ---------- 逐步 ---------- */
@@ -335,7 +348,7 @@ input:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
 
 /* ---------------- 机制图 ---------------- */
 .mechfig{margin:36px 0 0; padding:0}
-.mechfig svg{display:block; width:100%; height:auto; background:var(--surface); border:1px solid var(--line-soft); border-radius:14px}
+.mechfig svg{display:block; width:100%; max-width:780px; height:auto; background:var(--surface); border:1px solid var(--line-soft); border-radius:14px}
 .mechfig .t{font-size:13px; font-weight:600; fill:var(--fg)}
 .mechfig .s{font-size:11px; fill:var(--muted)}
 .mechfig .l{font-size:11.5px; fill:var(--fg)}
@@ -376,6 +389,39 @@ input:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
         <div class="eyebrow">2026 年 11 月 · 一份仍在被消化的证明</div>
         <h1>黎曼猜想<br>是怎么被“证明”的</h1>
         <p class="lede">Anthropic 的数学家 Levent Alpöge 与 Claude 交出的不是论文，而是 <b>1737 万行 Lean 代码</b>。这份图谱把它拆成 69 个概念：从数、极限、级数、复数这些地基开始，经过零点、L 函数、theta 提升，最后落到内核检查。</p>
+        <div class="factrow">
+          <div><strong>17,374,215</strong><em>行 Lean</em></div>
+          <div><strong>175,187</strong><em>个文件</em></div>
+          <div><strong>41</strong><em>天</em></div>
+          <div><strong>3</strong><em>条公理</em></div>
+        </div>
+      </div>
+      <figure class="chart">
+        <svg id="strip" viewBox="0 0 560 300" role="img" aria-label="临界带示意图：横轴是实部 0 到 1，纵轴是虚部 0 到 110，前 30 个非平凡零点全部落在 Re(s)=1/2 这条竖线上。"></svg>
+        <figcaption>每一个点都是一个非平凡零点，全部落在中间那条竖线上——这正是猜想的内容，而不是它的证明。带外之所以空着，是因为“非平凡零点只能在带内”早已被证明。数据为前 30 个零点虚部（14.13 → 101.32）。</figcaption>
+      </figure>
+    </div>
+
+    <div class="graphhead">
+      <h2>概念依赖图</h2>
+      <p>箭头由前置指向后继；同一行内的依赖走该行下方的横向总线。<b>蓝色</b>是工具与元层面的关系（形式化、内核、AI 协作），<b>琥珀色</b>是只见过二手报道的环节，<b>粗框</b>是主干节点。点击节点看解释，悬停可点亮它的全部祖先与后代。</p>
+    </div>
+    <div class="legend">
+      <span><i></i>数学依赖</span>
+      <span><i class="meta"></i>工具 / 元层面</span>
+      <span><i class="report"></i>只见过二手报道</span>
+      <span><i class="hub"></i>主干节点</span>
+    </div>
+
+    <div class="graphlayout">
+      <div class="graphbox" id="graphbox" tabindex="0" aria-label="概念依赖图，可横向滚动">
+        <svg id="gsvg" role="img" aria-label="黎曼猜想证明的概念依赖图：十层，从数与极限等预备知识，到 Lean 定理与形式化验证。"></svg>
+      </div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+
+    <p class="bandkey"><b>L0</b> 预备（算术·分析·代数·几何·测度）· <b>L1</b> 地基 · <b>L2</b> ζ 与素数 · <b>L3</b> 零点与显式公式 · <b>L4</b> L 函数与自守形式 · <b>L5</b> theta 与提升 · <b>L6</b> 重数引擎 · <b>L7</b> 收口 · <b>L8</b> 定理 · <b>L9</b> 形式化</p>
+    <p class="bandkey dim">与导读的对应：第 0 步走 L0，第 1–2 步走 L1–L2，第 3–4 步走 L3，第 5 步走 L4，第 6–7 步走 L5–L7，第 8 步走 L8–L9。</p>
     <h3 class="fighead">关键机制图解</h3>
     <p class="figlead">依赖图回答「需要知道什么」，下面四张图回答「每一步的机器是怎么转的」。</p>
 
@@ -500,39 +546,6 @@ input:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
       <figcaption>图 4 · theta 提升与矩阵复合：每一步提升都把一个 theta 求和改写成矩阵：矩阵的元是 theta 函数在格对上的导数，复合提升就是矩阵相乘。于是“零点处这个量消失得多深”被逐级累积成重数下界，而重数下界正是压住误差项、让整除性成立的地方。</figcaption>
     </figure>
 
-        <div class="factrow">
-          <div><strong>17,374,215</strong><em>行 Lean</em></div>
-          <div><strong>175,187</strong><em>个文件</em></div>
-          <div><strong>41</strong><em>天</em></div>
-          <div><strong>3</strong><em>条公理</em></div>
-        </div>
-      </div>
-      <figure class="chart">
-        <svg id="strip" viewBox="0 0 560 300" role="img" aria-label="临界带示意图：横轴是实部 0 到 1，纵轴是虚部 0 到 110，前 30 个非平凡零点全部落在 Re(s)=1/2 这条竖线上。"></svg>
-        <figcaption>每一个点都是一个非平凡零点，全部落在中间那条竖线上——这正是猜想的内容，而不是它的证明。带外之所以空着，是因为“非平凡零点只能在带内”早已被证明。数据为前 30 个零点虚部（14.13 → 101.32）。</figcaption>
-      </figure>
-    </div>
-
-    <div class="graphhead">
-      <h2>概念依赖图</h2>
-      <p>箭头由前置指向后继；同一行内的依赖走该行下方的横向总线。点击节点看解释，悬停可点亮它的全部祖先与后代。</p>
-    </div>
-    <div class="legend">
-      <span><i></i>数学依赖</span>
-      <span><i class="dash"></i>工具 / 元层面</span>
-      <span><i class="dashbox"></i>只见过二手报道</span>
-      <span>粗框 = 主干节点</span>
-    </div>
-
-    <div class="graphlayout">
-      <div class="graphbox" id="graphbox" tabindex="0" aria-label="概念依赖图，可横向滚动">
-        <svg id="gsvg" role="img" aria-label="黎曼猜想证明的概念依赖图：十层，从数与极限等预备知识，到 Lean 定理与形式化验证。"></svg>
-      </div>
-    </div>
-    <aside class="panel" id="panel" aria-live="polite"></aside>
-
-    <p class="bandkey"><b>L0</b> 预备（算术·分析·代数·几何·测度）· <b>L1</b> 地基 · <b>L2</b> ζ 与素数 · <b>L3</b> 零点与显式公式 · <b>L4</b> L 函数与自守形式 · <b>L5</b> theta 与提升 · <b>L6</b> 重数引擎 · <b>L7</b> 收口 · <b>L8</b> 定理 · <b>L9</b> 形式化</p>
-    <p class="bandkey dim">与导读的对应：第 0 步走 L0，第 1–2 步走 L1–L2，第 3–4 步走 L3，第 5 步走 L4，第 6–7 步走 L5–L7，第 8 步走 L8–L9。</p>
     <div class="graphmobile" id="graphmobile"></div>
   </div>
 </section>
@@ -852,6 +865,7 @@ const NODES = [
   {"id": "understand", "zh": ["形式化", "≠ 理解"], "en": "Verification is not understanding", "layer": 9, "col": 7, "row": 0, "deps": ["kernel", "agent", "align"], "step": 8, "tag": "std", "d": "内核通过只证明“存在一个证明项”。它不产生直觉，也不产生可读的论证结构。", "r": "目前的状态：证明存在，理解缺席。把它压缩到人类可读，是下一项工作。"}
 ];
 
+const META = new Set(["lean","mathlib","axioms","kernel","agent","align","understand"]);
 const HUB = new Set(["zeta","euler","zero","explicit","density","lift","mult","theorem","rh"]);
 
 const STEPS = [
@@ -1056,7 +1070,8 @@ function pos(node){
         if (gx > VB_W - 50) gx = a.x - 6;
         pts = [{x:x1,y:y1}, {x:gx,y:y1}, {x:gx,y:y2-24}, {x:x2,y:y2-24}, {x:x2,y:y2}];
       }
-      edgeLayer.appendChild(el("path", {d:rounded(pts, 7), class:"edge", "marker-end":"url(#arw)",
+      const ekind = byId.get(n.id).tag === "report" ? " report" : ((META.has(dep) || META.has(n.id)) ? " meta" : "");
+      edgeLayer.appendChild(el("path", {d:rounded(pts, 7), class:"edge" + ekind, "marker-end":"url(#arw)",
         "data-from":dep, "data-to":n.id}));
     });
   });
@@ -1066,7 +1081,7 @@ function pos(node){
   svg.appendChild(nodeLayer);
   NODES.forEach(n => {
     const {x, y} = pos(n);
-    const g = el("g", {class:"node" + (n.tag === "report" ? " report" : "") + (HUB.has(n.id) ? " hub" : ""), "data-id":n.id, tabindex:"0", role:"button"});
+    const g = el("g", {class:"node" + (n.tag === "report" ? " report" : "") + (META.has(n.id) ? " meta" : "") + (HUB.has(n.id) ? " hub" : ""), "data-id":n.id, tabindex:"0", role:"button"});
     g.setAttribute("aria-label", nm(n) + "，" + n.en);
     g.appendChild(el("rect", {x, y, width:NODE_W, height:NODE_H, rx:6}));
     const lines = n.zh;
@@ -1131,7 +1146,9 @@ function renderPanel(id){
   const step = STEPS.find(s => s.n === n.step);
   const tagHtml = n.tag === "report"
     ? `<span class="tag rep">只见过二手报道</span>`
-    : `<span class="tag std">标准数学</span>`;
+    : META.has(n.id)
+      ? `<span class="tag meta">工具 · 元层面</span>`
+      : `<span class="tag std">标准数学</span>`;
   panel.innerHTML = `
     <div class="ph">
       <div>
@@ -1207,8 +1224,8 @@ document.addEventListener("click", e => {
   if (!box) return;
   box.innerHTML = LAYERS.map(L => {
     const items = NODES.filter(n => n.layer === L.n).map(n => `
-      <button class="gm-card" data-goto="${n.id}">
-        <b>${nm(n)}${n.tag === "report" ? '<i class="gm-tag">二手</i>' : ""}</b>
+      <button class="gm-card${n.tag === "report" ? " report" : (META.has(n.id) ? " meta" : "")}" data-goto="${n.id}">
+        <b>${nm(n)}${n.tag === "report" ? '<i class="gm-tag">二手</i>' : (META.has(n.id) ? '<i class="gm-tag mt">元</i>' : "")}</b>
         <span>${n.r}</span>
       </button>`).join("");
     return `<div class="gm-band"><h4>${L.n} · ${L.name}</h4>${items}</div>`;
