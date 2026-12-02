@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多 Agent 编排工具的四层骨架 · 逐条源码核查</title>
+<meta name="description" content="对 Erwin Wu 爆款长文《How to Build a Multi-Agent Orchestrator from Scratch》逐条核查：T3 Code、Orca、Claude Code、Codex 四个实现，哪些论断成立、哪些已过时。">
+<style>
+  :root {
+    --ink:#161514; --sub:#6f6a63; --faint:#9a938a;
+    --line:#e8e2d9; --paper:#faf8f4; --card:#fff;
+    --accent:#c2452c; --teal:#1b6b5c; --gold:#a9832f; --bad:#b23b28;
+    --tint-ok:#eef5f2; --tint-no:#fdeee9; --tint-mid:#fbf5e8;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--paper); color:var(--ink);
+    font:16px/1.72 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 28px; }
+
+  /* hero */
+  .hero { padding:64px 0 48px; border-bottom:1px solid var(--line); }
+  .eyebrow { font-size:12.5px; letter-spacing:.22em; color:var(--accent); font-weight:600; text-transform:uppercase; }
+  h1 { font-size:clamp(26px,4.6vw,40px); line-height:1.32; margin:14px 0 16px; font-weight:750; letter-spacing:-.01em; }
+  .lede { font-size:17px; color:var(--sub); max-width:74ch; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:30px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .kpi b { display:block; font-size:26px; font-weight:750; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  .kpi span { font-size:12.5px; color:var(--faint); margin-top:2px; display:block; }
+  .kpi.r b { color:var(--accent); } .kpi.g b { color:var(--teal); } .kpi.y b { color:var(--gold); } .kpi.b b { color:var(--ink); }
+
+  /* sections */
+  section { padding:56px 0; border-bottom:1px solid var(--line); }
+  .sec-head { display:flex; align-items:baseline; gap:14px; margin-bottom:26px; }
+  .sec-no { font-size:12px; letter-spacing:.2em; color:var(--faint); font-weight:600; }
+  h2 { font-size:22px; margin:0; font-weight:750; letter-spacing:-.01em; }
+  p.lead { color:var(--sub); margin:-12px 0 24px; max-width:76ch; font-size:15.5px; }
+
+  /* verdict table */
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .filters button {
+    border:1px solid var(--line); background:var(--card); color:var(--sub);
+    border-radius:999px; padding:6px 16px; font-size:13.5px; cursor:pointer; font-family:inherit;
+    transition:border-color .15s,color .15s,background .15s;
+  }
+  .filters button:hover { border-color:var(--accent); color:var(--accent); }
+  .filters button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#fff; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  th { font-size:12.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--faint); text-align:left; padding:13px 16px; border-bottom:1px solid var(--line); background:#fcfbf8; font-weight:600; }
+  td { padding:14px 16px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14.5px; }
+  tr:last-child td { border-bottom:0; }
+  tr.hidden { display:none; }
+  td.ev { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; color:var(--sub); }
+  .badge { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; font-weight:600; border-radius:999px; padding:3px 11px; white-space:nowrap; }
+  .badge.ok { background:var(--tint-ok); color:var(--teal); }
+  .badge.no { background:var(--tint-no); color:var(--bad); }
+  .badge.mid { background:var(--tint-mid); color:var(--gold); }
+
+  /* layer stack */
+  .layer { display:grid; grid-template-columns:1fr auto 1fr; gap:0; border:1px solid var(--line); border-radius:16px; background:var(--card); margin-bottom:16px; overflow:hidden; }
+  .layer > div { padding:20px 22px; }
+  .layer .who { background:#fcfbf8; border-right:1px dashed var(--line); }
+  .layer .fact { border-left:1px dashed var(--line); }
+  .layer .midcol { background:var(--ink); color:#f4efe8; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:20px 14px; min-width:96px; }
+  .layer .midcol b { writing-mode:vertical-rl; font-size:12.5px; letter-spacing:.18em; font-weight:600; }
+  .layer .midcol span { font-size:11px; color:var(--faint); }
+  .tagline { font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); font-weight:600; margin:0 0 10px; }
+  .who .body { font-size:14px; color:var(--sub); }
+  .fact .body { font-size:14px; }
+  .fact .body b { color:var(--ink); }
+  .fact .path { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--teal); display:block; margin-top:8px; word-break:break-all; }
+
+  /* mapping */
+  .map { border:1px solid var(--line); border-radius:16px; background:var(--card); padding:24px 26px; }
+  .map-row { display:grid; grid-template-columns:1fr 46px 1fr; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); }
+  .map-row:last-child { border-bottom:0; }
+  .map-box { border-radius:12px; padding:12px 14px; font-size:14px; }
+  .map-box.old { background:var(--tint-mid); border:1px solid #eadfc8; }
+  .map-box.new { background:var(--tint-ok); border:1px solid #d3e3dd; }
+  .map-box code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; color:var(--ink); }
+  .map-arrow { text-align:center; color:var(--accent); font-size:18px; }
+  .map-note { font-size:13.5px; color:var(--sub); margin-top:14px; }
+
+  /* mailbox cards */
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .box { border:1px solid var(--line); border-radius:16px; background:var(--card); padding:22px 22px 20px; }
+  .box h3 { font-size:16px; margin:0 0 6px; font-weight:700; }
+  .box .where { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; color:var(--teal); display:block; margin:10px 0 12px; word-break:break-all; }
+  .box p { font-size:13.5px; color:var(--sub); margin:0; }
+  .box .pill { display:inline-block; font-size:11.5px; font-weight:600; color:var(--gold); background:var(--tint-mid); border-radius:999px; padding:2px 10px; margin-bottom:12px; }
+
+  /* takeaways */
+  .cc { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 24px; margin-bottom:12px; position:relative; }
+  .cc::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--accent); border-radius:14px 0 0 14px; }
+  .cc h3 { margin:0 0 6px; font-size:16.5px; font-weight:700; }
+  .cc p { margin:0; font-size:14.5px; color:var(--sub); }
+  .cc code, p code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; background:#f4f1ec; padding:1px 5px; border-radius:4px; color:var(--ink); }
+
+  /* notes */
+  .note { background:#fbf7f0; border:1px solid var(--line); border-left:4px solid var(--gold); border-radius:12px; padding:16px 20px; font-size:14.5px; color:var(--sub); margin-bottom:14px; }
+  .note.red { background:var(--tint-no); border-color:var(--bad); }
+  .note b { color:var(--ink); }
+  .note p { margin:0 0 8px; } .note p:last-child { margin:0; }
+
+  /* footer */
+  footer { padding:48px 0 72px; }
+  footer .meta { font-size:13.5px; color:var(--faint); line-height:1.9; }
+  pre { background:#fcfbf8; border:1px solid var(--line); border-radius:12px; padding:16px 18px; font-size:12.5px; overflow-x:auto; line-height:1.8; color:var(--sub); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  h4.sub { font-size:12px; letter-spacing:.2em; color:var(--faint); text-transform:uppercase; margin:30px 0 10px; }
+
+  @media (max-width:880px) {
+    .kpis { grid-template-columns:repeat(2,1fr); }
+    .grid3 { grid-template-columns:1fr; }
+    .layer { grid-template-columns:1fr; }
+    .layer .midcol { flex-direction:row; }
+    .layer .midcol b { writing-mode:horizontal-tb; }
+    .layer .who { border-right:0; border-bottom:1px dashed var(--line); }
+    .layer .fact { border-left:0; }
+    .map-row { grid-template-columns:1fr; }
+    .map-arrow { transform:rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">Lotosbin / Research</div>
+    <h1>多 Agent 编排工具的四层骨架<br>一篇爆款长文的逐条源码核查</h1>
+    <p class="lede">
+      Erwin Wu 的《How to Build a Multi-Agent Orchestrator from Scratch》在两天内拿到 46.1 万阅读、2419 赞、6044 收藏。
+      它给出的四层架构（能力注入 / 通信 / 状态与容错 / 上下文交接）是真的吗？我们把它点名的四个实现——
+      <b>T3 Code、Orca、Claude Code、Codex</b>——逐个读源码、二进制与本地数据库，一条条核对。
+    </p>
+    <div class="kpis">
+      <div class="kpi b"><b>12</b><span>条论断核查</span></div>
+      <div class="kpi g"><b>9</b><span>条成立</span></div>
+      <div class="kpi r"><b>2</b><span>条已过时</span></div>
+      <div class="kpi y"><b>1</b><span>条命名不符</span></div>
+    </div>
+  </div>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">01</span><h2>一句话结论</h2></div>
+    <p class="lead">这篇文章的骨架是真的，四个被点名的工具确实各自这样实现，可以直接拿去当设计清单。但它为了讲清楚，把两条本来在收敛的路线写成了对立面。</p>
+    <div class="cc"><h3>骨架成立，可以照抄</h3>
+      <p>四个被点名的实现，每一层都能在代码里找到对应物：Orca 的 CLI+Skill 与 SQLite 邮箱、T3 Code 的 MCP 派活与事务性 Outbox、Codex 的内存邮箱、Claude Code 的 JSON inbox。原文描述的机制不是虚构。</p></div>
+    <div class="cc"><h3>但二分法过强，照它选型会选错</h3>
+      <p>截至 2026-12，T3 Code 已经不是「纯 RPC 树」，也不是「把全部工具 schema 塞进上下文」的实现；Orca 也不是「不用 MCP」。四家里三家都在混用，真正需要回答的问题是<b>在哪一层用哪种</b>，而不是选哪个。</p></div>
+    <div class="cc"><h3>最实用的一条：命名是错的</h3>
+      <p>文章说上下文交接要在 <code>AppThread</code> 和 <code>ProviderThread</code> 之间做 delta 同步。想法对，但这两个类型在 T3 Code 里不存在——全仓 38,718 个路径零命中。真名是 <code>OrchestrationV2ContextHandoff</code>。照着文章的名字去搜代码，一无所获。</p></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">02</span><h2>核查总表</h2></div>
+    <p class="lead">每条论断都挂一手证据，点击筛选。</p>
+    <div class="filters" role="group" aria-label="核查结果筛选">
+      <button data-f="all" aria-pressed="true">全部 12</button>
+      <button data-f="ok" aria-pressed="false">成立 9</button>
+      <button data-f="no" aria-pressed="false">已过时 2</button>
+      <button data-f="mid" aria-pressed="false">命名不符 1</button>
+    </div>
+    <table id="tbl">
+      <thead><tr><th style="width:36%">文章的论断</th><th style="width:14%">核查结果</th><th>一手证据</th></tr></thead>
+      <tbody>
+        <tr data-v="ok"><td>T3 Code 用 MCP 注入编排能力</td><td><span class="badge ok">✅ 成立</span></td><td class="ev">apps/server/src/mcp/toolkits/orchestrator/tools.ts:92 · Tool.make("delegate_task")</td></tr>
+        <tr data-v="ok"><td>Orca 用 CLI + Skill 注入</td><td><span class="badge ok">✅ 成立</span></td><td class="ev">orca skills get orchestration · 全文 10,272 字节，教 agent 敲 orca orchestration …</td></tr>
+        <tr data-v="no"><td>MCP 前置加载全部工具 schema，上下文开销高</td><td><span class="badge no">❌ 已过时</span></td><td class="ev">apps/server/src/mcp/McpToolExposure.ts:9 · 直连工具只有 4 个</td></tr>
+        <tr data-v="ok"><td>Orca 邮箱存 SQLite</td><td><span class="badge ok">✅ 成立</span></td><td class="ev">orchestration.db · messages / deliveries / mail_wake_attempts</td></tr>
+        <tr data-v="ok"><td>Orca 挂起 worker，回信再唤醒</td><td><span class="badge ok">✅ 成立</span></td><td class="ev">Skill 原文：run ask, then end your turn; Orca wakes you</td></tr>
+        <tr data-v="ok"><td>Claude Code 队友各一个本地 JSON inbox</td><td><span class="badge ok">✅ 成立</span></td><td class="ev">二进制 getInboxPath → &lt;config&gt;/teams/&lt;team&gt;/inboxes/&lt;agent&gt;.json</td></tr>
+        <tr data-v="ok"><td>Codex Multi-Agent V2 队列在进程内存</td><td><span class="badge ok">✅ 成立</span></td><td class="ev">codex-rs/core/src/agent/control/mailbox.rs:17 · Mailboxes(Mutex&lt;Option&lt;HashMap&lt;ThreadId, Mailbox&gt;&gt;&gt;)</td></tr>
+        <tr data-v="no"><td>T3 Code 是 RPC 树，worker 之间不能通信</td><td><span class="badge no">❌ 不成立</span></td><td class="ev">t3_thread_send · Send a message to any thread（queue / steer / restart）</td></tr>
+        <tr data-v="ok"><td>T3 Code 用事务性 Outbox</td><td><span class="badge ok">✅ 成立</span></td><td class="ev">apps/server/src/orchestration-v2/EffectOutbox.ts:228 · 提交后才通知</td></tr>
+        <tr data-v="ok"><td>Orca 把 Task 与 Dispatch 分离，过期 ID 丢弃</td><td><span class="badge ok">✅ 成立</span></td><td class="ev">deliveries.status ∈ {outstanding, acknowledged, fenced} · worker-abandon</td></tr>
+        <tr data-v="mid"><td>上下文交接靠 AppThread / ProviderThread</td><td><span class="badge mid">⚠️ 命名不符</span></td><td class="ev">全仓 38,718 路径 · AppThread / ProviderThread 零命中</td></tr>
+        <tr data-v="ok"><td>要留心 prompt cache TTL</td><td><span class="badge ok">✅ 成立</span></td><td class="ev">Orca promptCacheTtl / subagentPromptCacheTtl · 默认 5m，可选 1h</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">03</span><h2>四层骨架：文章说法 vs 代码事实</h2></div>
+    <p class="lead">左栏是原文的叙事，右栏是代码里真实的样子。三层有出入，一层完全对得上。</p>
+
+    <div class="layer">
+      <div class="who"><p class="tagline">第一层 · 能力注入</p><p class="body">文章的二分法：<b>MCP 派活更可靠，CLI + Skill 更省上下文</b>。取舍表四项（调用可靠性 / 复杂流程编排 / 接入成本 / 上下文开销）都讲得准。</p></div>
+      <div class="midcol"><b>能力注入</b><span>LAYER 1</span></div>
+      <div class="fact"><p class="tagline">代码事实</p><p class="body"><b>判断对，但两处边界要补。</b>Orca 的 Skill 明确禁止轮询，因为脚本的 <code>check</code> 会抢走本应由编排器投递的消息——<b>轮询不只是慢，它会破坏唤醒机制</b>。T3 Code 也并非只有 MCP，还有 Skill 派发（ClaudeSkillDispatch）；Orca 也有 MCP proxy（localhost:8205），只是不用于派活。</p><span class="path">orca skills get orchestration · apps/server/src/mcp/toolkits/orchestrator/tools.ts</span></div>
+    </div>
+
+    <div class="layer">
+      <div class="who"><p class="tagline">第二层 · 通信</p><p class="body">文章的二分法：<b>RPC 执行树</b>（T3 风格，worker 之间不能说话）对 <b>邮箱队列</b>（Orca 风格，挂起等待、回信唤醒）。</p></div>
+      <div class="midcol"><b>通信</b><span>LAYER 2</span></div>
+      <div class="fact"><p class="tagline">代码事实</p><p class="body"><b>邮箱的三个落点全对，但 T3 不是纯 RPC 树。</b><code>t3_thread_send</code> 可以向任意线程发消息；<code>task_status</code> 的描述承认「完成会唤醒你、读一次标记已投递」。<b>真实差别不在 RPC 还是邮箱，而在寻址单位</b>：T3 寻址持久线程，文章描述的 RPC 寻址临时调用句柄。</p><span class="path">t3_thread_send · task_status · codex MessageDeliveryMode::{QueueOnly, WakeWorker}</span></div>
+    </div>
+
+    <div class="layer">
+      <div class="who"><p class="tagline">第三层 · 状态与容错</p><p class="body">文章给出的两个模式：<b>事务性 Outbox</b>（T3 风格，先落库再通知）与 <b>Fencing</b>（Orca 风格，Task 与 Dispatch 分离，过期 ID 丢弃）。</p></div>
+      <div class="midcol"><b>状态容错</b><span>LAYER 3</span></div>
+      <div class="fact"><p class="tagline">代码事实</p><p class="body"><b>两个模式都真实存在，Orca 的 Fencing 比文章说的更细。</b>投递是三态：<code>outstanding / acknowledged / fenced</code>。它还区分<b>逻辑结算 ≠ 物理停止</b>：<code>worker-abandon</code> 会 fence 但保留可能还活着的资源，<code>worker-stop</code> 无法证明停止时返回 <code>stop_unknown</code>。</p><span class="path">EffectOutbox.ts:228 · deliveries · worker-abandon / worker-stop</span></div>
+    </div>
+
+    <div class="layer">
+      <div class="who"><p class="tagline">第四层 · 上下文交接</p><p class="body">文章说交接要在 <b>AppThread</b>（面向用户的账本）与 <b>ProviderThread</b>（存 native session id + 同步游标）之间做 delta 同步，留意 prompt cache TTL。</p></div>
+      <div class="midcol"><b>上下文交接</b><span>LAYER 4</span></div>
+      <div class="fact"><p class="tagline">代码事实</p><p class="body"><b>思路完全正确，命名对不上。</b>实现是 <code>OrchestrationV2ContextHandoff</code>：<code>coveredRunOrdinals</code> 就是那个游标，<code>delta_since_target_last_seen</code> 就是增量同步。TTL 也确实可配。<b>重放不只毁 cache，还会冲掉 harness 自己的工具与文件状态</b>——那些不在对话历史里。</p><span class="path">packages/contracts/src/orchestrationV2.ts:1388 · Orca promptCacheTtl</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">04</span><h2>命名对不上的地方</h2></div>
+    <p class="lead">这是最需要更正的一节。文章的说法是作者自己的抽象，照着搜代码会一无所获。</p>
+    <div class="map">
+      <div class="map-row">
+        <div class="map-box old">文章说：<code>AppThread</code><br><span style="color:var(--sub);font-size:13px">面向用户的完整对话账本（第 1 轮到第 6 轮）</span></div>
+        <div class="map-arrow">→</div>
+        <div class="map-box new">代码：<code>ThreadId</code> + <code>OrchestrationV2ContextHandoff.threadId</code><br><span style="color:var(--sub);font-size:13px">稳定线程标识，交接以它为锚</span></div>
+      </div>
+      <div class="map-row">
+        <div class="map-box old">文章说：<code>ProviderThread</code><br><span style="color:var(--sub);font-size:13px">存各 harness 的 native session id + 已同步游标</span></div>
+        <div class="map-arrow">→</div>
+        <div class="map-box new">代码：<code>ProviderThreadId</code> / <code>ProviderSessionId</code><br><span style="color:var(--sub);font-size:13px">真正承载「游标」的是 <code>coveredRunOrdinals: {from, to}</code></span></div>
+      </div>
+      <div class="map-row">
+        <div class="map-box old">文章说：<code>delta 同步</code><br><span style="color:var(--sub);font-size:13px">只补差额，避免重放</span></div>
+        <div class="map-arrow">→</div>
+        <div class="map-box new">代码：<code>strategy: "delta_since_target_last_seen"</code><br><span style="color:var(--sub);font-size:13px">另有 fork_delta_summary / full_thread_summary / checkpoint_summary / manual_context</span></div>
+      </div>
+      <p class="map-note">对照关系一目了然：<code>coveredRunOrdinals</code> 是游标，<code>delta_since_target_last_seen</code> 是增量。文章的架构直觉是对的，只是没拿代码里的真名。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">05</span><h2>邮箱的三种存放方式</h2></div>
+    <p class="lead">文章说「三种邮箱、三种位置」。三处判断全部核实无误。</p>
+    <div class="grid3">
+      <div class="box"><span class="pill">本地 JSON 文件</span>
+        <h3>Claude Code · Agent Teams</h3>
+        <span class="where">&lt;config&gt;/teams/&lt;team&gt;/inboxes/&lt;agent&gt;.json</span>
+        <p>每个队友一个 inbox 文件，<code>[TeammateMailbox]</code> 日志直接打印完整路径。不可解析时按空邮箱处理。</p></div>
+      <div class="box"><span class="pill">进程内存</span>
+        <h3>Codex · Multi-Agent V2</h3>
+        <span class="where">Mailboxes(Mutex&lt;Option&lt;HashMap&lt;ThreadId, Mailbox&gt;&gt;&gt;)</span>
+        <p>纯内存，指标 <code>PENDING_MAILBOX_MESSAGES</code>，无磁盘。V2 用 <code>QueueOnly</code>，V3 用 <code>WakeWorker</code>。</p></div>
+      <div class="box"><span class="pill">外部数据库</span>
+        <h3>Orca</h3>
+        <span class="where">~/Library/Application Support/Orca/orchestration.db</span>
+        <p>支持持久化与依赖触发。<code>messages</code> 有 9 种类型，<code>deliveries</code> 有 outstanding / acknowledged / fenced 三态。</p></div>
+    </div>
+    <div class="note" style="margin-top:18px"><b>补充：</b>Codex 把投递语义做成了显式枚举 <code>MessageDeliveryMode</code> —— <code>QueueOnly</code>「投递但不启动空闲 agent」、<code>WakeWorker</code>「起一个新回合」。同一套邮箱，差别就是要不要为这条消息醒一次。</div>
+    <div class="note red"><b>再补一条：</b>文章说「挂起」。四个实现里都不是挂起进程或协程，而是「结束当前回合 + 保留线程状态 + 新消息用新回合唤醒」。理解成挂起，会让人去找「怎么保存调用栈」，那条路不存在。</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">06</span><h2>文章被夸大的三处</h2></div>
+    <div class="cc"><h3>① 二分法过强</h3>
+      <p>「RPC 树 vs 邮箱」「MCP vs CLI+Skill」被写成互斥选项。实际四家里三家在混用：T3 有 MCP 也有 Skill 派发、既有 RPC 派发也有任意线程投递；Orca 有 CLI+Skill 也有 MCP proxy。结论应改成「在哪一层用哪种」。</p></div>
+    <div class="cc"><h3>② 时效性没标注</h3>
+      <p>文章 2026-11-30 发布，核查时（12-02）T3 的工具暴露策略已与文中描述不符。这类讲「当下实现」的文章最好标一个 commit 或日期。</p></div>
+    <div class="cc"><h3>③ 并列了不同层的东西</h3>
+      <p>开头把 T3 Code、Orca、Paseo 并列，但 Paseo 是控制面 / 遥控器——本地 daemon 加多端客户端接管已有 coding agent，本身不做任务派发与调度。作者自己在 11-25 说过把主工作流迁到了 Paseo，那是日常入口，不是编排器。</p></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">07</span><h2>文章漏掉的第五层</h2></div>
+    <p class="lead">文章把「每个 agent 的权限怎么管」留给了 Part 2。这个机制在 T3 Code 里已经上线了，设计值得直接抄。</p>
+    <div class="cc"><h3>权限只能向下传，且在命令锁下复核</h3>
+      <p><code>resolveRuntimeMode</code> 强制子代理模式不得宽于父，失败即 <code>runtime_mode_escalation_denied</code>。等级链 <code>approval-required → auto-accept-edits → auto → full-access</code>。还有一层：<code>DispatchModeLimit</code> 会在命令锁下二次校验目标模式——<b>预检通过不代表执行时仍然合法</b>，权限检查必须落在真正执行的那一刻。</p></div>
+    <div class="note"><b>文章完全没提的三层，代码里都有：</b>多机远程编排（T3 有整套 <code>peer/</code>、<code>RemoteDelegation</code>、超时策略）；工具面按 agent 收窄（<code>resolveAgentTools</code>、<code>hiddenFromOutsideClients</code>）；并发与成本预算（Codex 的 <code>max_concurrent_threads_per_session</code>、<code>control/budget.rs</code>）。没有预算的编排器，会在第一个跑飞的子任务上烧掉整月额度。</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">08</span><h2>可以直接抄的四条</h2></div>
+    <div class="cc"><h3>1. Task ≠ Dispatch</h3>
+      <p>任务是逻辑意图，派发是一次具体尝试。任务 ID 稳定，派发 ID 每次重派都换新。所有回传都带派发 ID，过期的直接丢。加上「逻辑结算 ≠ 物理停止」的分离，容错才站得住。</p></div>
+    <div class="cc"><h3>2. Outbox，而不是「写库后立刻通知」</h3>
+      <p>状态变更和待执行的派发命令在同一个事务里提交，后台循环扫描执行。断连、崩溃、重启都不会留下「库里说在跑、实际没进程」的僵尸任务。</p></div>
+    <div class="cc"><h3>3. 交接用游标 + 增量，别重放</h3>
+      <p>存 <code>(native session id, 已同步到第几回合)</code>，只补差额。重放会同时毁掉 prompt cache 和 harness 的内部状态。</p></div>
+    <div class="cc"><h3>4. 权限只能向下传，且在命令锁下复核</h3>
+      <p>子代理模式不得宽于父；预检通过不等于执行时合法，落锁前再查一次。</p></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">09</span><h2>风险与待确认</h2></div>
+    <div class="note"><b>版本漂移：</b>本文所有行号基于 2026-12-02 的 main 分支，代码变动后会失效。复核请看文末命令，而不是只信行号。</div>
+    <div class="note"><b>Part 2 未发布：</b>作者 12-01 预告「第二部分明天发」，截至 12-02 时间线上只有中文译版的转发，没有第二部分。本文对权限层的补充来自读代码，不是读他的续篇。</div>
+    <div class="note"><b>核查范围：</b>Codex 只核到 V2/V3 的邮箱与投递模式，未实测其调度与预算行为。LangGraph、AutoGen、CrewAI 这类编排框架，与本文讲的「编排既有 coding agent」不同层，不能混比。</div>
+
+    <h4 class="sub">附 · 如何复核</h4>
+    <pre># 原文全文（无需登录 X）
+curl -s https://api.fxtwitter.com/ErwinWu000/status/2127418399672463751 \
+  | jq -r '.tweet.article | .title, (.content.blocks[]?.text)'
+
+# T3 Code：延迟披露的直连工具 + 权限收窄
+curl -sSL https://raw.githubusercontent.com/pingdotgg/t3code/main/apps/server/src/mcp/McpToolExposure.ts | head -30
+curl -sSL https://raw.githubusercontent.com/pingdotgg/t3code/main/apps/server/src/mcp/delegatedTaskModes.ts | sed -n '39,60p'
+
+# Orca：编排 Skill 全文 + 数据库结构
+orca skills get orchestration
+sqlite3 ~/Library/Application\ Support/Orca/orchestration.db '.schema messages'
+
+# Claude Code：队友 inbox 路径
+strings ~/.local/share/claude/versions/$(claude --version 2>/dev/null | awk '{print $1}') | grep -m5 'TeammateMailbox'
+
+# Codex：邮箱在内存
+curl -sSL https://raw.githubusercontent.com/openai/codex/main/codex-rs/core/src/agent/control/mailbox.rs | sed -n '1,30p'</pre>
+  </section>
+
+  <footer>
+    <div class="meta">
+      调研日期：2026-12-02 · 调研对象：Erwin Wu《How to Build a Multi-Agent Orchestrator from Scratch》<br>
+      方法：原文与中文译本全文抓取 → 文中点名的四个实现逐个读源码／二进制／本地数据库核对<br>
+      配套文档：<a href="./report.md" style="color:var(--accent)">multi-agent-orchestration/report.md</a>
+    </div>
+  </footer>
+
+</div>
+<script>
+  (function () {
+    var btns = document.querySelectorAll('.filters button');
+    var rows = document.querySelectorAll('#tbl tbody tr');
+    btns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var f = btn.getAttribute('data-f');
+        btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+        rows.forEach(function (r) {
+          r.classList.toggle('hidden', f !== 'all' && r.getAttribute('data-v') !== f);
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
