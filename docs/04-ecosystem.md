@@ -1,6 +1,6 @@
 # OpenClaw 生态技术跟踪
 
-> Issue: [#1](https://github.com/lotosbin/openclaw-research/issues/1) + [#2](https://github.com/lotosbin/openclaw-research/issues/2)
+> Issue: [#1](https://github.com/lotosbin/research/issues/1) + [#2](https://github.com/lotosbin/research/issues/2)
 
 ## 生态组成
 

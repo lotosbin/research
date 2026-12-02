@@ -1,6 +1,6 @@
 # OpenClaw 官方文档与架构研究
 
-> Issue: [#3](https://github.com/lotosbin/openclaw-research/issues/3)
+> Issue: [#3](https://github.com/lotosbin/research/issues/3)
 
 ## 概述
 
