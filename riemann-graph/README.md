@@ -10,8 +10,6 @@
 open index.html
 ```
 
-> 调试期的探针快照（`tools/probes/`）只保留在本机工作副本 `~/riemann-graph/`，未入库。
-
 ---
 
 ## 目录结构
@@ -28,17 +26,18 @@ riemann-graph/
 │   ├── app.js              早期抽出的脚本
 │   └── _mj.js              迷你 TeX 渲染器（单独抽出的一份）
 ├── tools/                  校验与截图工具
-│   ├── verify.py           一键自检，15 项检查
+│   ├── verify.py           一键自检，17 项检查
+│   ├── shots.py            重新生成 5 张整页截图（先量高度再截图）
 │   ├── frame.html          390px 移动端 iframe 包装（见下方「坑」第 4 条）
 │   ├── frame2.html frame3.html
 │   ├── _check.js _chk0.js  node --check 用的抽取脚本
 │   └── probes/             调试期的探针快照（index.html + 追加的探针脚本）
 └── screenshots/            5 张整页验证截图
-    ├── v-graph.png            图谱视图（含 hero、依赖图、4 张机制图），1440×3751
+    ├── v-graph.png            图谱视图（含 hero、依赖图、4 张机制图），1440×3755
     ├── v-path.png             逐步视图，1440×5231
     ├── v-dict.png             词典视图，1440×6445
-    ├── v-facts.png            事实视图，1440×2737
-    └── m-graph.png            移动端 500×1400
+    ├── v-facts.png            事实视图，1440×2823
+    └── m-graph.png            移动端（按层分组的概念卡片列表），500×8974
 ```
 
 ---
@@ -46,7 +45,8 @@ riemann-graph/
 ## 校验
 
 ```bash
-python3 tools/verify.py          # 15/15 通过时退出码为 0
+python3 tools/verify.py          # 17/17 通过时退出码为 0
+python3 tools/shots.py           # 重新生成 screenshots/ 里的 5 张截图
 ```
 
 检查项：JS 语法 → 四个视图都能显示 → 数据规模（69 节点 / 9 步骤 / 69 词典卡 / 5 图）
@@ -105,8 +105,8 @@ Euler 乘积 → 解析延拓与临界带 → 零点密度与 2/3 壁垒 → the
 
 ## 做法与踩过的坑
 
-1. **不用 KaTeX / MathJax。** 发布环境限制「样式表只能来自 fonts.googleapis.com」，
-   KaTeX 的 CSS 违规，MathJax 的字体走 CDN 且离线打开本地文件会失效。
+1. **不用 KaTeX / MathJax。** 页面要能离线双击打开，就不能从 CDN 拉 CSS 与字体；
+   KaTeX 的样式表来源不合规，MathJax 的字体也走 CDN。
    改为自写迷你 TeX→HTML 渲染器（`build/_mj.js`），`$...$` 定界，输出真实 HTML 结构
    （分式、根号、上下标、希腊字母），全部 `currentColor`，深浅色自动跟随。
 2. **JS 字符串里的转义会吞掉反斜杠**：`"\zeta"` 求值等于 `"zeta"`。数据区每个数学命令都得写双反斜杠。
@@ -119,9 +119,10 @@ Euler 乘积 → 解析延拓与临界带 → 零点密度与 2/3 壁垒 → the
    fill/stroke/opacity 真的落到主题色。这就是 `tools/verify.py` 里 `figure-geometry` 那项。
 6. **插入脚本要幂等**：图被插了两遍（10 张图、marker id 冲突），清理时又因两段 CSS 注释头相同
    而被一起删光。判断重复要用「同一字符串出现次数」，不能凭印象。
-7. **本地打开必须自己声明编码**：页面是 HTML 片段（为了符合发布环境不写 `<html>/<head>`），
+7. **本地打开必须自己声明编码**：页面最初是按发布环境约定写的 HTML 片段（不写 `<html>/<head>`），
    结果**没有 `<meta charset>`**，Chrome 用系统 locale（这台机器是 GBK）去解码，
-   打开就是满屏乱码。加一行 `<meta charset="utf-8">` 即可。
+   打开就是满屏乱码。现在页面已改成**完整独立文档**（`<!DOCTYPE html>` + `<head>` + `<body>`），
+   本地双击、GitHub Pages、离线打开都用同一份文件。
    已把这个坑写进 `tools/verify.py` 的检查思路：`--dump-dom` 后确认中文关键词能原样搜到。
 8. **iframe 在 headless 截图里不绘制**：`tools/frame.html` 包一层 iframe 适合做**布局测量**
    （`contentDocument.scrollWidth` 能拿到真实 390px 下的排版），但截图出来是一片灰。
