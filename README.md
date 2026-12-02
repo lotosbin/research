@@ -13,6 +13,7 @@
 - [AI 信息差生意调研：月入 3-5 万的模型，哪几句是真的](./docs/06-ai-info-gap-business.md)（可行性拆解 + 变现重算）
 - [AI 信息差生意 · 变现可行性拆解](./ai-info-gap/report.html)（可视化报告）
 - [黎曼猜想是怎么被「证明」的：69 个概念依赖图与 9 步导读](./riemann-graph/index.html)（AI 参与的形式化证明 · 事实核查）
+- [多 Agent 编排工具的四层骨架](./docs/07-multi-agent-orchestration.md)（爆款文章逐条源码核查：哪些成立、哪些已过时）
 
 ## 相关 Issue
 
