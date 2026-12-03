@@ -164,7 +164,7 @@ App Store 实测：`Paseo - Remote Coding Agents`，版本 **0.18.2**（2026-11-
 
 ## 九、下载与版本
 
-**当前稳定版 v0.18.2，最新测试版 v0.19.0-beta.1（2026-12-02）**。平台：macOS（Apple Silicon / Intel，需 macOS 13+）、Windows（Intel/x64、ARM64）、Linux（AppImage / DEB / RPM）、Android（Play Store / APK）、iOS（App Store / TestFlight）、网页端、服务器、Nix。
+**当前稳定版 v0.18.2（2026-11-30），最新测试版 v0.19.0-beta.1（2026-12-02）**。桌面平台提供 macOS DMG/ZIP、Windows EXE、Linux AppImage/DEB/RPM；Android 可从 Google Play 或 GitHub APK 安装；iOS 在 App Store 公开分发，最低 iOS 16.4；官方文档未核实公开 TestFlight 通道。桌面端和发布清单通过独立的 `latest.yml` / `beta.yml` 更新通道区分稳定版与 Beta。
 
 ```bash
 brew install --cask paseo
