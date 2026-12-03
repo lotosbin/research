@@ -44,6 +44,18 @@ footer{padding:40px 0 64px;color:#9a938a;font-size:12.5px}
 <section><div class="wrap">
 <h2>最新报告</h2>
 <div class="card">
+<span class="tag">Agent IDE · 工具调研</span>
+<h3><a href="./paseo/report.html">Paseo 调研：把 Agent 开发环境做成跨设备的本地运行时</a></h3>
+<p>调研 paseo.sh 全量文档与产品页：Agent 作为普通子进程跑在你自己的机器上，桌面端 / iOS / Android / Web / CLI 五个客户端连的是同一个 daemon，中间可选一条端到端加密中继（Noise NK）。它不自造 Agent、不碰令牌、不持有各家订阅，原生适配 10 个 Provider、ACP 通用适配 38 个，并把编排做成一等公民（Agent 用 CLI 或 MCP 反向驱动环境）。报告含架构、能力矩阵、CLI 与 TypeScript SDK 真实命令、Hub 托管与自托管、$15/席位 的商业模式、移动端与桌面端硬缺口，以及一条条核查。</p>
+<div class="kpis">
+<div class="kpi"><div class="v">48<small> 个</small></div><div class="k">支持 Agent</div></div>
+<div class="kpi"><div class="v">5<small> 个</small></div><div class="k">客户端</div></div>
+<div class="kpi"><div class="v">$15<small>/席位</small></div><div class="k">唯一付费项</div></div>
+<div class="kpi"><div class="v">0<small> 条</small></div><div class="k">遥测 / 强制账号</div></div>
+</div>
+<div class="meta">在线阅读：<a href="./paseo/report.html">report.html</a> · 笔记：<a href="https://github.com/lotosbin/research/blob/main/docs/09-paseo.md">docs/09-paseo.md</a></div>
+</div>
+<div class="card">
 <span class="tag">AI 工程 · 源码核查</span>
 <h3><a href="./multi-agent-orchestration/report.html">多 Agent 编排工具：从四层骨架到生产化</a></h3>
 <p>逐条核查 Erwin Wu 两篇长文（Part 1 46 万阅读、Part 2 隔天发布）点名的 T3 Code、Orca、Claude Code、Codex。四层骨架成立；但「旗舰走原生、其余走 ACP」对 T3 不成立，而 Contract First、目录归属、Merge Queue 三件生产化实践在两家都是零实现——隔离挡不住逻辑冲突，依赖边只有「完成」语义。</p>
