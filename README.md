@@ -16,6 +16,8 @@
 - [Orca 调研：借 Agent IDE 实现百倍交付效率](./docs/08-orca-agent-ide.md)（Agent 开发环境 · 并行 worktree + Coordinator 编排）
 - [多 Agent 编排工具：从四层骨架到生产化](./multi-agent-orchestration/report.md)（Erwin Wu 两篇爆款长文逐条源码核查：31 条论断，8 条不成立）
 - [多 Agent 编排工具 · 逐条源码核查](./multi-agent-orchestration/report.html)（可视化报告 · Part 1 + Part 2）
+- [T3 Code 调研：宿主机上的 Coding Agent 控制面](./docs/09-t3-code.md)（架构、ACP/MCP、权限、远程与安全边界）
+- [T3 Code 调研 · 可视化报告](./t3-code/report.html)
 
 ## 相关 Issue
 
@@ -33,3 +35,4 @@
 - [黎曼猜想是怎么被「证明」的 · 概念依赖图](https://lotosbin.github.io/research/riemann-graph/index.html)
 - [Orca 调研：借 Agent IDE 实现百倍交付](https://lotosbin.github.io/research/orca-agent-ide/index.html)
 - [多 Agent 编排工具：从四层骨架到生产化](https://lotosbin.github.io/research/multi-agent-orchestration/report.html)
+- [T3 Code 调研：宿主机上的 Coding Agent 控制面](https://lotosbin.github.io/research/t3-code/report.html)
