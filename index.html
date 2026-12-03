@@ -44,6 +44,18 @@ footer{padding:40px 0 64px;color:#9a938a;font-size:12.5px}
 <section><div class="wrap">
 <h2>最新报告</h2>
 <div class="card">
+<span class="tag">Coding Agent · 架构调研</span>
+<h3><a href="./t3-code/report.html">T3 Code 调研：宿主机上的 Coding Agent 控制面</a></h3>
+<p>核查官方文档与源码：T3 Code 的执行宿主、Thread 与 Worktree 隔离、ACP 与 MCP 的职责、权限模式、SQLite 状态机、远程访问、托管策略与安全边界。结论：它不是云端 Agent 集群，也不是强隔离沙箱；它最适合在受控开发机上管理可信 Coding Agent。</p>
+<div class="kpis">
+<div class="kpi"><div class="v">控制面</div><div class="k">核心定位</div></div>
+<div class="kpi"><div class="v">宿主机</div><div class="k">执行所有权</div></div>
+<div class="kpi"><div class="v">ACP/MCP</div><div class="k">接入与对外</div></div>
+<div class="kpi"><div class="v">非沙箱</div><div class="k">安全边界</div></div>
+</div>
+<div class="meta">在线阅读：<a href="./t3-code/report.html">report.html</a> · 笔记：<a href="https://github.com/lotosbin/research/blob/research-t3-code/docs/09-t3-code.md">docs/09-t3-code.md</a></div>
+</div>
+<div class="card">
 <span class="tag">Agent IDE · 工具调研</span>
 <h3><a href="./paseo/report.html">Paseo 调研：把 Agent 开发环境做成跨设备的本地运行时</a></h3>
 <p>调研 paseo.sh 全量文档与产品页：Agent 作为普通子进程跑在你自己的机器上，桌面端 / iOS / Android / Web / CLI 五个客户端连的是同一个 daemon，中间可选一条端到端加密中继（Noise NK）。它不自造 Agent、不碰令牌、不持有各家订阅，原生适配 10 个 Provider、ACP 通用适配 38 个，并把编排做成一等公民（Agent 用 CLI 或 MCP 反向驱动环境）。报告含架构、能力矩阵、CLI 与 TypeScript SDK 真实命令、Hub 托管与自托管、$15/席位 的商业模式、移动端与桌面端硬缺口，以及一条条核查。</p>

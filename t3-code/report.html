@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>T3 Code 调研：宿主机上的 Coding Agent 控制面</title>
+<meta name="description" content="T3 Code 架构、ACP/MCP、权限、worktree、远程访问、托管策略与采用风险的一手源码核验。">
+<style>
+:root{--ink:#171512;--muted:#706a61;--line:#e7e1d7;--paper:#faf8f3;--card:#fff;--red:#b8432d;--green:#176d5b;--gold:#99731f}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif;-webkit-font-smoothing:antialiased}.wrap{max-width:1080px;margin:auto;padding:0 28px}.hero{padding:68px 0 46px;border-bottom:1px solid var(--line)}.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--red);font-weight:700}h1{font-size:clamp(30px,5vw,48px);line-height:1.18;letter-spacing:-.035em;margin:14px 0 18px}.lede{max-width:780px;color:var(--muted);font-size:18px}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:28px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.kpi b{display:block;font-size:26px}.kpi span{color:var(--muted);font-size:13px}section{padding:52px 0;border-bottom:1px solid var(--line)}.sec-head{display:flex;gap:14px;align-items:baseline;margin-bottom:22px}.sec-no{font-size:12px;color:#99914f;letter-spacing:.18em}.sec-head h2{font-size:24px;margin:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:19px}.card h3{font-size:17px;margin:0 0 8px}.card p{margin:0;color:var(--muted)}.arch{display:grid;grid-template-columns:1fr 44px 1fr;align-items:center}.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}.arrow{text-align:center;font-size:26px;color:var(--red)}table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}tr:last-child td{border-bottom:0}.path{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#655d52}.warn{border-left:4px solid var(--red);background:#fff7f3;padding:15px 18px;border-radius:0 10px 10px 0}.good{border-left:4px solid var(--green);background:#eef6f2;padding:15px 18px;border-radius:0 10px 10px 0}.source{color:var(--muted);font-size:14px}.footer{padding:36px 0 64px;color:var(--muted);font-size:13px}@media(max-width:760px){.wrap{padding:0 18px}.kpis,.grid{grid-template-columns:1fr 1fr}.arch{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}table{display:block;overflow-x:auto}.hero{padding-top:44px}}@media(max-width:460px){.kpis,.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">Lotosbin / Research · 2026-12-03</div>
+<h1>T3 Code 调研：<br>宿主机上的 Coding Agent 控制面</h1>
+<p class="lede">官方文档与源码一手核验：T3 Code 如何运行、隔离线程、接入 ACP/MCP、传递权限、保存状态，以及远程控制 Agent 的真实边界。</p>
+<div class="kpis">
+<div class="kpi"><b>不是</b><span>云端 Agent 集群</span></div>
+<div class="kpi"><b>不是</b><span>强隔离沙箱</span></div>
+<div class="kpi"><b>主机</b><span>真正拥有执行权</span></div>
+<div class="kpi"><b>控制面</b><span>统一多种 Harness</span></div>
+</div>
+</header>
+
+<section>
+<div class="sec-head"><span class="sec-no">01</span><h2>一句话结论</h2></div>
+<div class="good"><b>T3 Code 是宿主机长期服务端加客户端控制面。</b>桌面、Web 和手机只负责控制。provider 进程、终端、Git、worktree、文件和 SQLite 都归宿主环境所有。</div>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-no">02</span><h2>运行时形态</h2></div>
+<div class="arch">
+<div class="box"><b>控制客户端</b><br><span class="source">桌面 / Web / iOS / Android<br>共享连接与领域状态</span></div>
+<div class="arrow">→</div>
+<div class="box"><b>宿主环境 Server</b><br><span class="source">Provider 进程 · Terminal · Git · Worktree · SQLite · MCP</span></div>
+</div>
+<div style="margin-top:14px" class="grid">
+<div class="card"><h3>Server</h3><p>拥有执行、文件、凭据边界和持久状态。</p></div>
+<div class="card"><h3>Contracts</h3><p>类型化 RPC 边界；socket 登录不等于所有方法授权。</p></div>
+<div class="card"><h3>Providers</h3><p>隐藏 Claude、Codex、OpenCode、ACP 等协议差异。</p></div>
+</div>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-no">03</span><h2>隔离能力与边界</h2></div>
+<table>
+<thead><tr><th>能力</th><th>真实实现</th><th>边界</th></tr></thead>
+<tbody>
+<tr><td>Thread 隔离</td><td>持久线程、provider session、子任务模式收紧</td><td>不是容器或 OS 用户隔离</td></tr>
+<tr><td>Worktree 隔离</td><td>Git 原生 linked worktree 与 hidden refs checkpoint</td><td>不隔离逻辑冲突、网络和宿主凭据</td></tr>
+<tr><td>Provider 隔离</td><td>独立进程和 session runtime</td><td>仍运行在服务器 OS 用户权限下</td></tr>
+<tr><td>逻辑冲突控制</td><td>合并、diff、checkpoint 与 PR 集成</td><td>不提供目录锁、合同先行或 merge queue</td></tr>
+</tbody>
+</table>
+<p class="source">证据：<span class="path">apps/server/src/project/worktreeContainer.ts</span>、<span class="path">apps/server/src/vcs/worktreeRemoval.ts</span>、<span class="path">apps/server/src/orchestration-v2/DispatchModeLimit.ts</span></p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-no">04</span><h2>ACP 与 MCP：方向不同</h2></div>
+<div class="grid">
+<div class="card"><h3>ACP</h3><p>把 Claude、Codex、第三方 Agent 接进 T3。支持 Registry、本地 command、模型选项和权限回调。</p></div>
+<div class="card"><h3>MCP</h3><p>把 T3 的项目、线程、workflow 和事件暴露给 Claude、Codex、ChatGPT 或自建 Agent。</p></div>
+<div class="card"><h3>两者的区别</h3><p>ACP 是向下接入 Agent；MCP 是向外暴露 T3 的运行能力与状态。</p></div>
+</div>
+<p class="source">证据：<span class="path">docs/user/providers-acp.md</span>、<span class="path">apps/server/src/mcp/McpToolAccess.ts</span>、<span class="path">packages/provider-acp/src/server/clientPolicy.ts</span></p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-no">05</span><h2>权限与安全策略</h2></div>
+<table>
+<thead><tr><th>Supervised</th><th>Auto-accept edits</th><th>Auto</th><th>Full access</th></tr></thead>
+<tbody><tr><td>请求审批</td><td>编辑自动、其他动作可询问</td><td>Provider 自动审查后询问风险动作</td><td>无需批准运行</td></tr></tbody>
+</table>
+<div style="margin-top:16px" class="grid">
+<div class="card"><h3>默认值</h3><p>新线程默认 Full access。受控环境应降低 ceiling。</p></div>
+<div class="card"><h3>托管策略</h3><p>可限制 provider、remote、webhook、preview tunnel、worktree 命令和最大模式。</p></div>
+<div class="card"><h3>Push hook</h3><p>低于 Full access 时，T3 对 PR push 的 hook 做摘要、审批和推送前重验。</p></div>
+</div>
+<p class="warn"><b>真正边界是应用策略加宿主 OS 权限。</b><code>terminal:operate</code> 可获得宿主命令执行能力；<code>providers:manage</code> 可引用 secret；<code>filesystem:read</code> 不是只读当前 worktree。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-no">06</span><h2>状态、远程与容错</h2></div>
+<div class="grid">
+<div class="card"><h3>SQLite State Machine</h3><p>Event、projection、receipt、outbox 和 effect worker；acknowledge 只表示 intent 已提交。</p></div>
+<div class="card"><h3>Remote</h3><p>T3 Connect、LAN、Tailscale、SSH、WSL 和 linked environments。手机不能代替宿主机。</p></div>
+<div class="card"><h3>Checkpoint</h3><p>hidden Git refs 保存快照，不向用户分支新增 commit。provider 会话回退能力有限。</p></div>
+</div>
+<p class="source">证据：<span class="path">docs/internals/01_architecture.md</span>、<span class="path">docs/internals/04_environment-auth.md</span>、<span class="path">docs/user/remote-access.md</span></p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-no">07</span><h2>与 Orca、Claude Agent SDK 对比</h2></div>
+<table>
+<thead><tr><th>维度</th><th>T3 Code</th><th>Orca / Agent SDK</th></tr></thead>
+<tbody>
+<tr><td>定位</td><td>多 Harness 控制面</td><td>Orca 是 Agent 开发环境；SDK 是 Agent Harness 框架</td></tr>
+<tr><td>状态</td><td>SQLite event/projection/outbox</td><td>Orca 工作区与终端调度；SDK 提供 agent loop 与工具能力</td></tr>
+<tr><td>远程</td><td>T3 Connect、LAN、Tailscale、SSH</td><td>Orca 强调工作区、浏览器、Bot 与跨机器；SDK 取决于宿主实现</td></tr>
+<tr><td>优势</td><td>远程、provider 适配、持久状态、机器策略</td><td>Orca 的工作区一体化；SDK 的直接嵌入与产品控制力</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-no">08</span><h2>采用建议</h2></div>
+<div class="grid">
+<div class="card"><h3>推荐试点</h3><p>受控开发机、多个可信 Agent、远程审批、独立 worktree、PR 集成。</p></div>
+<div class="card"><h3>不适合直接采用</h3><p>多租户强隔离、不可信代码、离线云端执行、硬路径权限和确定性合并队列。</p></div>
+<div class="card"><h3>试点策略</h3><p>降低权限、禁 preview tunnel、审查 ACP、锁托管策略、启 hook 审批、自动清理 worktree。</p></div>
+</div>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-no">来源</span><h2>一手资料与时效</h2></div>
+<p class="source">
+官方仓库：<a href="https://github.com/pingdotgg/t3code">github.com/pingdotgg/t3code</a><br>
+架构：<a href="https://raw.githubusercontent.com/pingdotgg/t3code/main/docs/internals/01_architecture.md">01_architecture.md</a><br>
+权限：<a href="https://raw.githubusercontent.com/pingdotgg/t3code/main/docs/user/permission-modes.md">permission-modes.md</a><br>
+远程：<a href="https://raw.githubusercontent.com/pingdotgg/t3code/main/docs/user/remote-access.md">remote-access.md</a><br>
+托管：<a href="https://raw.githubusercontent.com/pingdotgg/t3code/main/docs/user/managed-policy.md">managed-policy.md</a><br>
+ACP：<a href="https://raw.githubusercontent.com/pingdotgg/t3code/main/docs/user/providers-acp.md">providers-acp.md</a><br>
+MCP：<a href="https://raw.githubusercontent.com/pingdotgg/t3code/main/docs/user/outside-agents.md">outside-agents.md</a>
+</p>
+<p class="source">GitHub API 在 2026-12-03 查得：main、TypeScript、stars 87574、forks 15217、open issues 4201、latest release v0.1.13。Star 和 issue 数会变化。</p>
+</section>
+
+<footer class="footer">完整报告：<a href="../docs/09-t3-code.md">docs/09-t3-code.md</a></footer>
+</div>
+</body>
+</html>
