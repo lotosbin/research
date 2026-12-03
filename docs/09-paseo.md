@@ -193,7 +193,22 @@ Paseo 本体免费开源，**成本由赞助 + 托管 Hub 覆盖**。赞助页�
 
 发布分两通道：Stable 18 小时渐进推送 + 24 小时更新冷却；Beta 即时推送（`npm install -g @getpaseo/cli@beta`）。博客仅两篇（2026-05-28「我对 Electron 的看法错了」、2026-03-29「你好，世界」），近 3 个月无新文。
 
-## 十二、工程实现与生态（仓库取证）
+## 十二、安全与隐私的实际边界
+
+**传输加密成立，但中继不是完全可信的第三方。** 手机与 daemon 形成两跳拓扑：手机 ↔ relay ↔ daemon。daemon 出站连官方托管 relay（`relay.paseo.sh:443`），中继入口经 Cloudflare Durable Object 转到 Fly.io 上的 Elixir relay。中继可见 IP、时序、帧大小、`serverId`/`connectionId` 与明文握手中的公钥，无法见会话明文。
+
+密钥由 daemon 首次运行生成：持久 Curve25519 密钥对存 `$PASEO_HOME/daemon-keypair.json`（0600）。配对链接用 `https://app.paseo.sh/#offer=...` 的 URL fragment 分发静态公钥，服务器不会收到 fragment。Noise `NK` 握手完成后，帧使用 ChaChaPoly 加密并有递增计数器。
+
+**有一项已披露、影响结论的严重缺陷。** GitHub Security Advisory `GHSA-2xhx-c69r-qj4j`（critical，CVSS 9.8，2026-08-23）确认：legacy 实现接受全零低阶 Curve25519 公钥，X25519 会得到全零共享密钥，`tweetnacl.box.before` 会把它变成与 daemon 私钥无关的常量密钥。被攻破或恶意中继因此可建立攻击者控制的加密通道，读对话与代码、控制 Agent、改删文件。受影响版本为 v0.3.1、v0.4.0 与 main；修复版 v0.5.0；当前页面未披露独立 CVE 编号。
+
+- daemon 密码只能保护 HTTP/WebSocket 访问，**不能缓解中继伪造握手**。
+- legacy NaCl `box` 回退随机生成 nonce，但没有防重放；录制会话可重放。
+- `daemon.relay.requireProtectedSecurity` 默认未强制开启，迁移期仍可能回退到 legacy。
+- 当前仓库虽声称无遥测，也没有分析或崩溃 SDK；但 daemon 会把 Agent 完成、权限请求或状态通知经 Expo Push API 发到 `exp.host`，通知正文最多截至 4000 字符，再经 Expo 与 APNs/FCM 中转。它不是遥测，但确实是文案之外的第三方数据通道。
+
+**本机信任边界比工作区边界更宽。** Agent 与终端以 daemon 用户身份运行；daemon 文件 API 可读取该用户可读的任意文件，工作区路径不是 OS 隔离。手机丢失、配对链接泄露或中继握手被利用，都会直接放大为远程控制本机 shell 的风险。
+
+## 十三、工程实现与生态（仓库取证）
 
 以下均为代码与仓库元数据确证，不属文档自述。
 

@@ -238,7 +238,22 @@ const result = await agent.waitForFinish();</pre>
 </div></section>
 
 <section><div class="wrap">
-  <div class="sec-head"><span class="sec-no">07</span><h2>移动端：完整客户端，但缺一块</h2></div>
+  <div class="sec-head"><span class="sec-no">07</span><h2>安全与隐私：E2EE 的边界必须重读</h2></div>
+  <div class="cols">
+    <div class="card"><h4>有的</h4><p>daemon 出站连中继；持久 Curve25519 密钥存 0600 文件；配对 URL 的 fragment 不发给服务器；Noise NK 握手后用 ChaChaPoly 加密。中继只见 IP、时序、帧大小与握手公钥，不见会话明文。</p></div>
+    <div class="card"><h4>没有的</h4><p>中继不是可信计算边界。<strong>恶意或被攻破的 relay 可能伪造握手；低阶公钥漏洞曾允许远程接管 daemon。</strong>默认仍允许 legacy NaCl <code>box</code> 回退，且防重放未默认开启。</p></div>
+  </div>
+  <div class="note" style="margin-top:16px"><strong>已披露风险：</strong><a href="https://github.com/getpaseo/paseo/security/advisories/GHSA-2xhx-c69r-qj4j">GHSA-2xhx-c69r-qj4j</a>，critical / CVSS 9.8（2026-08-23）。全零 Curve25519 公钥可令 X25519 得全零共享密钥，再被变成常量密钥。该通道可读对话与代码、控制 Agent、改删文件。受影响 v0.3.1、v0.4.0、main；修复版 v0.5.0；<strong>无 CVE 编号</strong>。daemon 密码不缓解该路径。</div>
+  <h3>两条仍要盯住的边界</h3>
+  <table>
+    <tr><th style="width:22%">边界</th><th>实际效果</th></tr>
+    <tr><td>本机权限</td><td>Agent 与终端以 daemon 用户运行；文件 API 允许读取该用户可读的任意文件，工作区路径不是 OS 隔离边界。手机丢失或配对链接泄露会直接放大为遥控本机 shell 的风险。</td></tr>
+    <tr><td>插件与推送</td><td><code>index.server.ts</code> 无沙箱，享有 daemon 用户权限。Agent 完成、需权限时，daemon 可经 Expo Push API 向第三方转发最多 4000 字符的通知正文或权限请求片段。</td></tr>
+  </table>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-head"><span class="sec-no">08</span><h2>移动端：完整客户端，但缺一块</h2></div>
   <div class="cols">
     <div class="card"><h4>有的</h4><p>Agent、文件、终端、diff、语音、推送通知、审批卡片。iOS 评分 4.93（121 条），需 iOS 16.4+，约 117 MB。</p></div>
     <div class="card"><h4>没有的</h4><p><strong>浏览器自动化</strong>。标签页由桌面应用承载，daemon 只做路由，没连桌面端就报错。这是「手机上全功能」说法的唯一硬缺口。</p></div>
@@ -254,14 +269,14 @@ const result = await agent.waitForFinish();</pre>
 </div></section>
 
 <section><div class="wrap">
-  <div class="sec-head"><span class="sec-no">08</span><h2>核查：哪些说法站得住</h2></div>
+  <div class="sec-head"><span class="sec-no">09</span><h2>核查：哪些说法站得住</h2></div>
   <table>
     <tr><th style="width:20%">说法</th><th style="width:12%">判定</th><th>依据</th></tr>
     <tr><td>Apache-2.0 开源</td><td><span class="ok">属实</span></td><td>LICENSE 为 Apache-2.0，版权人为个人 Mohamed Boudra，第三方组件沿用各自许可；GitHub 标为 <code>NOASSERTION</code> 只因非标准前言，根 <code>package.json</code> 亦写 Apache-2.0</td></tr>
     <tr><td>无遥测 / 不需要账号</td><td><span class="ok">未见反证</span></td><td>源码树中未发现 telemetry / analytics / Sentry / PostHog 一类模块；唯一账号是托管 Hub</td></tr>
     <tr><td>「30 多个 Agent」</td><td><span class="mid">口径偏保守</span></td><td>文档目录 48 个（原生 10 + ACP 38），官网独立落地页 43 个</td></tr>
-    <tr><td>中继「读不到你的流量」</td><td><span class="ok">设计成立</span></td><td>Curve25519 密钥对存 <code>daemon-keypair.json</code>（0600），Noise NK 握手完成前忽略所有命令；中继只见 IP、时间、包长、会话 ID</td></tr>
-    <tr><td>旧版兼容路径</td><td><span class="mid">需手动加固</span></td><td>NaCl <code>box</code> 回退无防重放，须设 <code>daemon.relay.requireProtectedSecurity: true</code> 强制 Noise</td></tr>
+    <tr><td>中继「读不到你的流量」</td><td><span class="ok">通常成立</span></td><td>Curve25519 密钥对存 <code>daemon-keypair.json</code>（0600），Noise NK 握手完成前忽略所有命令；中继只见 IP、时间、包长、会话 ID。<strong>例外：</strong>GHSA-2xhx-c69r-qj4j 曾允许恶意中继伪造握手并控制 daemon，修复于 v0.5.0</td></tr>
+    <tr><td>旧版兼容路径</td><td><span class="no">需停用或强制加固</span></td><td>NaCl <code>box</code> 回退无防重放，须设 <code>daemon.relay.requireProtectedSecurity: true</code> 强制 Noise；低阶公钥漏洞已导致远程接管，升级修复版本是前置条件</td></tr>
     <tr><td>移动端功能对齐桌面</td><td><span class="no">不成立</span></td><td>浏览器自动化仅桌面端；Unix 套接字仅 CLI</td></tr>
     <tr><td>插件隔离</td><td><span class="no">无沙盒</span></td><td><code>index.server.ts</code> 在子进程执行并享有 daemon 用户权限，插件是受信任代码，不是可任意安装的第三方扩展</td></tr>
     <tr><td>单人维护可持续</td><td><span class="mid">主要风险</span></td><td>贡献者 282 人、近 30 天 890 次提交，但首位作者独占 5,568 次提交；治理与发布节奏实质由一人承担，作者自述拒绝过融资、无公司无投资人</td></tr>
@@ -269,7 +284,7 @@ const result = await agent.waitForFinish();</pre>
 </div></section>
 
 <section><div class="wrap">
-  <div class="sec-head"><span class="sec-no">09</span><h2>取舍</h2></div>
+  <div class="sec-head"><span class="sec-no">10</span><h2>取舍</h2></div>
   <div class="cols">
     <div class="card"><h4>适合</h4><p>已经在本机用 CLI 跑多个 Agent，想把「并行 worktree + 编排 + 随时从手机接管」打包成开箱可用环境，并接受关键开发环境实质由一人维护。</p></div>
     <div class="card"><h4>不适合</h4><p>需要厂商兜底支持、需要云端托管 Agent、要在移动端做浏览器自动化，或打算往 daemon 里装不受信任的第三方插件（它没有沙盒）。</p></div>
