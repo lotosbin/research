@@ -1,7 +1,8 @@
 # 多 Agent 编排工具：从四层骨架到生产化
 
 > 副标题：Erwin Wu 两篇爆款长文的逐条代码核查
-> 调研日期：2026-12-02（Part 1）／2026-12-03（Part 2 增补）
+> 调研日期：2026-12-02（Part 1）／2026-12-03（Part 2 与发布后追问）
+> 核查规模：40 条论断 —— 26 条成立 / 8 条不成立或已过时 / 6 条部分成立
 > 调研对象：
 > - Part 1：[《How to Build a Multi-Agent Orchestrator from Scratch》](https://x.com/i/article/2126531226655936512)（推文 <https://x.com/ErwinWu000/status/2127418399672463751>，2026-11-30 发布，46.1 万阅读 / 2419 赞 / 6044 收藏）
 > - Part 2：[《How to Build a Multi-Agent Orchestrator from Scratch (Part 2)》](https://x.com/i/article/2127766374751825920)（2026-12-02 14:25 UTC 发布，73 段，12,601 字符）
@@ -18,6 +19,8 @@
 **Part 2 的层次比 Part 1 更高，也更容易照着做错。** 它讲的五件事（驱动层 MCP vs ACP、隔离三档、人类团队三实践、自动化哲学三档、外层沙箱三职责）方向都对，但**落到 T3 Code 与 Orca 的真实代码上，多数只落地了三分之一**：隔离只做了 worktree 那一档，人类团队三实践（接口先行 / 目录归属 / 合并队列）两家一条都没实现，外层沙箱三个职责里只有一个真落地。
 
 **Part 2 里最该记住、也最容易被忽略的一句是"隔离挡不住逻辑冲突"。** 这句话被两家代码反向证实了——它们都只做了物理隔离，逻辑冲突全部留给协调者 LLM 自己判断，连任务依赖边都只有"完成"一种语义、没有"通过"。**这就是自研编排器上线后最常见的翻车点。**
+
+**Part 2 之后补的一条更狠：这不是 Orca 和 T3 两家的问题，是整个品类的通病。** Claude Code 的 Agent Teams 早就有完整的共享任务列表、依赖边和队友派单通道——**但它的任务状态只有 `pending` / `in_progress` / `completed` 三态，没有 `blocked`、没有 `failed`**。三家三种实现，依赖边全都只认「上游完成了」，不认「上游通过了测试」。同时 worktree 隔离的也只是代码，端口、数据库、凭据三项运行时资源两家都没管。
 
 ---
 
@@ -219,7 +222,7 @@ export function resolveRuntimeMode(parentMode, requested, target?) { … }
 
 ## 八、Part 2 核查总表
 
-Part 2 于 2026-12-02 14:25 UTC 发布，73 段、12,601 字符。它把 Part 1 的"模块怎么搭"推进到"生产怎么跑"，五组论断逐条核查如下。
+Part 2 于 2026-12-02 14:25 UTC 发布，73 段、12,601 字符。它把 Part 1 的"模块怎么搭"推进到"生产怎么跑"，19 条论断逐条核查如下。
 
 | Part 2 的论断 | 核查结果 | 一手证据 |
 |---|---|---|
@@ -506,9 +509,94 @@ permission: "workspace"
 
 如果你要自研编排器，**这三件的优先级应该高于任何"更聪明的调度算法"**——因为调度算法错了只是慢，合并冲突没管住是会持续烧钱返工的。
 
+## 十五、Part 2 之后：作者回复与社区追问
+
+Part 2 于 2026-12-02 14:25 UTC 发布后，作者在推文下回复了 27 条评论，中文社区也在同步跟进。这一节补三类内容：**作者自己说的、比文章更诚实的话**；**社区提出的三个追问**（其中两个我做了新的代码核查）；**中文版与二次创作**。
+
+### 15.1 作者在回复里说了四句比文章更诚实的话
+
+| 原话（英文原文） | 出处推文 | 含义 |
+|---|---|---|
+| `haha, that just showing you tp build one, but not a solid one` | 2128181889559330972 | **作者自认 Part 1 只是「展示怎么搭」，不是「给你一个稳的」**。有人反驳「都 50 万阅读了还叫 demo」，他没反驳，只是这句。 |
+| `Absolutely. In most conditions, agent problems are just a new version of database and distributed system problems` | 2128172664770662648 | 作者把多 agent 故障**直接归约为数据库与分布式系统问题**。这正好是我前面四层骨架想表达的同一件事，但他说得比文章更准。 |
+| `Most failures happen when a state shift to another` | 2128172273689596064 | 回应「多 agent 交易编排最难的是并发冷启动风暴」：作者认为**真正的坑在状态迁移，不在并发本身**。 |
+| `idk...Thatzs how agent engineer call it. It sounds more like agents are living within a restricted emvironment` | 2128318243031187639 | 有人问「为什么叫 sandbox 而不是 container」，作者答这是**agent 工程师的行话**。也就是说，第十三节讲的「外层沙箱」在作者嘴里是一类**语境**，不是一套机制。 |
+
+另有一条值得记：有人问「包-lock.json 被两个 agent 同时改是我最喜欢的新合并冲突」，作者回 `Your agents do need some restrictions`——**把第十一节那套「逻辑隔离」的建议压缩成一句话**。
+
+被问到「有没有 Part 3 和 4」，作者答 `看看有没有灵感吧哈哈`。**截至 2026-12-03，没有 Part 3 承诺，时间线上也没有。**作者最新一条推文（2026-12-02 19:13 UTC）是把 Part 2 的核心论点单独抽出来讲：`MCP is an outward tool protocol... ACP is a downward control protocol`（1720 阅读 / 5 赞）。
+
+### 15.2 追问一：Claude Code 明明能互相派活了，为什么还要 T3 和 Orca？
+
+这是 @Edison_aware 在 2026-12-03 提出的追问（推文 2128331262716953063、2128320953679749608）：**「Claude Code 和 AGY 明明都能让多个 Agent 互相派活了，为什么 T3、Orca 还要再做一套编排？」**
+
+这个问题问得很准，而且我把它查到了底——**Claude Code 的 Agent Teams 已经有一个完整的最小编排面**，之前几轮我只核到「每个队友一个本地 JSON 收件箱」，其实还有更多：
+
+| 机制 | 代码事实 | 出处 |
+|---|---|---|
+| 共享任务列表 | 落盘在 `<config>/tasks/<listId>/<agent>.json`，`N0(e)=J(rt(),"tasks",t$(e))`、`D(e,n)=J(N0(e),`${t$(n)}.json`)` | 2.1.333 二进制 |
+| 依赖边 | 任务结构体含 `blocks: string[]` 与 `blockedBy: string[]` | 同上，schema `tt` |
+| 认领语义 | 提示词原文：找 `status: "pending"`、无 owner、`blockedBy` 为空的任务，再用 `TaskUpdate` 设 owner 认领 | 同上，TaskList / Teammate Workflow 提示 |
+| 派单通道 | 认领时通过邮箱投一条 `type: "task_assignment"` 消息给被指派者，带 `assignedBy` | 同上，认领代码分支 |
+| 列表作用域 | 列表 ID 取自 `CLAUDE_CODE_TASK_LIST_ID` → `sessionListId` → 团队名 → 项目名 | `Kk()` |
+| 开关 | `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` + 灰度开关 `tengu_amber_flint` | `Ni()` |
+
+**但它缺的东西，恰好就是 Orca 和 T3 的立身之本。**在同一份二进制里检索：`outbox` / `Outbox` / `transactional` / `dispatch_context` / `launch_token` / `capability_hash` / `AppThread` / `ProviderThread` **全部零命中**（`outbox` 的命中全是 markdown 语言名 `outbox_tray`，`fenced` 的 43 次命中全是 `fenced-code-language` 和 shell 沙箱文案，**不是消息 fencing**）。也就是说：
+
+- 没有事务性 outbox → 没有「状态与派发同事务提交」
+- 没有消息 fencing → 没有「过期派发回传直接丢弃」
+- 没有 provider 会话交接 → 换 agent 就是重开上下文
+
+**更值得玩味的是：Claude Code 的任务状态只有三态**——`status: "pending" | "in_progress" | "completed"`，**没有 `blocked`、没有 `failed`**，依赖只靠 `blocks` / `blockedBy` 两个数组表达。于是它的依赖边语义也和 Orca 完全一样：**只认「上游完成了」，不认「上游通过了测试」。**
+
+**这就把第十一节的结论从「Orca 和 T3 两家的问题」升级成「这是整个品类的通病」。**三家三种实现（Claude Code Agent Teams、Orca 的 tasks 表、T3 Code 的 workflows），依赖边全都只有「完成」一种语义——**没有任何一家把「质量门禁」做进依赖图。**文章开的药方（Contract First / 目录归属 / Merge Queue）是唯一正确的方向，但现状比文章暗示的还要落后一档。
+
+### 15.3 追问二：worktree 隔离的是知识工作目录，不是整个执行环境
+
+@Edison_aware 另一条（推文 2128325563794489748）：**「给每个 Agent 分配一个 Git Worktree……但数据库呢？两个 Agent 都没碰对方的代码，却可能同时操作同一个测试数据库。因为 Worktree 隔离的是知识工作目录，不是整个执行环境。」**
+
+**这个补充是对的，而且它补的正是第十一节的第二个缺口。**文章把隔离分成三档（目录锁 / worktree / worktree 进容器），但整篇文章没提第三个共享面：**worktree 复制的是代码，不是运行时**。核查两家的实现，运行时这一层是完全没有的：
+
+- **端口**：T3 全树 `docker` / `container` 仅 4 处命中且全不相关；`orca worktree create` 只有 `--base-branch` / `--branch` / `--parent-worktree` / `--no-parent` / `--setup`，**没有任何容器或网络命名空间参数**。两个 worker 同时起 dev server 会撞端口。
+- **数据库与缓存**：无任何隔离机制。Orca 的 `scrubEnvironment` 剥的是 Orca 自己的 token，不是数据库连接；T3 的 `request_secret` 是一次性签发，不影响连接串共享。
+- **注意 T3 的 `project/worktreeContainer.ts` 不是容器**：它判断的是一个目录是否只放仓库元数据 + linked worktree（解析 `.git` 里的 `gitdir:` 文件、跑 `git worktree list --porcelain -z`），名字里的 container 是「容器」的比喻用法。
+
+所以完整的隔离清单应该是**四条**而不是三条：**代码（worktree）、端口、数据库、凭据**。两家只做了第一条。
+
+### 15.4 追问三：沙箱里的 agent 还能访问公网，还算隔离吗
+
+@Edison_aware 第三条（推文 2128374606964944954）：**「沙箱里的 Agent 如果能访问公网，还算真正隔离吗？文件系统隔离、网络隔离和凭据隔离，哪一层最容易被忽略？」**
+
+这个问题在协议层有一个现成答案，而且能解释第十三节「为什么统一审批流是可以实现的」：
+
+**ACP 的设计把文件系统「反转」了。**agent 不能直接碰磁盘，只能通过 `fs/read_text_file` 请 client 代做（Agent Client Protocol 官方文档明确说明 agent 不直接访问文件系统）。**于是三件事全部落到 client 侧统一处理：权限判定、变更追踪、沙箱边界。**这就是「统一审批流」在协议层能成立的技术根因——不是作者想象的，是 ACP 规范给的基础。
+
+**但网络层和凭据层两家都还没做**：T3 与 Orca 都没有 outbound proxy 层（`credentialProxy` / `apiKeyProxy` 零命中），凭据是随环境进 worker 的，公网出口也没有限制。
+
+### 15.5 中文版、宝玉的解读，与 Orbital
+
+- **中文版 Part 2 已出**：@Edison_aware 于 2026-12-02 15:38 UTC 发布《【译】如何从零构建一个多智能体编排器（下）》（<https://x.com/i/article/2128149711706333185>，70 段 / 4,272 字符）。**我逐条比对过，忠实无增删**：英文 `This single rule eliminates roughly 80% of integration conflicts.` 对中文「单这一条规则，就能消掉大约 80% 的集成冲突」；`supporting five or six mainstream agents meant writing and maintaining five or six separate adapter layers` 对「要支持五六个主流 Agent，就得写、还得维护五六套独立的适配层」；六个二级标题一一对应；结尾保留「⚠️ 架构上的取舍，仍然得由人来想」。
+- **宝玉（@dotey）2026-12-01 09:22 发了中文解读视频**（推文 2127694846206861746，**6.5 万阅读 / 481 赞**，两段共 13 分钟）。他把四层骨架讲成中文版的四个问题：模型怎么知道能叫队友（MCP 还是命令行加 Skill）／队友之间怎么传话（调函数还是信箱）／程序崩了怎么办（事务性发件箱和派单号）／换模型会不会失忆（总账加书签，只补缺的几轮）。**作者本人转发过**（推文 2127704446536982558）。这是这套四层框架第一次被完整地译成中文语汇，也是我这份核查里「四层」这个切分最站得住脚的一次外部印证。
+- **Orbital**：@Edison_aware 在推文 2128336892244668847 介绍了一个新开源项目，说它「以项目为中心而非 agent 会话为中心」。**我核实后要更正两处**：项目真身是 **zqiren/Orbital**（⭐1,225 / GPL-3.0 / Python / 2026-12-02 仍在推提交，2026-09-18 上过 Hacker News 首页，slogan `Context is yours. Agents are replaceable.`），而他转述时写的账号 `@keane42443` **在 GitHub 上不存在**（`gh api users/keane42443` 返回 404）。Orbital 把上下文存成项目目录里的普通 Markdown（`PROJECT_STATE.md` / `DECISIONS.md` / `LESSONS.md` + 任务队列 + 产出），派哪个 coding agent 都能接。**它是第四条路线：治理上下文，而不是编排 agent。**
+- **AGY（Google Antigravity）**：社区追问里提到它已有 Orchestrator / Subagents / Swarm。我只查到插件层（`jtaroreh/agystack` ⭐147、`agy-agent-swarm-director`、`agy-swarm-pi` 等）与二手资料（Antigravity 2.0 的 App / `agy` CLI / SDK / 企业云共享同一 harness，含并行 Subagents 与 `/swarm` 组 PM+Coder+QA 团队）。**本机没装 agy，我没做源码核查**，因此上面把这条标为「部分成立」而不是「成立」。
+
+### 15.6 这一轮补充核查的 9 条
+
+| 论断 | 判定 | 一手证据 |
+|---|---|---|
+| Part 2 原文在 12-03 未改稿 | 成立 | 两次抓取全文按全部 block 类型拼接后逐字一致 |
+| 作者自认 Part 1「不是 solid 的一个」 | 成立 | 推文回复 2128181889559330972 |
+| 作者把多 agent 故障归约为数据库／分布式系统问题 | 成立 | 推文回复 2128172664770662648 |
+| Claude Code Agent Teams 已有共享任务列表与依赖边 | 成立 | `<config>/tasks/<listId>/<agent>.json`；schema `blocks` / `blockedBy` |
+| Claude Code Agent Teams 已有队友派单通道 | 成立 | 认领时投递 `type: "task_assignment"` 消息 |
+| Claude Code 没有 outbox / fencing / provider 交接 | 成立 | `outbox`、`transactional`、`launch_token`、`AppThread`、`ProviderThread` 全零命中 |
+| 依赖边只有「完成」语义是品类通病，不是 Orca 一家 | 成立 | Claude Code 状态仅三态 + Orca skill 原文 + T3 无 CI 门禁 |
+| worktree 只隔离代码，不隔离端口、数据库、凭据 | 成立 | 两家无容器／网络参数；T3 的 `worktreeContainer.ts` 非 Docker |
+| AGY / Antigravity 已有 Orchestrator / Subagents / Swarm | 部分成立 | 插件层与公开资料可查，本机未装，未做源码核查 |
+
 ---
 
-## 十五、风险与待确认
+## 十六、风险与待确认
 
 - **版本漂移**：本文所有行号基于 2026-12-02/03 的 main 分支与 Orca v1.4.285，代码变动后会失效。复核请看文末命令，而不是只信行号。
 - **Part 2 已发布**：作者 12-01 预告、12-02 14:25 UTC 实际发布（73 段，12,601 字符），本文第八至十四节即对其核查。原第八节"Part 2 未发布"的说明已作废。
@@ -516,6 +604,9 @@ permission: "workspace"
 - **Codex 只核到 V2/V3 的邮箱与投递模式**，未实测其调度与预算行为。
 - **Orca 结论基于未打包的 CLI JS 与单行主 bundle（19.4 MB）**，主 bundle 是压缩过的，字符串定位可靠但控制流推断有误差；关键结论均已用 DB schema 或 CLI 帮助文本二次确认。
 - **未覆盖**：LangGraph、AutoGen、CrewAI 这类"编排框架"，以及 Anthropic 的 Agent SDK。文章讲的是"编排既有 coding agent"这一类，与它们不同层，不能混比。Part 2 提到的 Microsoft Conductor 只做了形态核实（YAML + Jinja2 + 零编排 token），未逐行读其调度器实现。
+- **AGY（Google Antigravity）未做源码核查**：第十五节那条只查到插件层与二手资料，本机未装 `agy`，因此判定为"部分成立"而非"成立"。社区追问的另一半（Claude Code）已做了二进制级核查，结论可靠。
+- **Orbital 的账号已更正**：社区转述写的是 `@keane42443`（`gh api` 返回 404 Not Found），真身是 `zqiren/Orbital`。**转述可能还有别的错，本文引用的一手证据均已自行复核。**
+- **回复区的引语为英文原文**：第十五节表格里的作者原话我保留了英文，未做翻译，以避免转译失真；上下文用中文说明。
 
 ---
 
@@ -556,4 +647,23 @@ strings ~/.local/share/claude/versions/$(claude --version 2>/dev/null | awk '{pr
 
 # Codex：邮箱在内存
 curl -sSL https://raw.githubusercontent.com/openai/codex/main/codex-rs/core/src/agent/control/mailbox.rs | sed -n '1,30p'
+
+# Claude Code：Agent Teams 的共享任务列表（路径与三态状态）
+strings ~/.local/share/claude/versions/$(claude --version 2>/dev/null | awk '{print $1}') \
+  | grep -m3 '"tasks"'
+strings ~/.local/share/claude/versions/$(claude --version 2>/dev/null | awk '{print $1}') \
+  | grep -m3 'task_assignment'
+
+# Claude Code 没有 outbox / fencing / provider 交接（应全部零命中）
+for k in Outbox transactional launch_token AppThread ProviderThread; do
+  printf '%s: %s\n' "$k" "$(strings ~/.local/share/claude/versions/$(claude --version 2>/dev/null | awk '{print $1}') | grep -c "$k")"
+done
+
+# 中文版 Part 2（Edison_aware 译）
+curl -s https://api.fxtwitter.com/Edison_aware/status/2128151933399744855 \
+  | jq -r '.tweet.article | .title, (.content.blocks[]?.text)'
+
+# Orbital：真身是 zqiren/Orbital，转述里的 keane42443 不存在
+gh api users/zqiren/Orbital --jq '.stargazers_count, .license.spdx_id, .pushed_at'
+gh api users/keane42443 2>&1 | head -2
 ```
