@@ -16,6 +16,8 @@
 - [Orca 调研：借 Agent IDE 实现百倍交付效率](./docs/08-orca-agent-ide.md)（Agent 开发环境 · 并行 worktree + Coordinator 编排）
 - [多 Agent 编排工具：从四层骨架到生产化](./multi-agent-orchestration/report.md)（Erwin Wu 两篇爆款长文逐条源码核查：31 条论断，8 条不成立）
 - [多 Agent 编排工具 · 逐条源码核查](./multi-agent-orchestration/report.html)（可视化报告 · Part 1 + Part 2）
+- [Paseo 调研：把 Agent 开发环境做成跨设备的本地运行时](./docs/09-paseo.md)（daemon/客户端架构 · 48 个 Provider · CLI 与 SDK · Hub 托管与自托管 · 商业模式）
+- [Paseo 调研 · 可视化报告](./paseo/report.html)（架构图 + 能力矩阵 + 价格卡 + 核查表）
 
 ## 相关 Issue
 
