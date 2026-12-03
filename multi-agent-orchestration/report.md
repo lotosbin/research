@@ -1,20 +1,27 @@
-# 多 Agent 编排工具的四层骨架：一篇爆款文章的逐条代码核查
+# 多 Agent 编排工具：从四层骨架到生产化
 
-> 调研日期：2026-12-02
-> 调研对象：[Erwin Wu 的 X 长文《How to Build a Multi-Agent Orchestrator from Scratch》](https://x.com/i/article/2126531226655936512)（推文 <https://x.com/ErwinWu000/status/2127418399672463751>，2026-11-30 发布，46.1 万阅读 / 2419 赞 / 6044 收藏）
-> 方法：原文与中文译本全文抓取 → 文中点名的 T3 Code、Orca、Claude Code、Codex 四个实现逐个读源码／二进制／本地数据库核对
+> 副标题：Erwin Wu 两篇爆款长文的逐条代码核查
+> 调研日期：2026-12-02（Part 1）／2026-12-03（Part 2 增补）
+> 调研对象：
+> - Part 1：[《How to Build a Multi-Agent Orchestrator from Scratch》](https://x.com/i/article/2126531226655936512)（推文 <https://x.com/ErwinWu000/status/2127418399672463751>，2026-11-30 发布，46.1 万阅读 / 2419 赞 / 6044 收藏）
+> - Part 2：[《How to Build a Multi-Agent Orchestrator from Scratch (Part 2)》](https://x.com/i/article/2127766374751825920)（2026-12-02 14:25 UTC 发布，73 段，12,601 字符）
+> 方法：原文与中文译本全文抓取 → 文中点名的 T3 Code、Orca、Claude Code、Codex 四个实现逐个读源码／二进制／本地数据库核对 → 对照 ACP 官方规范与 Microsoft Conductor 等外部项目交叉验证
 
 ## 一、一句话结论
 
-**这篇文章的四层骨架（能力注入 / 通信 / 状态与容错 / 上下文交接）是真的，四个被点名的工具确实各自这样实现，可以直接拿去当设计清单。**
+**Part 1 的四层骨架（能力注入 / 通信 / 状态与容错 / 上下文交接）是真的，四个被点名的工具确实各自这样实现，可以直接拿去当设计清单。**
 
-**但它为了讲清楚，把两条本来在收敛的技术路线写成了对立面。** 截至 2026-12，T3 Code 已经不是"纯 RPC 树"，也不是"把全部工具 schema 塞进上下文"的 MCP 实现；Orca 也不是"不用 MCP"。照文章的二分法去选型会选错。
+**但 Part 1 为了讲清楚，把两条本来在收敛的技术路线写成了对立面。** 截至 2026-12，T3 Code 已经不是"纯 RPC 树"，也不是"把全部工具 schema 塞进上下文"的 MCP 实现；Orca 也不是"不用 MCP"。照文章的二分法去选型会选错。
 
-**最实用的一条：文章说"上下文交接要在 AppThread 和 ProviderThread 之间做 delta 同步"，这个想法对，但名字是作者自己起的，T3 Code 代码里这两个类型不存在。** 真名是 `OrchestrationV2ContextHandoff`，字段 `coveredRunOrdinals` + 策略 `delta_since_target_last_seen`。照着文章的名字去搜代码，一无所获。
+**Part 1 最实用的一条：文章说"上下文交接要在 AppThread 和 ProviderThread 之间做 delta 同步"，这个想法对，但名字是作者自己起的，T3 Code 代码里这两个类型不存在。** 真名是 `OrchestrationV2ContextHandoff`，字段 `coveredRunOrdinals` + 策略 `delta_since_target_last_seen`。照着文章的名字去搜代码，一无所获。
+
+**Part 2 的层次比 Part 1 更高，也更容易照着做错。** 它讲的五件事（驱动层 MCP vs ACP、隔离三档、人类团队三实践、自动化哲学三档、外层沙箱三职责）方向都对，但**落到 T3 Code 与 Orca 的真实代码上，多数只落地了三分之一**：隔离只做了 worktree 那一档，人类团队三实践（接口先行 / 目录归属 / 合并队列）两家一条都没实现，外层沙箱三个职责里只有一个真落地。
+
+**Part 2 里最该记住、也最容易被忽略的一句是"隔离挡不住逻辑冲突"。** 这句话被两家代码反向证实了——它们都只做了物理隔离，逻辑冲突全部留给协调者 LLM 自己判断，连任务依赖边都只有"完成"一种语义、没有"通过"。**这就是自研编排器上线后最常见的翻车点。**
 
 ---
 
-## 二、核查总表
+## 二、Part 1 核查总表
 
 | 文章的论断 | 核查结果 | 一手证据 |
 |---|---|---|
@@ -166,7 +173,7 @@ export const OrchestrationV2ContextHandoff = Schema.Struct({
 
 ---
 
-## 四、文章被夸大的三处
+## 四、Part 1 被夸大的三处
 
 1. **二分法过强。** "RPC 树 vs 邮箱"、"MCP vs CLI+Skill" 都被写成互斥选项。实际四家里三家在混用：T3 有 MCP 也有 Skill 派发、既有 RPC 派发也有任意线程投递；Orca 有 CLI+Skill 也有 MCP proxy。**结论应该改成"在哪一层用哪种"，而不是"选哪个"。**
 2. **时效性没标注。** 文章 2026-11-30 发，我核对时（12-02）T3 的工具暴露策略就已经和文中描述不符。这类讲"当下实现"的文章最好标一个 commit 或日期。
@@ -174,7 +181,7 @@ export const OrchestrationV2ContextHandoff = Schema.Struct({
 
 ---
 
-## 五、文章漏掉的第五层：权限只能收窄
+## 五、Part 1 漏掉的第五层：权限只能收窄
 
 文章把"每个 agent 的权限怎么管"留给了 Part 2。但**这个机制在 T3 Code 里已经上线了**，而且设计很值得抄：
 
@@ -193,7 +200,7 @@ export function resolveRuntimeMode(parentMode, requested, target?) { … }
 
 ---
 
-## 六、还能补的三层（文章完全没提）
+## 六、Part 1 还能补的三层
 
 1. **多机远程编排。** T3 有 `peer/` 一整套：`PeerLinks`、`PeerForwarding`（默认等 30s、上限 45s，"return before MCP client timeouts and T3 Connect's ~100 s idle drop"）、`RemoteDelegation`、`handoff/{HandoffGit,HandoffImport,ThreadHandoff}`，还有迁移 `071_PeerLinkFence`。Orca 有 `--environment` 和配对码。**编排器一旦跨机器，等待超时和交接传输就成了主要难点**，比单机难一个量级。
 2. **工具面按 agent 收窄。** `resolveAgentTools(settings, projectId, threadOverrides?)` 按项目/线程裁剪可用的 MCP server 与 skill；`hiddenFromOutsideClients` 与 `EnabledWhen` 让"派发出去的子代理看不到某些工具"。这是权限之外的第二道闸。
@@ -201,7 +208,7 @@ export function resolveRuntimeMode(parentMode, requested, target?) { … }
 
 ---
 
-## 七、可以直接抄的四条
+## 七、Part 1 可以直接抄的四条
 
 1. **Task ≠ Dispatch。** 任务是一个逻辑意图，派发是一次具体尝试。任务 ID 稳定，派发 ID 每次重派都换新。所有回传都带派发 ID，过期的直接丢。加上"逻辑结算 ≠ 物理停止"的分离，容错就站得住。
 2. **Outbox 而不是"写库后立刻通知"。** 状态变更和待执行的派发命令在同一个事务里提交，后台循环扫描执行。断连、崩溃、重启都不会留下"库里说在跑、实际没进程"的僵尸任务。
@@ -210,29 +217,338 @@ export function resolveRuntimeMode(parentMode, requested, target?) { … }
 
 ---
 
-## 八、风险与待确认
+## 八、Part 2 核查总表
 
-- **版本漂移**：本文所有行号基于 2026-12-02 的 main 分支，代码变动后会失效。复核请看文末命令，而不是只信行号。
-- **Part 2 未发布**：作者 12-01 预告"第二部分明天发"，截至 12-02 时间线上只有中文译版的转发，没有第二部分。本文对"权限层"的补充来自我读代码，不是读他的续篇。
+Part 2 于 2026-12-02 14:25 UTC 发布，73 段、12,601 字符。它把 Part 1 的"模块怎么搭"推进到"生产怎么跑"，五组论断逐条核查如下。
+
+| Part 2 的论断 | 核查结果 | 一手证据 |
+|---|---|---|
+| MCP 是向外的工具协议，ACP 是向下的控制协议 | ✅ 成立 | ACP 官方定位：编辑器与 coding agent 之间的协议，类比 LSP；T3 `packages/effect-acp/_generated/schema-v1.gen.ts` 由规范生成类型 |
+| 驱动 harness 三阶段：Headless CLI → 原生 SDK → ACP | ✅ 成立 | T3 三阶段并存：`effect-codex-app-server`（原生）＋`provider-acp`（565 KB adapter）＋各家 SDK（cursor/opencode/pi/muse） |
+| 旗舰 harness 走原生私有协议，其余走 ACP | ❌ 对 T3 不成立 | T3 同时有 `ClaudeAdapterV2.ts`（原生）与 `claudeAcp.ts`（Claude 走 ACP），是双路并存 |
+| ACP 采纳远未完成 | ✅ 成立，且有反证 | `ProviderAdapterRegistry`：`The legacy Grok Build ACP integration was retired.`（曾被移除） |
+| 编排层能拦截底层 harness 的权限回调 | ✅ 成立 | `provider-acp/clientPolicy.ts` 的 `AcpPermissionDisposition = "allow"\|"ask"\|"deny"` + `session/request_permission` |
+| 隔离三档：目录锁 / worktree / worktree 进容器 | ⚠️ 两家只做了中间一档 | T3 全树 `docker`/`container` 仅 4 处命中且全不相关；Orca `orca worktree create` 无任何容器参数 |
+| 目录/文件锁 + 台账 | ❌ 两家都没有 | T3 全树 `conflict` 0 命中、`writelist\|allowlist\|writable` 0 命中 |
+| Contract First（接口先行，锁死共享类型文件） | ❌ 两家都没有 | 最接近的是 T3 `workflowAgent.ts` 的 `returns: Schema.Codec`（单步输出契约，不是共享接口文件） |
+| 目录归属边界（CODEOWNERS 式可写路径白名单） | ❌ 两家都没有 | T3 `codeowner\|ownership` 4 处命中全不相关；Orca 无 role 概念 |
+| Merge Queue（串行化合并 + 逐条 rebase + CI） | ❌ 两家都没有 | T3 `merge.?queue` 0 命中；Orca `cli/orchestration/` 内 `requiredChecks\|ci_gate\|checkRun` 0 命中 |
+| 隔离挡不住逻辑冲突 | ✅ 成立，且被代码反证 | Orca 依赖边只有"完成"语义，见 11.1 |
+| Orca 是 DAG 调度（混合编排） | ⚠️ 有图无调度器 | `run-create` 注释：`A Run is a namespace and home inbox. It never schedules or places workers.` |
+| T3 Code 用 workflows（混合编排） | ✅ 成立，但不是 YAML DAG | `apps/server/src/workflows/workflow.ts` 从 `effect/workflow` 导入；全树只有 2 个 YAML 文件，都不是工作流 |
+| Microsoft Conductor 是确定性图编排 | ✅ 成立 | github.com/microsoft/conductor，MIT，YAML + Jinja2 条件分支，编排层零 token，约 497 stars |
+| Paseo 属"高自主 Prompt + Skill"档 | ✅ 成立 | paseo.sh：自托管 daemon + `/paseo`、`/paseo-handoff`、`/paseo-committee`、`/paseo-advisor` 等 skills |
+| 凭据留在外层沙箱或代理层注入 | ❌ 两家都没有 | Orca `credentialProxy\|apiKeyProxy` 0 命中；T3 是 `request_secret` 一次性 secretRef |
+| 按角色收窄权限与文件工具隔离 | ⚠️ 有收窄，无角色 | T3 `resolveRuntimeMode` + `resolveAgentTools` 收窄模式与工具面，但没有路径级角色白名单 |
+| 拦截并统一审批流 | ⚠️ 部分成立 | Orca `approvalEnforcement` 按 agent 取 `"provider"` 或 `"orca"`；T3 在 ACP 路径上是真拦截 |
+| 别第一天就过度设计 | ✅ 成立 | 与两家的实际形态一致：都只做了最小可用的那几层 |
+
+---
+
+## 九、驱动层：MCP 与 ACP 方向相反
+
+Part 2 开头那段区分是全文最准确的一段，而且能直接对上官方定义。
+
+**ACP 官方定位**（<https://agentclientprotocol.com/>）：规范编辑器/IDE 与 coding agent 之间的通信，类比 LSP。本地 agent 作为编辑器子进程走 stdio 上的 JSON-RPC，远程走 HTTP/WebSocket（远程仍在开发）；数据表示尽量复用 MCP 的 JSON 形式，并为编码场景增加 diff 等类型；面向用户文本默认 Markdown。
+
+**MCP 向外、ACP 向下** 这个说法站得住：
+
+- MCP：编排器当 **SERVER**，把自己的能力暴露出去，让模型来调。
+- ACP：编排器当 **CLIENT**，去驱动和打断底层 harness，接管它的会话流与权限回调。
+
+T3 Code 的 ACP 实现规模可以说明这不是概念：
+
+| 包 | 内容 |
+|---|---|
+| `packages/effect-acp` | `protocol.ts` / `schema.ts` / `rpc.ts` / `compat.ts` / `_generated/schema-v1.gen.ts`（**类型由规范生成**） |
+| `packages/provider-acp` | `adapter.ts`（565,066 B，导出 `ACP_PROTOCOL = "acp.ndjson-jsonrpc"`）、`clientPolicy.ts`、`clientTerminals.ts`、`elicitationForm.ts`、`mcpOverAcpBridge.ts` |
+| `packages/provider-acp-registry` | `driver.ts`、`AcpRegistrySupport.ts`，以及 `claudeAcp.ts` / `copilotAcp.ts` / `devinAcp.ts` / `droidAcp.ts` / `kimiAcp.ts` / `ompAcp.ts` / `opencodeAcp.ts` 七个 agent 适配器 |
+
+**权限回调拦截是真的**，而且是文章所说"把各家 harness 的审批请求统一收上来"的具体实现：
+
+```ts
+// packages/provider-acp/clientPolicy.ts
+type AcpPermissionDisposition = "allow" | "ask" | "deny"
+const isAcpMutationKind = (kind) => kind === "edit" || kind === "delete" || kind === "move"
+acpPermissionDisposition(runtimePolicy, RequestPermissionRequest)   // 按 runtimeMode 分流
+```
+
+路径防护也做得很细：`resolveAcpPermissionPath` / `acpPathIsWithinRoot` / `acpCanonicalPathForContainment`（用 realpath 解符号链接，失败即拒），`MAX_ACP_CHANGED_PATHS = 256`，注释写着 `An unknown change is never approved by a folder check.` —— **改路径未知时一律不放行**，这是正确做法。
+
+拒绝时的报错文本来自 `adapter.ts`：
+
+> The active T3 runtime policy requires approval for `${operation}`. Request permission with `session/request_permission` before retrying.
+
+**但"旗舰走原生、其余走 ACP"这条对 T3 不成立。** T3 对 Claude 和 Codex 是**双路并存**：
+
+- 原生：`ClaudeAdapterV2.ts`、`CodexAdapterV2.ts`、`packages/effect-codex-app-server/`（Codex 原生 app-server 协议）
+- ACP：`provider-acp-registry/claudeAcp.ts`（解析工具名 `Agent`/`Task`、解码 `{prompt, description, model, run_in_background}`、产出 `AcpAdapterV2SubagentUpdate`）
+
+也就是说，T3 并非"Claude 只能走原生"，而是"两条都通，按场景选"。**文章的分叉策略是对的，但把它当成已定型的行业做法，早了一步。**
+
+ACP 注册表也是真的：`packages/contracts/src/acpRegistry.ts` 里 `ACP_REGISTRY_CDN_HOSTNAME = "cdn.agentclientprotocol.com"`，图标走 `https://cdn.agentclientprotocol.com/registry/v1/latest/${agentId}.svg`，上限 `ACP_REGISTRY_MAX_AGENTS = 512`，分发形式 `binary` / `npx` / `uvx`，完整性用 `sha256` 或 `registry` 校验。**这说明 ACP 不只是协议，还有分发层。**
+
+而"ACP 采纳远未完成"这句，代码里有反证：
+
+> `ProviderAdapterRegistryLookupError`：`The legacy Grok Build ACP integration was retired.`
+
+**集成过又被移除**，比"还没接"更能说明生态不稳。
+
+Orca 这边要更小心：它有完整的 ACP client（`handleRequest` 只处理 `session/request_permission`，其余抛 `Unknown ACP client method`），但传输层是分家的——claude 走 `claude-sdk`、codex 走 `codex-app-server`、pi 走 `jsonl-rpc`，兜底才 `handleTransport:"acp"`；ACP 覆盖的是 copilot / kimi / goose / auggie / kilo / qwen-code / cline / opencode / antigravity 这一批。**而且 `cli/orchestration/` 目录里 `acp` 零命中。** 所以在 Orca 里，ACP 是 **agent 接入协议**，不是编排控制协议。文章把它写成"编排器驱动 harness 的统一控制面"，在 Orca 上只对一部分 agent 成立。
+
+---
+
+## 十、隔离三档：只落地了中间那档
+
+Part 2 把隔离从窄到宽分成三档，判断合理，但**两家的实现都停在第二档**。
+
+**T3 Code 只有 worktree。** 隔离策略是个三选一枚举：
+
+```ts
+// packages/contracts/src/orchestrationV2.ts:858
+OrchestrationV2ThreadLaunchWorkspaceStrategy =
+  | { type: "root", branch? }
+  | { type: "existing_worktree", worktreePath, branch? }
+  | { type: "worktree", baseRef, branch?, startFromOrigin?, repositories? }
+```
+
+配套 MCP 工具是 `t3_worktree_handoff`（"Move THIS thread into a new git worktree on a new branch… The move ends the live session."）、`t3_worktree_status`、`t3_worktree_list`。并发控制靠 `WorktreeBranchSync.ts` 按 worktree 路径做 KeyedLock 串行化，注释：`Each update waits on its thread's lock, so a busy thread delays only its own worktree.`
+
+**这里有个容易读错的文件名：`apps/server/src/project/worktreeContainer.ts` 不是 Docker 容器**，它判断的是一个目录是否"只放仓库元数据 + 多个 linked worktree"的容器目录（解析 `.git` 的 `gitdir:` 文件、跑 `git worktree list --porcelain -z`）。全树 `docker` / `container` 只有 4 处命中，全部不相关。**T3 没有任何容器级隔离。**
+
+**Orca 只有 worktree，而且默认不开。** `--worktree current|selector|new-child|new-top-level`，但 skill 原文写的是：
+
+> Use a new Git worktree only when the user asks or sharing would conflict.
+
+默认 `current`，即 worker 与协调者共享工作区。`orca worktree create` 有 `--base-branch` / `--branch` / `--parent-worktree` / `--no-parent` / `--setup`，**没有任何容器或沙箱参数**。
+
+**第一档（目录锁 + 台账）两家都没有。** T3 全树 `conflict` 0 命中、`writelist|allowlist|writable` 0 命中；Orca 也没有文件锁台账。所以文章对第一档"并行度被杀死、还会在 git 暂存区和构建产物上撞车"的批评，**在实践上不成立——因为没人真的用它**。
+
+**第三档（worktree 进容器）两家都没有。** 这一档只出现在 Microsoft Conductor 那类"确定性图编排"项目里（Docker / Azure Container Apps 执行 profile）。**文章把三档并列讲，读者容易以为这是同代产品的三个选项，实际是"一个已实现、一个已淘汰、一个还没人做"。**
+
+---
+
+## 十一、隔离挡不住逻辑冲突：两家都留给了 LLM
+
+这是 Part 2 最有价值的一段，也是被代码反向证实得最彻底的一段。
+
+文章说：即使每个 agent 一个容器，也抓不到**逻辑冲突**——后端 agent 重构了响应字段，前端 agent 还在按旧字段写调用，两边分支各自干净，合并时构建炸。然后提出人类团队的三件实践。**核查结果是：三件实践，两家一条都没实现。**
+
+### 11.1 依赖边只有"完成"，没有"通过"
+
+Orca 的 `tasks` 表有 `deps TEXT NOT NULL DEFAULT '[]'` 和六态状态机，SQL 层强制就绪提升：
+
+```js
+// orcad-server.js:8679-8683  插入时即判就绪
+... THEN 'pending' ELSE 'ready' END
+// orcad-server.js:8701      就绪提升
+promoteReadyTasks: n.every(i => this.getTask(i)?.status === "completed") && …
+// orcad-server.js:8670      依赖校验
+Dependency task ${i} must belong to run ${t}
+```
+
+**但"完成"就是全部语义。** skill 原文写得极直白：
+
+> A Task that succeeds unblocks its dependents **even when its report lists problems**; if a later Task should start only on good results, start it yourself after reading the report instead of making it depend on this one.
+
+`worker_done` 的定义也是同一个口径：**finished work is succeeded even when results are bad (e.g. tests found bugs)**。
+
+**这意味着依赖图里没有"质量门禁"这一维。** 想让下游"等测试通过再启动"，只能靠协调者 LLM 读完报告后自己决定——而这正是文章批评的"靠 prompt 求模型"。**文章说对了问题，但它给的三件实践，恰恰是两家代码里都没有的东西。**
+
+### 11.2 Merge Queue：零实现
+
+| 实现 | 最接近的机制 | 差在哪 |
+|---|---|---|
+| T3 Code | `PullRequestSyncReactor.ts`（43 KB，跟踪 mergeability / rebaseRequired / mergedAt）＋ `githubStackRebase.ts` 的 `cascadeRebaseStack` | 是**栈式 rebase** 与 PR 状态等待，不是串行化合并队列 |
+| Orca | `mergeQueueRequired` 仅在 GitHub GraphQL PR 查询里透传（`mergeQueue(branch:$branch)`、`type==="MERGE_QUEUE"`） | 只是**给人看的 PR 状态**，不触发任何编排行为 |
+
+T3 的冲突报错文本反而很说明问题：
+
+> `GitHubStackRebaseConflictError`：`PR #N conflicts with the layer below it. M layers were rebased; resolve #N with `gh stack rebase` and push.`
+
+**它把冲突交回给人/给 agent 手动解，而不是自动重排。** 这就是"没有合并队列"的样子。
+
+Orca 侧更彻底：`cli/` 与 `shared/` 中 `mergequeue|merge_queue` 零命中；`cli/orchestration/` 内 `requiredChecks|statusChecks|ci_gate|checkRun` 零命中；orchestration 的 33 个动词里没有 merge / rebase / ci。**编排层根本不碰合并这件事。**
+
+### 11.3 Contract First 与目录归属：零实现
+
+- **Contract First**：两家都没有"先锁死共享接口文件、下游并行对着同一份契约写"的机制。最接近的是 T3 `workflowAgent.ts` 的 `returns: Schema.Codec`——但那是**单步输出契约**（校验这一步返回什么），不是**共享接口文件**。
+- **目录归属边界**：T3 `codeowner|ownership` 4 处命中全不相关；Orca 没有 role 概念。两家的收窄都是**工具面**（哪些工具能调）而不是**路径面**（哪些目录能写）。
+
+**所以 Part 2 这一段应该这样读：它描述的是"正确的下一步"，不是"现在的行业做法"。** 谁照着它以为 Orca/T3 已经解决了逻辑冲突，上线就会撞墙。
+
+---
+
+## 十二、自动化哲学三档：Orca 有图无调度器，T3 是代码不是 YAML
+
+三档划分成立，但两处描述要修正。
+
+### 12.1 Microsoft Conductor：举例成立
+
+github.com/microsoft/conductor，MIT，Python，2026-05-14 发布。YAML 定义工作流 + Jinja2 表达式做条件分支，**编排层零 token**；支持 GitHub Copilot SDK 与 Anthropic Agents SDK；有并行执行、脚本步骤、human gates、子工作流、实时 DAG 看板。约 497 stars / 77 forks。**"确定性图编排"这一档的举例准确。**
+
+### 12.2 Orca：有依赖图，没有调度器
+
+这是最需要修正的一处。Orca 确实有：
+
+- 依赖图（`deps`）与六态状态机（`pending/ready/dispatched/completed/failed/blocked`）
+- SQL 层强制的就绪提升（见 11.1）
+- `decision_gates` 表（`status ∈ {pending, resolved, timeout}`，带 `task_id` / `question` / `options` / `resolution`）
+
+但**没有常驻调度器**。`run-create` 的注释就是定论：
+
+> A Run is a namespace and home inbox. **It never schedules or places workers.**
+
+skill 里的调度方式是**每个回合由协调者 LLM 自己取就绪任务**：
+
+> On every wake, start the Tasks `task-list --ready` shows.
+
+并发上限也不是硬编码的，而是 skill 的建议：一次最多约 4 个 worker（`references/parallel-start.md`）。**所以 Orca 是"状态机 + 信箱 + 租约"，不是"DAG 调度器"。** 文章把它当确定性外框举例，方向对（外层确实是确定性代码），但"调度"这个词会让人以为有个调度循环——那是 LLM 在做。
+
+`decision_gates` 值得单独记：开 gate 会**强推任务为 blocked 并结束活跃 Dispatch**，且只能由该 Dispatch 的属主 resolve（`consumer_fenced`）；`timeout` 状态**不会自动解锁**。这是把"等人决定"做成了状态机，比"发条消息问人"可靠得多。
+
+### 12.3 T3 Code：workflows 是 TypeScript，不是 YAML
+
+T3 的 `apps/server/src/workflows/` 有 22 个文件，核心是 `workflow.ts`（49 KB）、`WorkflowEngine.ts`（68 KB）、`WorkflowForge.ts`（22 KB）、`workflowAgent.ts`（27 KB）。
+
+**关键：全树只有 2 个 YAML 文件**（`apps/mobile/.swiftlint.yml`、`detekt.yml`），**都不是工作流定义**。T3 的工作流是 TypeScript 代码：
+
+```ts
+// apps/server/src/workflows/workflow.ts 文件头
+// The author-facing primitives. A workflow body is replayed after a restart,
+// so anything that touches the world goes through `step`; these are all a body may use.
+import { Activity, DurableClock, DurableDeferred, Workflow, WorkflowEngine } from "effect/workflow"
+```
+
+**"重启后重放、所以凡是碰外部世界的事都必须走 `step`"**——这是持久化工作流的正确定义，比 YAML DAG 更强（可调试、可类型检查），但也更重。
+
+导出的原语说明它的能力边界：`step`、`sleep`、`wait`、`waitAs`、`claim`、`journaled`、`within`、`stop`、`skip`、`text`、`title`、`tags`、`subject`，错误类型 `StepFailed` / `WorkflowStop`，以及 `RunContext` 的 `placeAsked(name, pool, size)` / `placeLeft` / `placesFreed`。
+
+**`placeAsked` 就是并发信号量**：池化占位、`wait` 的 `kind` 可为 `"wait"|"ask"|"queue"`。这是"确定性外框控制并发"的真实机制，不是靠 prompt 限制。
+
+`workflowAgent.ts` 的 `agent()` 把 Part 1 和 Part 2 缝在一起了：
+
+```ts
+agent({ brief, returns, model, project, environment, thread, issue,
+        timeout, quiet, title, workspace, runtimeMode, interactionMode })
+```
+
+`workspace` 直接就是 10 节那个 worktree 三选一策略，`runtimeMode` / `interactionMode` 就是第五节的权限档位，`returns` 是输出契约，`quiet` 是"等唤醒"的超时语义，`CORRECTIONS = 2` 表示最多重试 2 轮。**一个函数调用就同时指定了隔离层级、权限档位、输出契约和唤醒语义**——这是全文里最值得抄的一处 API 设计。
+
+还有 `ask()`（人机问答门，配 `AskChoice` / `AskLink` / `AskAnswer`）和 `WorkflowForge.ts` 的 `PullRequestUntil = "checks" | "merged" | "closed"`——**workflow 可以"等某个 PR 到 checks 通过/合并/关闭"再继续**。这是 T3 里最接近"质量门禁"的东西，但它等的是 **PR 状态**，不是**测试结果本身**。
+
+触发器在 `triggers.ts`：webhook（`/api/hooks/<hookId>/<token>`，token 用常量时间比较）与定时 schedule。
+
+**结论：文章的"混合编排"三档划分对，但 T3 那一格应写成"确定性代码外框 + 每步挂自主 agent"，不是"YAML DAG"。** 而且 T3 的外框比 Orca 硬——Orca 的"就绪→启动"是 LLM 每回合做的，T3 的是引擎做的。
+
+---
+
+## 十三、外层沙箱三职责：只落地了一个，而且不是沙箱
+
+Part 2 给外层沙箱列了三个职责。核查下来，**两家都没有真正的"外层沙箱"这个进程/容器，三个职责里只有一个部分落地。**
+
+### 13.1 凭据留在外层、由代理按策略注入 —— 两家都没有
+
+**Orca**：`credentialProxy|apiKeyProxy` 零命中。唯一的剥离机制是 `scrubEnvironment`，而它剥的全是 **Orca 自己的路由/身份/钩子 token**：
+
+```
+ORCA_PANE_KEY / ORCA_TAB_ID / ORCA_WORKTREE_ID / ORCA_AGENT_LAUNCH_TOKEN
+ORCA_AGENT_PANE / ORCA_AGENT_LAUNCH / ORCA_AGENT_HOOK_PORT / ORCA_AGENT_HOOK_TOKEN
+```
+
+而且 scoped 剥离只对 antigravity、copilot（`delete e.COPILOT_ALLOW_ALL`）、opencode 三个 agent 生效。**claude 和 codex 没有 `scrubEnvironment`** —— 用户的 API key 随环境原样进入 worker。这和文章说的"凭据留在外层"正好相反。
+
+**T3 Code**：有 `request_secret`，但机制不同——**按请求一次性签发**，不是代理注入：
+
+> Ask for secrets in a private card, one value per single-line input… Returns one-use `secretRef`, or `delivery: "file"` a file read only in its command, e.g. `adb pair <ip:port> "$(cat <file>)"`.
+
+配套 `secrets/SecretRequests.ts`、`auth/ServerSecretStore.ts`、`secret-provider-core/src/server/SecretResolver.ts`、`secret-provider-onepassword`。**方向是对的（密钥不进 prompt、一次性、可只读一次），但没有 outbound proxy 层**，出站请求不会按策略注入凭据。
+
+### 13.2 按角色收窄权限与文件工具隔离 —— 有收窄，没有角色
+
+**Orca 没有 role 概念**（`grep -i '\brole\b'` 只有 2 处 `findEffectId(effects, kind, role)`，与权限无关）。真实机制是作用域授权：
+
+```js
+// orcad-server.js:11178  orchestration.workerStart
+access: { kind: "writes", caller: "from", server: "on",
+          targets: { task:"task", parent:"task", deps:"task",
+                     run:"run", retryOf:"dispatch", terminal:"worker" } }
+permission: "workspace"
+```
+
+`--dispatch-capability` 是**属主自证用的 bearer token**（`task-handlers.js` 读取后塞进 RPC 信封，日志里与 `--pairing-code` 一起做脱敏）。**这是"这个 Dispatch 能碰哪些实体"，不是"这个角色的 agent 能写哪些目录"。**
+
+**T3 有模式收窄与工具面收窄**：`resolveRuntimeMode`（子不得宽于父）、`DispatchModeLimit`（命令锁下复核）、`resolveAgentTools(settings, projectId, threadOverrides?)`（按项目/线程裁剪 MCP server 与 skill）、`McpToolExposure` 的 `hiddenFromOutsideClients` / `EnabledWhen`（派出去的子代理看不到某些工具）。**但同样没有路径级角色白名单。**
+
+文章说"在 OS 和容器层强制边界，比在 prompt 里求模型不要改代码可靠一百倍"——**这句完全正确，而且恰好指出了两家的缺口：它们都只有 prompt 层和工具层的边界，没有 OS 层的。**
+
+### 13.3 拦截并统一审批流 —— 部分成立
+
+**Orca**：有 `orchestration approve`（`hidden: true`）与 `deny`，服务端写入通道 `orchestration.approvalAnswer`，事件流 `orchestration.workerApprovalsSubscribe`（localOnly）。但有两个前提：
+
+1. `approve` 的注释：`Refused unless the user turned on "Let coordinators approve worker permission prompts" in Orca's settings on the machine running the worker` —— **默认关**。
+2. `deny` 的注释：`Orca picks the prompt's own refuse-once option, never a standing rule or a stop, and refuses when there is none.` —— 只能拒绝一次，不能设常驻规则。
+3. `approvalEnforcement` 按 agent 取值：claude / codex / opencode 等是 `"provider"`（各家 harness 自己审批），只有部分是 `"orca"`。
+
+**所以 Orca 的"统一审批"只对部分 agent 成立，且需要用户手动开开关。**
+
+**T3 Code**：在 ACP 路径上是真拦截（`clientPolicy.ts` 的 allow/ask/deny + `session/request_permission`），在原生路径上由各家自己的机制处理。**比 Orca 完整，但仍不是"所有 agent 都收上来"。**
+
+---
+
+## 十四、Part 2 最该记住的一条
+
+**"隔离挡不住逻辑冲突"这句话，被两家的代码反向证实了。**
+
+它们都做了物理隔离（worktree），都没有做逻辑隔离（接口契约 / 目录归属 / 合并队列）。依赖边只有"完成"语义，`worker_done` 明确写着"测试发现 bug 也算 succeeded"。**换句话说：编排器把"并行"解决了，把"合并"留给了人。**
+
+这解释了为什么这类工具在生产里最常见的故障不是崩溃，而是**合并阶段的一连串返工**。文章给的三件实践（Contract First / 目录归属 / Merge Queue）是正解，但**截至 2026-12，它们还只是设计建议，没有任何一家开源实现落地**。
+
+如果你要自研编排器，**这三件的优先级应该高于任何"更聪明的调度算法"**——因为调度算法错了只是慢，合并冲突没管住是会持续烧钱返工的。
+
+---
+
+## 十五、风险与待确认
+
+- **版本漂移**：本文所有行号基于 2026-12-02/03 的 main 分支与 Orca v1.4.285，代码变动后会失效。复核请看文末命令，而不是只信行号。
+- **Part 2 已发布**：作者 12-01 预告、12-02 14:25 UTC 实际发布（73 段，12,601 字符），本文第八至十四节即对其核查。原第八节"Part 2 未发布"的说明已作废。
+- **Part 2 未提"第五层"**：我在第五节补的"权限只能收窄"（`resolveRuntimeMode` + `DispatchModeLimit`）在 Part 2 里**没有对应章节**——Part 2 讲的是外层沙箱的权限，不是父子代理的模式传递。这条仍是我读代码的补充，不是读他的续篇。
 - **Codex 只核到 V2/V3 的邮箱与投递模式**，未实测其调度与预算行为。
-- **未覆盖**：LangGraph、AutoGen、CrewAI 这类"编排框架"，以及 Anthropic 的 Agent SDK。文章讲的是"编排既有 coding agent"这一类，与它们不同层，不能混比。
+- **Orca 结论基于未打包的 CLI JS 与单行主 bundle（19.4 MB）**，主 bundle 是压缩过的，字符串定位可靠但控制流推断有误差；关键结论均已用 DB schema 或 CLI 帮助文本二次确认。
+- **未覆盖**：LangGraph、AutoGen、CrewAI 这类"编排框架"，以及 Anthropic 的 Agent SDK。文章讲的是"编排既有 coding agent"这一类，与它们不同层，不能混比。Part 2 提到的 Microsoft Conductor 只做了形态核实（YAML + Jinja2 + 零编排 token），未逐行读其调度器实现。
 
 ---
 
 ## 附：如何复核
 
 ```bash
-# 原文全文（无需登录 X）
+# 原文全文（无需登录 X）—— Part 1
 curl -s https://api.fxtwitter.com/ErwinWu000/status/2127418399672463751 \
+  | jq -r '.tweet.article | .title, (.content.blocks[]?.text)'
+
+# Part 2 全文
+curl -s https://api.fxtwitter.com/ErwinWu000/status/2128133510900883789 \
   | jq -r '.tweet.article | .title, (.content.blocks[]?.text)'
 
 # T3 Code：能力注入与延迟披露
 curl -sSL https://raw.githubusercontent.com/pingdotgg/t3code/main/apps/server/src/mcp/McpToolExposure.ts | head -30
 curl -sSL https://raw.githubusercontent.com/pingdotgg/t3code/main/apps/server/src/mcp/delegatedTaskModes.ts | sed -n '39,60p'
 
+# T3 Code：workflows 是代码不是 YAML（全树只有 2 个 yml，都不是工作流）
+curl -sSL https://raw.githubusercontent.com/pingdotgg/t3code/main/apps/server/src/workflows/workflow.ts | head -20
+curl -sSL https://raw.githubusercontent.com/pingdotgg/t3code/main/apps/server/src/workflows/workflowAgent.ts | sed -n '34,60p'
+
+# T3 Code：ACP 权限回调拦截
+curl -sSL https://raw.githubusercontent.com/pingdotgg/t3code/main/packages/provider-acp/clientPolicy.ts | grep -n 'AcpPermissionDisposition\|isAcpMutationKind' | head
+
 # Orca：本地编排 skill 全文 + 数据库结构
 orca skills get orchestration
-sqlite3 ~/Library/Application\ Support/Orca/orchestration.db '.schema messages'
+sqlite3 ~/Library/Application\ Support/Orca/orchestration.db '.schema tasks'
+sqlite3 ~/Library/Application\ Support/Orca/orchestration.db '.schema decision_gates'
+
+# Orca：确认没有 merge queue / 没有容器隔离
+orca worktree create --help          # 无任何容器参数
+orca orchestration run-create --help # "A Run is a namespace and home inbox. It never schedules or places workers."
 
 # Claude Code：队友 inbox 路径
 strings ~/.local/share/claude/versions/$(claude --version 2>/dev/null | awk '{print $1}') \
