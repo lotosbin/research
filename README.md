@@ -16,6 +16,8 @@
 - [Orca 调研：借 Agent IDE 实现百倍交付效率](./docs/08-orca-agent-ide.md)（Agent 开发环境 · 并行 worktree + Coordinator 编排）
 - [多 Agent 编排工具：从四层骨架到生产化](./multi-agent-orchestration/report.md)（Erwin Wu 两篇爆款长文逐条源码核查：40 条论断，8 条不成立）
 - [多 Agent 编排工具 · 逐条源码核查](./multi-agent-orchestration/report.html)（可视化报告 · Part 1 + Part 2 + 发布后追问）
+- [Agent Harness 图解指南：五个框架的逐条代码核查](./agent-harness-visual-guide/report.md)（TinyAgent / Pi / OpenCode / Hermes / OpenClaw · 36 条论断，5 条不成立）
+- [Agent Harness 图解指南 · 可视化报告](./agent-harness-visual-guide/report.html)（五框架上下文、记忆与多端架构对照）
 
 ## 相关 Issue
 
@@ -33,3 +35,4 @@
 - [黎曼猜想是怎么被「证明」的 · 概念依赖图](https://lotosbin.github.io/research/riemann-graph/index.html)
 - [Orca 调研：借 Agent IDE 实现百倍交付](https://lotosbin.github.io/research/orca-agent-ide/index.html)
 - [多 Agent 编排工具：从四层骨架到生产化](https://lotosbin.github.io/research/multi-agent-orchestration/report.html)
+- [Agent Harness 图解指南：五个框架的逐条代码核查](https://lotosbin.github.io/research/agent-harness-visual-guide/report.html)
