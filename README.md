@@ -14,8 +14,8 @@
 - [AI 信息差生意 · 变现可行性拆解](./ai-info-gap/report.html)（可视化报告）
 - [黎曼猜想是怎么被「证明」的：69 个概念依赖图与 9 步导读](./riemann-graph/index.html)（AI 参与的形式化证明 · 事实核查）
 - [Orca 调研：借 Agent IDE 实现百倍交付效率](./docs/08-orca-agent-ide.md)（Agent 开发环境 · 并行 worktree + Coordinator 编排）
-- [多 Agent 编排工具：从四层骨架到生产化](./multi-agent-orchestration/report.md)（Erwin Wu 两篇爆款长文逐条源码核查：31 条论断，8 条不成立）
-- [多 Agent 编排工具 · 逐条源码核查](./multi-agent-orchestration/report.html)（可视化报告 · Part 1 + Part 2）
+- [多 Agent 编排工具：从四层骨架到生产化](./multi-agent-orchestration/report.md)（Erwin Wu 两篇爆款长文逐条源码核查：40 条论断，8 条不成立）
+- [多 Agent 编排工具 · 逐条源码核查](./multi-agent-orchestration/report.html)（可视化报告 · Part 1 + Part 2 + 发布后追问）
 - [T3 Code 调研：宿主机上的 Coding Agent 控制面](./docs/09-t3-code.md)（架构、ACP/MCP、权限、远程与安全边界）
 - [T3 Code 调研 · 可视化报告](./t3-code/report.html)
 
