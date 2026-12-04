@@ -44,6 +44,18 @@ footer{padding:40px 0 64px;color:#9a938a;font-size:12.5px}
 <section><div class="wrap">
 <h2>最新报告</h2>
 <div class="card">
+<span class="tag">源码核查 · Agent Harness</span>
+<h3><a href="./agent-harness-visual-guide/report.html">Agent Harness 图解指南：五个框架的逐条代码核查</a></h3>
+<p>逐条核查《A Visual Guide to Agent Harnesses》中文译文的 36 条论断，锁定 TinyAgent v0.1.1 / Pi v1.2.0 / OpenCode v2.0.29 / Hermes 0e427d7 / OpenClaw v2026.10.3 五个快照。框架视角成立，但量化口径一半是推算值：Pi 的「184k 触发压缩」实为 contextWindow − reserveTokens(16384)，Hermes 的「30-token 技能索引」实为 58 条约 1115 tokens。译文还有一处把「只读」安到了错误的主角身上——Hermes 的并行子 Agent 只禁 5 个工具，可写可执行；「只读」是原文给 OpenCode 的描述。OpenClaw 的「30+ 通道」实为 26 个，「默认 7 个核心工具」根本不存在，HEARTBEAT.md 在 v2026.10.3 已是 no-op。</p>
+<div class="kpis">
+<div class="kpi"><div class="v">36<small> 条</small></div><div class="k">论断核查</div></div>
+<div class="kpi"><div class="v">28<small> 条</small></div><div class="k">核实成立</div></div>
+<div class="kpi"><div class="v">5<small> 条</small></div><div class="k">不成立 / 存疑</div></div>
+<div class="kpi"><div class="v">5<small> 个</small></div><div class="k">框架快照</div></div>
+</div>
+<div class="meta">在线阅读：<a href="./agent-harness-visual-guide/report.html">report.html</a> · 原文：<a href="https://github.com/lotosbin/research/blob/main/agent-harness-visual-guide/report.md">report.md</a></div>
+</div>
+<div class="card">
 <span class="tag">Coding Agent · 架构调研</span>
 <h3><a href="./t3-code/report.html">T3 Code 调研：宿主机上的 Coding Agent 控制面</a></h3>
 <p>核查官方文档与源码：T3 Code 的执行宿主、Thread 与 Worktree 隔离、ACP 与 MCP 的职责、权限模式、SQLite 状态机、远程访问、托管策略与安全边界。结论：它不是云端 Agent 集群，也不是强隔离沙箱；它最适合在受控开发机上管理可信 Coding Agent。</p>
