@@ -18,6 +18,9 @@
 - [多 Agent 编排工具 · 逐条源码核查](./multi-agent-orchestration/report.html)（可视化报告 · Part 1 + Part 2 + 发布后追问）
 - [T3 Code 调研：宿主机上的 Coding Agent 控制面](./docs/09-t3-code.md)（架构、ACP/MCP、权限、远程与安全边界）
 - [T3 Code 调研 · 可视化报告](./t3-code/report.html)
+- [AGI 门口的 10 个基本问题 · Indigo Talk EP54 总结](./docs/10-indigo-talk-ep54.md)
+- [Rex 调研：把终端拆成 server 与 client 之后](./docs/11-rex-terminal.md)（112 条 CLI、82 个 API、31 个事件、OSC 7501/7577 双协议）
+- [Rex 调研 · 可视化报告](./rex-terminal/report.html)
 
 ## 相关 Issue
 
@@ -36,3 +39,4 @@
 - [Orca 调研：借 Agent IDE 实现百倍交付](https://lotosbin.github.io/research/orca-agent-ide/index.html)
 - [多 Agent 编排工具：从四层骨架到生产化](https://lotosbin.github.io/research/multi-agent-orchestration/report.html)
 - [T3 Code 调研：宿主机上的 Coding Agent 控制面](https://lotosbin.github.io/research/t3-code/report.html)
+- [Rex 调研：把终端拆成 server 与 client 之后](https://lotosbin.github.io/research/rex-terminal/report.html)
