@@ -2,6 +2,8 @@
 
 收集和分析 OpenClaw 的技术文档、应用案例和最佳实践。
 
+> 目录约定：资产放 `assets/{research_target}/`（不入库），工作区放 `projects/{research_target}/`。新建用 `bash scripts/new-research.sh <slug>`。详见 [AGENTS.md](./AGENTS.md)。
+
 ## 目录
 
 - [官方文档与架构研究](./docs/01-architecture.md)
