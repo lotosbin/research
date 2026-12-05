@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P = BQP 是什么？· 一场 72 小时的量子谣言风暴</title>
+<meta name="description" content="用时间线、人物、依赖图与复杂类地图，把「OpenAI 证明 P=BQP」这则导致比特币闪崩的传闻讲清楚。写给没有专业基础的人。">
+<style>
+/* ============ 设计令牌 ============ */
+:root{
+  --bg:#07070d; --bg2:#0c0c16; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.07);
+  --brd:rgba(255,255,255,.10); --brd2:rgba(255,255,255,.18);
+  --text:#ecedf5; --muted:#9798ad; --muted2:#6f7088;
+  --accent:#5ee7ff; --accent2:#a78bfa; --accent3:#f472b6; --accent4:#7cf0c0;
+  --good:#4ade80; --warn:#fbbf24; --bad:#fb7185; --info:#79b8ff;
+  --grad:linear-gradient(115deg,#5ee7ff 0%,#a78bfa 48%,#f472b6 100%);
+  --shadow:0 24px 60px -24px rgba(0,0,0,.75);
+  --radius:22px;
+}
+[data-theme="light"]{
+  --bg:#f4f5fa; --bg2:#ffffff; --panel:rgba(15,20,45,.035); --panel2:rgba(15,20,45,.06);
+  --brd:rgba(15,20,45,.12); --brd2:rgba(15,20,45,.22);
+  --text:#141522; --muted:#56586c; --muted2:#8a8ca0;
+  --accent:#087ea8; --accent2:#7c3aed; --accent3:#c026d3; --accent4:#0a8f6a;
+  --good:#0a8f4d; --warn:#b45309; --bad:#be123c; --info:#1d4ed8;
+  --grad:linear-gradient(115deg,#087ea8 0%,#7c3aed 48%,#c026d3 100%);
+  --shadow:0 20px 50px -28px rgba(20,25,60,.32);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased; line-height:1.72; font-size:16px;
+  overflow-x:hidden;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(900px 600px at 12% -8%, rgba(94,231,255,.14), transparent 62%),
+    radial-gradient(800px 620px at 92% 4%, rgba(167,139,250,.16), transparent 60%),
+    radial-gradient(700px 500px at 50% 100%, rgba(244,114,182,.10), transparent 62%);
+}
+[data-theme="light"] body::before{
+  background:
+    radial-gradient(900px 600px at 12% -8%, rgba(8,126,168,.10), transparent 62%),
+    radial-gradient(800px 620px at 92% 4%, rgba(124,58,237,.10), transparent 60%);
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+
+/* ============ 顶部导航 ============ */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  background:color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter:saturate(150%) blur(18px); -webkit-backdrop-filter:saturate(150%) blur(18px);
+  border-bottom:1px solid var(--brd);
+  transition:background .3s ease;
+}
+.nav-in{max-width:1120px;margin:0 auto;padding:11px 22px;display:flex;align-items:center;gap:18px}
+.brand{font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:9px;white-space:nowrap}
+.brand .dot{width:10px;height:10px;border-radius:50%;background:var(--grad);box-shadow:0 0 14px rgba(94,231,255,.7)}
+.nav-links{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links a{
+  color:var(--muted);font-size:13.5px;padding:7px 11px;border-radius:999px;white-space:nowrap;
+  transition:color .2s,background .2s;
+}
+.nav-links a:hover{color:var(--text);background:var(--panel2);text-decoration:none}
+.nav-links a.active{color:var(--text);background:var(--panel2)}
+.theme-btn{
+  border:1px solid var(--brd2);background:var(--panel2);color:var(--text);
+  width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:15px;
+  display:grid;place-items:center;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),background .2s;
+}
+.theme-btn:hover{transform:rotate(28deg) scale(1.06)}
+.progress{position:absolute;bottom:-1px;left:0;height:2px;width:0;background:var(--grad);z-index:101}
+
+/* ============ 通用区块 ============ */
+section{padding:84px 0 26px;scroll-margin-top:84px}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--accent);margin-bottom:14px;
+}
+.eyebrow::before{content:"";width:26px;height:2px;background:var(--grad);border-radius:2px}
+h2{font-size:clamp(26px,4vw,40px);line-height:1.22;letter-spacing:-.5px;margin-bottom:12px;font-weight:750}
+.lead{color:var(--muted);max-width:760px;font-size:16.5px}
+.divider{height:1px;background:linear-gradient(90deg,var(--brd),transparent);margin:14px 0 0}
+
+/* ============ Hero ============ */
+.hero{padding:160px 0 40px;position:relative}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:30px}}
+.verdict{
+  display:inline-flex;align-items:center;gap:9px;padding:8px 15px;border-radius:999px;
+  background:color-mix(in srgb,var(--bad) 14%, transparent);border:1px solid color-mix(in srgb,var(--bad) 45%,transparent);
+  color:var(--bad);font-size:13.5px;font-weight:600;margin-bottom:20px;
+}
+.verdict .pulse{width:8px;height:8px;border-radius:50%;background:var(--bad);animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bad) 70%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+h1{
+  font-size:clamp(34px,5.4vw,58px);line-height:1.1;letter-spacing:-1.2px;font-weight:800;margin-bottom:18px;
+}
+h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.sub{color:var(--muted);font-size:17.5px;max-width:620px;margin-bottom:26px}
+.hero-note{font-size:13px;color:var(--muted2);margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:30px}
+.stat{
+  background:var(--panel);border:1px solid var(--brd);border-radius:18px;padding:16px 18px;
+  transition:transform .25s,border-color .25s,background .25s;
+}
+.stat:hover{transform:translateY(-3px);border-color:var(--brd2);background:var(--panel2)}
+.stat .num{font-size:24px;font-weight:750;letter-spacing:-.4px}
+.stat .lab{font-size:12.5px;color:var(--muted);margin-top:3px}
+
+/* Hero 右侧：可交互“等式”卡片 */
+.eq-card{
+  background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--brd2);
+  border-radius:26px;padding:30px 26px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+}
+.eq-card::after{
+  content:"";position:absolute;inset:-40% -30% auto auto;width:260px;height:260px;border-radius:50%;
+  background:radial-gradient(circle,rgba(94,231,255,.22),transparent 65%);filter:blur(20px);
+}
+.eq-label{font-size:12.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+.eq-big{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:-1px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.eq-big .eq{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.eq-desc{color:var(--muted);font-size:14.5px;margin:14px 0 20px}
+.toggle{
+  display:inline-flex;align-items:center;gap:9px;cursor:pointer;user-select:none;
+  border:1px solid var(--brd2);background:var(--panel2);color:var(--text);
+  padding:11px 18px;border-radius:999px;font-size:14.5px;font-weight:600;transition:.2s;
+}
+.toggle:hover{border-color:var(--accent);color:var(--accent)}
+.toggle .sw{width:40px;height:22px;border-radius:999px;background:var(--muted2);position:relative;transition:.25s}
+.toggle .sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.25s}
+.toggle.on .sw{background:var(--good)}
+.toggle.on .sw::after{left:21px}
+.eq-result{
+  margin-top:18px;border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);
+  padding:13px 15px;border-radius:0 12px 12px 0;font-size:14px;color:var(--text);
+  max-height:0;opacity:0;overflow:hidden;transition:max-height .5s ease,opacity .35s ease,margin .35s,padding .35s;
+}
+.eq-result.show{max-height:220px;opacity:1}
+.eq-result b{color:var(--warn)}
+
+/* ============ 卡片 / 面板 ============ */
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:820px){.g3{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
+.card{
+  background:var(--panel);border:1px solid var(--brd);border-radius:var(--radius);padding:24px;
+  transition:transform .25s,border-color .25s,background .25s,box-shadow .25s;
+}
+.card:hover{transform:translateY(-4px);border-color:var(--brd2);background:var(--panel2);box-shadow:var(--shadow)}
+.card h3{font-size:17.5px;font-weight:700;letter-spacing:-.2px;margin-bottom:8px}
+.card p{color:var(--muted);font-size:14.6px}
+.card .k{font-size:12.5px;color:var(--muted2);letter-spacing:.06em}
+.tag{
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;
+  border-radius:999px;border:1px solid var(--brd);color:var(--muted);white-space:nowrap;
+}
+.tag.blue{color:var(--info);border-color:color-mix(in srgb,var(--info) 40%,transparent);background:color-mix(in srgb,var(--info) 10%,transparent)}
+.tag.green{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,transparent);background:color-mix(in srgb,var(--good) 10%,transparent)}
+.tag.red{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.tag.amber{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.tag.violet{color:var(--accent2);border-color:color-mix(in srgb,var(--accent2) 40%,transparent);background:color-mix(in srgb,var(--accent2) 10%,transparent)}
+
+/* ============ 复杂类地图 ============ */
+.map-wrap{display:grid;grid-template-columns:1fr 320px;gap:26px;align-items:center}
+@media(max-width:860px){.map-wrap{grid-template-columns:1fr}}
+.map-svg{width:100%;height:auto;display:block;border-radius:var(--radius);background:var(--panel);border:1px solid var(--brd)}
+.ring{cursor:pointer;transition:opacity .3s,filter .3s;transform-origin:center;transform-box:fill-box}
+.ring.dim{opacity:.28}
+.ring:hover{filter:drop-shadow(0 0 10px rgba(94,231,255,.55))}
+.ring circle{transition:stroke-width .2s,opacity .2s}
+.ring .lbl{font-size:19px;font-weight:750;fill:var(--text);pointer-events:none}
+.ring .sub{font-size:11.5px;fill:var(--muted);pointer-events:none}
+.ring.dim .lbl{fill:var(--muted2)}
+.map-info{
+  background:var(--panel);border:1px solid var(--brd);border-radius:var(--radius);padding:24px;
+  min-height:260px;display:flex;flex-direction:column;
+}
+.map-info .mi-name{font-size:24px;font-weight:800;margin-bottom:10px}
+.map-info .mi-def{color:var(--muted);font-size:14.6px;margin-bottom:14px}
+.map-info ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.map-info li{font-size:13.6px;color:var(--text);padding-left:20px;position:relative}
+.map-info li::before{content:"";position:absolute;left:0;top:.72em;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.map-info .mi-hint{margin-top:auto;font-size:12.5px;color:var(--muted2);padding-top:14px;border-top:1px solid var(--brd)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+
+/* ============ 时间线 ============ */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 8px}
+.chip{
+  border:1px solid var(--brd);background:var(--panel);color:var(--muted);cursor:pointer;
+  padding:8px 15px;border-radius:999px;font-size:13.5px;font-weight:600;transition:.2s;
+}
+.chip:hover{color:var(--text);border-color:var(--brd2)}
+.chip.on{color:#fff;border-color:transparent;background:var(--grad);box-shadow:0 8px 22px -10px rgba(124,58,237,.8)}
+.timeline{position:relative;margin-top:18px;padding-left:0}
+.timeline::before{content:"";position:absolute;left:11px;top:8px;bottom:8px;width:2px;background:linear-gradient(180deg,var(--accent),var(--accent2),var(--accent3));opacity:.45;border-radius:2px}
+.tl-item{position:relative;padding:0 0 14px 44px;animation:fadeUp .5s both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.tl-item::before{
+  content:"";position:absolute;left:4px;top:7px;width:16px;height:16px;border-radius:50%;
+  background:var(--bg);border:3px solid var(--accent);box-shadow:0 0 0 4px var(--bg);
+}
+.tl-item[data-cat="research"]::before{border-color:var(--info)}
+.tl-item[data-cat="rumor"]::before{border-color:var(--bad)}
+.tl-item[data-cat="market"]::before{border-color:var(--warn)}
+.tl-item[data-cat="reg"]::before{border-color:var(--accent4)}
+.tl-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer}
+.tl-date{font-size:13.5px;font-weight:750;letter-spacing:.02em;color:var(--text)}
+.tl-title{font-size:15.5px;font-weight:650}
+.tl-arrow{margin-left:auto;color:var(--muted2);transition:transform .3s;font-size:12px}
+.tl-item.open .tl-arrow{transform:rotate(180deg)}
+.tl-body{
+  max-height:0;overflow:hidden;opacity:0;transition:max-height .45s ease,opacity .3s,margin .3s,padding .3s;
+  color:var(--muted);font-size:14.4px;
+}
+.tl-item.open .tl-body{max-height:240px;opacity:1;margin-top:8px;padding:0 2px}
+.tl-body strong{color:var(--text)}
+.tl-item.hidden{display:none}
+
+/* ============ 人物 ============ */
+.p-card{cursor:pointer;position:relative;overflow:hidden}
+.p-card .top{display:flex;align-items:center;gap:13px;margin-bottom:13px}
+.avatar{
+  width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;
+  font-size:17px;font-weight:750;color:#fff;background:var(--grad);
+}
+.avatar.blue{background:linear-gradient(135deg,#3b82f6,#06b6d4)}
+.avatar.red{background:linear-gradient(135deg,#f43f5e,#f97316)}
+.avatar.violet{background:linear-gradient(135deg,#8b5cf6,#d946ef)}
+.avatar.green{background:linear-gradient(135deg,#10b981,#22d3ee)}
+.avatar.amber{background:linear-gradient(135deg,#f59e0b,#ef4444)}
+.avatar.slate{background:linear-gradient(135deg,#64748b,#475569)}
+.p-name{font-size:16px;font-weight:700}
+.p-role{font-size:12.5px;color:var(--muted);margin-top:1px}
+.p-stance{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.p-bio{color:var(--muted);font-size:14px}
+.p-extra{max-height:0;overflow:hidden;opacity:0;transition:max-height .5s ease,opacity .3s,margin .3s}
+.p-card.open .p-extra{max-height:220px;opacity:1;margin-top:12px;padding-top:12px;border-top:1px solid var(--brd)}
+.p-card.open .p-extra p{color:var(--text);font-size:13.6px}
+.p-card.hidden{display:none}
+.p-quote{
+  font-style:italic;color:var(--accent);font-size:13.4px;margin-top:10px;padding-left:11px;border-left:2px solid var(--brd2);
+}
+
+/* ============ 依赖 / 因果图 ============ */
+.graph-wrap{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:start}
+@media(max-width:860px){.graph-wrap{grid-template-columns:1fr}}
+.graph-svg{width:100%;height:auto;border-radius:var(--radius);background:var(--panel);border:1px solid var(--brd)}
+.gn{cursor:pointer;transition:opacity .25s,filter .25s}
+.gn.dim{opacity:.25}
+.gn:hover{filter:drop-shadow(0 0 12px rgba(94,231,255,.6))}
+.gn rect{transition:stroke-width .2s,opacity .2s}
+.gn text{pointer-events:none}
+.g-line{stroke:var(--brd2);stroke-width:2;fill:none;stroke-dasharray:5 5;transition:stroke .25s,opacity .25s,stroke-dasharray .25s}
+.g-line.hot{stroke:var(--accent);stroke-dasharray:1 0;stroke-width:2.6;opacity:1}
+.graph-info{background:var(--panel);border:1px solid var(--brd);border-radius:var(--radius);padding:22px;min-height:220px}
+.graph-info h3{font-size:18px;font-weight:700;margin-bottom:10px}
+.graph-info p{color:var(--muted);font-size:14.4px}
+.telephone{display:flex;flex-direction:column;gap:12px;margin-top:22px}
+.tel-step{
+  background:var(--panel);border:1px solid var(--brd);border-radius:16px;padding:16px 18px;position:relative;
+}
+.tel-step .n{font-size:11.5px;font-weight:700;color:var(--accent);letter-spacing:.1em}
+.tel-step h4{font-size:15px;margin:4px 0 6px}
+.tel-step p{font-size:13.6px;color:var(--muted)}
+.tel-step::after{
+  content:"↓";position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);
+  color:var(--muted2);font-size:15px;
+}
+.tel-step:last-child::after{display:none}
+.tel-loss{color:var(--bad);font-weight:600}
+
+/* ============ 裁决表 ============ */
+.claim{background:var(--panel);border:1px solid var(--brd);border-radius:16px;margin-bottom:12px;overflow:hidden;transition:border-color .2s,background .2s}
+.claim:hover{border-color:var(--brd2)}
+.claim-head{display:flex;align-items:center;gap:14px;padding:16px 20px;cursor:pointer}
+.claim-q{font-size:15.5px;font-weight:650;flex:1}
+.claim-v{font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:999px;white-space:nowrap}
+.claim-v.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.claim-v.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.claim-v.good{color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.claim-v.info{color:var(--info);background:color-mix(in srgb,var(--info) 12%,transparent)}
+.claim-body{max-height:0;overflow:hidden;transition:max-height .45s ease;color:var(--muted);font-size:14px}
+.claim.open .claim-body{max-height:200px}
+.claim-body-in{padding:0 20px 18px;border-top:1px solid var(--brd);padding-top:14px;margin-top:0}
+.claim-body-in b{color:var(--text)}
+
+/* ============ 场景推演 ============ */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 18px}
+.tab{
+  border:1px solid var(--brd);background:var(--panel);color:var(--muted);cursor:pointer;
+  padding:10px 17px;border-radius:12px;font-size:14px;font-weight:600;transition:.2s;
+}
+.tab:hover{color:var(--text)}
+.tab.on{color:#fff;border-color:transparent;background:var(--grad)}
+.panel-tab{display:none;animation:fadeUp .4s both}
+.panel-tab.on{display:block}
+.scenario-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:720px){.scenario-grid{grid-template-columns:1fr}}
+.sc{background:var(--panel);border:1px solid var(--brd);border-radius:16px;padding:18px}
+.sc h4{font-size:15.5px;display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.sc h4 .ic{font-size:17px}
+.sc p{font-size:13.8px;color:var(--muted)}
+.sc.bad{border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.sc.good{border-color:color-mix(in srgb,var(--good) 40%,transparent)}
+.sc.warn{border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+
+/* ============ 清单 ============ */
+.checklist{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:720px){.checklist{grid-template-columns:1fr}}
+.chk{background:var(--panel);border:1px solid var(--brd);border-radius:16px;padding:18px;display:flex;gap:14px;align-items:flex-start}
+.chk .n{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;font-weight:750;font-size:14px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.chk h4{font-size:15px;margin-bottom:4px}
+.chk p{font-size:13.6px;color:var(--muted)}
+
+/* ============ 来源 ============ */
+.sources{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px}
+@media(max-width:720px){.sources{grid-template-columns:1fr}}
+.sources li{list-style:none;font-size:13.5px;color:var(--muted);padding-left:18px;position:relative;margin-bottom:7px}
+.sources li::before{content:"";position:absolute;left:0;top:.68em;width:7px;height:7px;border-radius:50%;background:var(--accent2)}
+.sources a{color:var(--accent)}
+.foot{margin-top:40px;padding-top:22px;border-top:1px solid var(--brd);font-size:12.5px;color:var(--muted2);line-height:1.8}
+
+/* ============ 揭示动画 ============ */
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.3,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* ============ 减少动效 ============ */
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+  .reveal{opacity:1;transform:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 导航 ================= -->
+<nav class="nav">
+  <div class="nav-in">
+    <div class="brand"><span class="dot"></span>P = BQP 是什么</div>
+    <div class="nav-links" id="navLinks">
+      <a href="#s1">30秒看懂</a>
+      <a href="#s2">复杂类地图</a>
+      <a href="#s3">时间线</a>
+      <a href="#s4">人物</a>
+      <a href="#s5">因果图</a>
+      <a href="#s6">谣言鉴定</a>
+      <a href="#s7">影响推演</a>
+      <a href="#s8">防骗清单</a>
+    </div>
+    <button class="theme-btn" id="themeBtn" title="切换主题">🌙</button>
+  </div>
+  <div class="progress" id="progress"></div>
+</nav>
+
+<!-- ================= Hero ================= -->
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div class="reveal">
+      <span class="verdict"><span class="pulse"></span>结论：传闻已被 OpenAI 官方否认，无任何公开论文</span>
+      <h1>「OpenAI 证明了 <span class="grad">P = BQP</span>」<br>到底是什么？</h1>
+      <p class="sub">一则匿名爆料让比特币在两天内闪崩、一度跌向 <b>4.2 万美元</b>。P = BQP 是计算复杂性理论里最硬核的命题之一：它问的是<b>经典计算机能不能追上量子计算机</b>。这页用时间线、人物、因果图把它讲清楚，不需要任何专业基础。</p>
+      <div class="stats">
+        <div class="stat"><div class="num">$41,666</div><div class="lab">12月5日比特币盘中最低（2024年初以来最低）</div></div>
+        <div class="stat"><div class="num">≈$39亿</div><div class="lab">24小时内爆仓规模（超 52 万账户，84% 为多头）</div></div>
+        <div class="stat"><div class="num">0</div><div class="lab">公开论文 / 官方声明能证实该结论</div></div>
+        <div class="stat"><div class="num">已辟谣</div><div class="lab">OpenAI 科学家 Dan Roberts：「可以确认，我们没有得到这一成果」</div></div>
+      </div>
+      <p class="hero-note">* 文中行情与爆仓数据来自 BlockBeats、Incrypted、TradingView 等公开报道（2026-12-05），用于还原事件，非实时行情，也不构成投资建议。</p>
+    </div>
+
+    <div class="eq-card reveal">
+      <div class="eq-label">核心命题</div>
+      <div class="eq-big"><span>P</span><span class="eq">=</span><span>BQP</span></div>
+      <div class="eq-desc">
+        <b>P</b> = 经典计算机能在「多项式时间」内解出的判定问题。<br>
+        <b>BQP</b> = 量子计算机能在「多项式时间」内、以高正确率解出的判定问题。
+      </div>
+      <div style="color:var(--muted);font-size:13.4px;margin-bottom:14px">
+        点击开关，看看如果等式成立意味着什么：
+      </div>
+      <div class="toggle" id="eqToggle" role="switch" aria-checked="false" tabindex="0">
+        <span class="sw"></span><span id="eqToggleText">如果 P = BQP 成立……</span>
+      </div>
+      <div class="eq-result" id="eqResult">
+        <b>量子计算机的判定能力将不再有优势。</b>所有量子计算机能高效判定的问题，经典计算机也能高效判定。<br>
+        这意味着：<b>大整数分解、离散对数</b>这类「量子能做、经典没辙」的问题，将出现经典多项式算法，<b>RSA、ECC（椭圆曲线）、DH 密钥交换</b>等传统公钥密码在理论上不再安全。<br>
+        但请注意：这只是一个「理论上等价」的结论，<b>不等于今天已经有人跑出来把 RSA 破了</b>。
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ================= S1 30秒看懂 ================= -->
+<section id="s1">
+  <div class="wrap">
+    <div class="reveal"><span class="eyebrow">01 · 基础</span>
+      <h2>30 秒看懂：P、BQP 和那串字母</h2>
+      <p class="lead">计算复杂性理论里，字母不是暗号，而是把「问题」按<b>有多难算</b>装进不同的盒子。P 和 BQP 是其中最常被比较的两个盒子。</p>
+    </div>
+
+    <div class="grid g2 reveal" style="margin-top:26px">
+      <div class="card">
+        <div class="tag blue">P · 多项式时间</div>
+        <h3 style="margin-top:12px">P：经典计算机的「快车道」</h3>
+        <p>把问题输入一台普通电脑，如果所需时间随着输入规模的增长呈<b>多项式级</b>增长（比如规模翻一倍、时间只翻几倍），这类问题就属于 P。<br><br>通俗讲：<b>用普通电脑能在合理步数内算完的题</b>，都算「P 类」。</p>
+      </div>
+      <div class="card">
+        <div class="tag violet">BQP · 量子多项式时间</div>
+        <h3 style="margin-top:12px">BQP：量子计算机的「快车道」</h3>
+        <p>把问题交给量子计算机，允许出现少量错误、但以极高概率在<b>多项式时间</b>内算完，这类问题属于 BQP（Bounded-error Quantum Polynomial time）。<br><br>通俗讲：<b>用量子计算机能高效算完、且大概率算对的题</b>，都算「BQP 类」。</p>
+      </div>
+    </div>
+
+    <div class="card reveal" style="margin-top:16px">
+      <h3>一个直觉：两个「快递站」</h3>
+      <p style="margin-bottom:14px">把「问题」想成包裹。P 是普通快递站承诺能<b>按时</b>送达的包裹集合；BQP 是量子快递站承诺能<b>按时</b>送达的包裹集合。已知普通快递站能送的，量子快递站也能送，所以 <b>P ⊆ BQP</b>。</p>
+      <p>「<b>P = BQP</b>」这句话等于说：<b>量子快递站没有比普通快递站多送任何包裹</b>。量子计算机在「判定类问题」上不会带来本质的速度优势。这就是这则传闻吓人的地方——如果成立，支撑现代公钥密码的数学难题（比如大数分解）将能被普通电脑高效解决。</p>
+      <div class="tag amber" style="margin-top:16px">但注意：P = BQP 并不等于「经典计算机能模拟一切量子过程」，也不等于「后量子密码全部失效」——详见第 07 节。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= S2 复杂类地图 ================= -->
+<section id="s2">
+  <div class="wrap">
+    <div class="reveal"><span class="eyebrow">02 · 全景</span>
+      <h2>复杂类地图：P、BPP、BQP、PP 层层嵌套</h2>
+      <p class="lead">这些「盒子」之间已经知道了一些包含关系（实线内层），但<b>是否严格</b>（内层是否真的比外层小）仍是开放问题。点击任意圆圈，看看它装的是什么。</p>
+    </div>
+
+    <div class="map-wrap reveal" style="margin-top:26px">
+      <svg class="map-svg" viewBox="0 0 620 560" role="img" aria-label="复杂类包含关系图">
+        <circle cx="310" cy="280" r="250" fill="rgba(124,200,255,.05)" stroke="rgba(124,200,255,.55)" stroke-width="2"/>
+        <text x="545" y="285" text-anchor="end" font-size="20" font-weight="750" fill="var(--text)">PSPACE</text>
+        <text x="545" y="308" text-anchor="end" font-size="12" fill="var(--muted)">多项式空间</text>
+
+        <circle cx="310" cy="280" r="200" fill="rgba(124,200,255,.07)" stroke="rgba(124,200,255,.75)" stroke-width="2"/>
+        <text x="485" y="230" text-anchor="end" font-size="20" font-weight="750" fill="var(--text)">PP</text>
+        <text x="485" y="253" text-anchor="end" font-size="12" fill="var(--muted)">概率多项式（弱）</text>
+
+        <circle cx="310" cy="280" r="155" fill="rgba(167,139,250,.10)" stroke="rgba(167,139,250,.85)" stroke-width="2.5"/>
+        <text x="450" y="200" text-anchor="end" font-size="21" font-weight="750" fill="var(--text)">BQP</text>
+        <text x="450" y="223" text-anchor="end" font-size="12" fill="var(--muted)">量子多项式</text>
+
+        <circle cx="310" cy="280" r="115" fill="rgba(244,114,182,.12)" stroke="rgba(244,114,182,.9)" stroke-width="2.5"/>
+        <text x="408" y="170" text-anchor="end" font-size="21" font-weight="750" fill="var(--text)">BPP</text>
+        <text x="408" y="193" text-anchor="end" font-size="12" fill="var(--muted)">经典随机多项式</text>
+
+        <circle cx="310" cy="280" r="75" fill="rgba(94,231,255,.16)" stroke="rgba(94,231,255,1)" stroke-width="3"/>
+        <text x="310" y="300" text-anchor="middle" font-size="22" font-weight="800" fill="var(--text)">P</text>
+        <text x="310" y="322" text-anchor="middle" font-size="12" fill="var(--muted)">经典多项式</text>
+
+        <!-- 点击层：透明大圆覆盖，便于交互 -->
+        <circle class="ring" data-cls="PSPACE" cx="310" cy="280" r="250" fill="transparent"/>
+        <circle class="ring" data-cls="PP" cx="310" cy="280" r="200" fill="transparent"/>
+        <circle class="ring" data-cls="BQP" cx="310" cy="280" r="155" fill="transparent"/>
+        <circle class="ring" data-cls="BPP" cx="310" cy="280" r="115" fill="transparent"/>
+        <circle class="ring" data-cls="P" cx="310" cy="280" r="75" fill="transparent"/>
+        <text x="310" y="520" text-anchor="middle" font-size="12.5" fill="var(--muted2)">→ 点击任意圆环，查看它的定义与已知关系</text>
+      </svg>
+
+      <div class="map-info" id="mapInfo">
+        <div class="mi-name">点击左侧圆环</div>
+        <div class="mi-def">这五层从内到外分别是 P、BPP、BQP、PP、PSPACE。已知内层包含于外层，但「是否严格包含」大多没有答案。</div>
+        <ul>
+          <li>P ⊆ BPP：确定性算法可以看作不掷硬币的随机算法。</li>
+          <li>BPP ⊆ BQP：量子计算机可以模拟经典随机过程。</li>
+          <li>BQP ⊆ PP ⊆ PSPACE：已知量子能力被限制在这两个更大的盒子里。</li>
+        </ul>
+        <div class="mi-hint">P 与 BPP、BPP 与 BQP 是否严格分离，至今无人证明。</div>
+      </div>
+    </div>
+
+    <div class="legend reveal">
+      <span><i style="background:rgba(94,231,255,.9)"></i>P 经典多项式</span>
+      <span><i style="background:rgba(244,114,182,.9)"></i>BPP 经典随机</span>
+      <span><i style="background:rgba(167,139,250,.9)"></i>BQP 量子多项式</span>
+      <span><i style="background:rgba(124,200,255,.9)"></i>PP / PSPACE</span>
+      <span><i style="background:var(--good);border-radius:50%"></i>已证明的包含关系</span>
+      <span><i style="background:var(--warn);border-radius:50%"></i>是否严格分离 = 开放问题</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= S3 时间线 ================= -->
+<section id="s3">
+  <div class="wrap">
+    <div class="reveal"><span class="eyebrow">03 · 还原</span>
+      <h2>事件时间线：从一场闭门会到一场闪崩</h2>
+      <p class="lead">这场风波并非凭空出现：先有真实的密码学研究活动，再经过多次「转述」，最后演变成惊天传闻。点击每一条目展开细节。</p>
+    </div>
+
+    <div class="filters reveal" id="tlFilters">
+      <button class="chip on" data-f="all">全部</button>
+      <button class="chip" data-f="research">研究</button>
+      <button class="chip" data-f="rumor">谣言</button>
+      <button class="chip" data-f="market">市场</button>
+      <button class="chip" data-f="reg">监管与应对</button>
+    </div>
+
+    <div class="timeline reveal" id="timeline">
+      <div class="tl-item" data-cat="research">
+        <div class="tl-head"><span class="tl-date">11月17日</span><span class="tag blue">研究</span><span class="tl-title">MIT CSAIL 举办「格密码前沿」闭门研讨会</span><span class="tl-arrow">▾</span></div>
+        <div class="tl-body">MIT 计算机科学与人工智能实验室（CSAIL）组织了一场仅限受邀者参加的<b>Lattice Frontier Workshop</b>。据后续报道，AI 实验室的研究者在会上分享了与密码学相关的研究成果，首日主题涉及「负责任的（不）披露」，NIST 后量子标准专家亦有出席。</div>
+      </div>
+      <div class="tl-item" data-cat="research">
+        <div class="tl-head"><span class="tl-date">11月24日</span><span class="tag blue">研究</span><span class="tl-title">Scott Aaronson 在博客评论区回应读者</span><span class="tl-arrow">▾</span></div>
+        <div class="tl-body">知名理论计算机科学家、量子计算复杂性专家 Scott Aaronson（得克萨斯大学奥斯汀分校，OpenAI 前研究员）在个人博客 <b>Shtetl-Optimized</b> 的评论区回答读者，提到自己听到不少传闻：<b>OpenAI、Anthropic 中至少一家，可能找到了经典计算机上快速分解大整数的算法</b>，但他表示尚无法判断该信到什么程度。</div>
+      </div>
+      <div class="tl-item" data-cat="research">
+        <div class="tl-head"><span class="tl-date">11月25日</span><span class="tag blue">研究</span><span class="tl-title">Aaronson 发文：「几乎可以确信」AI 实验室握着密码学重磅成果</span><span class="tl-arrow">▾</span></div>
+        <div class="tl-body">Aaronson 发布博文，表示从多个可靠消息源「几乎可以确信」：前沿 AI 实验室握有<b>尚未公开的重大密码学突破</b>，但具体是新算法、理论证明还是特定漏洞，他并不确定。他还提醒外界不要把传闻当实锤，随后也给早前的评论加上了删除线。</div>
+      </div>
+      <div class="tl-item" data-cat="rumor">
+        <div class="tl-head"><span class="tl-date">11月26日</span><span class="tag red">谣言</span><span class="tl-title">「P=BQP 已在 MIT 证明」开始在市场流传；Nature 跟进</span><span class="tl-arrow">▾</span></div>
+        <div class="tl-body">市场与社交媒体的传述开始升级，把闭门会内容说成「<b>P = BQP 已在 MIT 得到证明</b>」。同一天，<b>Nature</b> 发表报道《AI 刚刚破解了互联网加密吗？》追问相关传闻。<b>Google Research 研究员 Tarun Kathuria</b> 出面澄清：MIT 确实办了闭门会，但 P=BQP <b>并未在那里被证明</b>，相关成果在传播中被歪曲成了「整数分解进入 P」或「BQP = P」。</div>
+      </div>
+      <div class="tl-item" data-cat="reg">
+        <div class="tl-head"><span class="tl-date">11月29日</span><span class="tag green">应对</span><span class="tl-title">21 位顶级密码学家成立 CIRG（密码事件审查小组）</span><span class="tl-arrow">▾</span></div>
+        <div class="tl-body">由 21 位顶尖密码学家（包括斯坦福的 Dan Boneh、约翰霍普金斯的 Matthew Green 等）组成的独立组织 <b>Cryptography Incident Review Group（CIRG）</b> 正式上线，用于评估潜在的密码学突破，并为漏洞披露、风险沟通与安全迁移提供建议。据报，Anthropic 已向 CIRG 部分成员分享其格密码学研究成果以供审查。</div>
+      </div>
+      <div class="tl-item" data-cat="research">
+        <div class="tl-head"><span class="tl-date">11月30日</span><span class="tag blue">研究</span><span class="tl-title">Anthropic 连发四篇格密码学论文</span><span class="tl-arrow">▾</span></div>
+        <div class="tl-body">Anthropic 发布四篇关于<b>格密码学（lattice cryptography）</b>的理论研究论文，并附上 Lean 4 形式化验证。其中领衔一篇描述了一个<b>拟多项式时间</b>的量子算法，针对模块格问题族（ML-KEM / ML-DSA 所依赖的数学基础）。Anthropic 明确表示：这些是<b>理论攻击，当前没有实际影响</b>。这被认为是 AI 参与密码学数学研究能力的新展示。</div>
+      </div>
+      <div class="tl-item" data-cat="reg">
+        <div class="tl-head"><span class="tl-date">12月2日</span><span class="tag green">应对</span><span class="tl-title">NSA、CISA、ONCD 联合回应</span><span class="tl-arrow">▾</span></div>
+        <div class="tl-body">美国国家安全局（NSA）、网络安全与基础设施安全局（CISA）及国家网络总监办公室（ONCD）表示，美国 AI 公司已披露部分<b>影响现有密码系统安全性</b>的研究发现；但经评估，这些进展<b>目前不构成即时、广泛的威胁</b>，要求加速向后量子密码迁移是为了提前应对未来风险，而非宣布现有体系已被攻破。</div>
+      </div>
+      <div class="tl-item" data-cat="reg">
+        <div class="tl-head"><span class="tl-date">12月3日</span><span class="tag green">应对</span><span class="tl-title">9 位 Bitcoin 核心开发者承诺推进后量子签名</span><span class="tl-arrow">▾</span></div>
+        <div class="tl-body">Antoine Poinsot、Cory Fields、Greg Sanders、Jonas Nick、Matt Corallo、Michael Ford、Murch、Pieter Wuille、Tim Ruffing 九位 Bitcoin 核心开发者发表联合声明，将<b>在比特币中提供后量子签名</b>列为最高优先级，计划在 <b>2027 年 1 月底前</b>起草提案。声明以个人名义签署，不代表任何组织。</div>
+      </div>
+      <div class="tl-item" data-cat="rumor">
+        <div class="tl-head"><span class="tl-date">12月4日</span><span class="tag red">谣言</span><span class="tl-title">Shkreli 爆料：OpenAI 向情报界披露 P=BQP</span><span class="tl-arrow">▾</span></div>
+        <div class="tl-body">Godel Terminal 创始人 <b>Martin Shkreli</b> 在 X 上转发三条据称来自 Godel Terminal、援引匿名信源的消息，称 <b>「OpenAI DISCLOSES P=BQP TO INTELLIGENCE COMMUNITY, SOURCES」</b>，并称多数现有密码学体系难以挺过这场风暴、P-256 椭圆曲线已有可实际利用的破解方法。<b>OpenAI 科学家 Dan Roberts 立即否认</b>：「可以确认，我们并没有得到这一成果」；Will DePue 亦回应称公司内部信源已证伪。马斯克在讨论下只回复了一个词：<b>「Accurate」</b>。</div>
+      </div>
+      <div class="tl-item" data-cat="market">
+        <div class="tl-head"><span class="tl-date">12月5日</span><span class="tag amber">市场</span><span class="tl-title">比特币闪崩至 4.2 万美元附近，爆仓约 39 亿美元</span><span class="tl-arrow">▾</span></div>
+        <div class="tl-body">市场恐慌爆发：比特币在两个交易日内从 5.1 万美元上方一路下探，<b>盘中最低触及约 41,666 美元</b>（2024 年初以来最低），随后反弹至约 4.4 万美元；24 小时最大跌幅超 20%，约 <b>52.9 万个账户</b>被强制平仓、规模约 <b>39 亿美元</b>，其中 84.4% 为多头。恐慌与贪婪指数跌至 2。与此同时，「OpenAI 已辟谣」的信息开始广泛传播。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= S4 人物 ================= -->
+<section id="s4">
+  <div class="wrap">
+    <div class="reveal"><span class="eyebrow">04 · 人物</span>
+      <h2>谁在传播，谁在澄清，谁在观望</h2>
+      <p class="lead">同一事件里，不同人扮演的角色完全不同。点击卡片可展开原话与背景。</p>
+    </div>
+
+    <div class="filters reveal" id="pFilters">
+      <button class="chip on" data-f="all">全部</button>
+      <button class="chip" data-f="rumor">传播方</button>
+      <button class="chip" data-f="deny">澄清方</button>
+      <button class="chip" data-f="observe">观察者</button>
+      <button class="chip" data-f="org">机构</button>
+    </div>
+
+    <div class="grid g3 reveal" id="people" style="margin-top:18px">
+      <div class="card p-card" data-cat="rumor">
+        <div class="top"><div class="avatar red">MS</div><div><div class="p-name">Martin Shkreli</div><div class="p-role">Godel Terminal 创始人</div></div></div>
+        <div class="p-stance"><span class="tag red">传播方</span><span class="tag">匿名信源</span></div>
+        <div class="p-bio">本轮传闻的主要推手。12月4日在 X 转发三条援引匿名消息人士的帖子，称 OpenAI 已向美国情报界披露 P=BQP，并称 P-256 已被实际破解。</div>
+        <div class="p-extra"><p>其本人曾因证券欺诈被判刑，在公开市场上有多次夸大承诺与「炒作—辟谣」的前科，是评估这则消息时最需要打问号的信源。截至目前，其所说内容没有公开论文、官方声明或可验证证据支撑。</p></div>
+      </div>
+
+      <div class="card p-card" data-cat="deny">
+        <div class="top"><div class="avatar green">DR</div><div><div class="p-name">Dan Roberts</div><div class="p-role">OpenAI 科学家</div></div></div>
+        <div class="p-stance"><span class="tag green">澄清方</span><span class="tag">直接否认</span></div>
+        <div class="p-bio">在 Shkreli 爆料后第一时间出面，明确否认 OpenAI 证明了 P=BQP。</div>
+        <div class="p-quote">「可以确认，我们并没有得到这一成果。」</div>
+        <div class="p-extra"><p>这是目前最接近「官方口径」的回应：不是「不予置评」，而是直接确认没有这一结果。</p></div>
+      </div>
+
+      <div class="card p-card" data-cat="deny">
+        <div class="top"><div class="avatar green">WD</div><div><div class="p-name">Will DePue</div><div class="p-role">OpenAI</div></div></div>
+        <div class="p-stance"><span class="tag green">澄清方</span><span class="tag">内部信源</span></div>
+        <div class="p-bio">在相关传闻发酵期间同步回应，表示其掌握的公司内部信源已证伪「OpenAI 取得 P=BQP」的说法。</div>
+        <div class="p-extra"><p>与 Dan Roberts 的表态互相印证，构成对传闻最直接的否定。</p></div>
+      </div>
+
+      <div class="card p-card" data-cat="observe">
+        <div class="top"><div class="avatar violet">SA</div><div><div class="p-name">Scott Aaronson</div><div class="p-role">得克萨斯大学奥斯汀分校教授</div></div></div>
+        <div class="p-stance"><span class="tag violet">观察者</span><span class="tag">量子复杂性权威</span></div>
+        <div class="p-bio">量子计算复杂性理论领域最知名的学者之一，OpenAI 前研究员，曾获 ACM 计算奖。11月下旬的博客是本轮传闻的「引信」，但他一直强调自己说的是<b>传闻</b>而非结论。</div>
+        <div class="p-extra"><p>他明确表示：无法确认具体成果是什么，信息可能在口耳相传中变形，因此对扩散未证实传闻持谨慎态度。这与后来「把传闻当实锤」的传播形成对照。</p></div>
+      </div>
+
+      <div class="card p-card" data-cat="deny">
+        <div class="top"><div class="avatar blue">TK</div><div><div class="p-name">Tarun Kathuria</div><div class="p-role">Google Research 研究员</div></div></div>
+        <div class="p-stance"><span class="tag green">澄清方</span><span class="tag">与会者视角</span></div>
+        <div class="p-bio">直接澄清 MIT 闭门会的真实情况：确有研讨会、确有实验室分享成果，但 <b>P=BQP 并没有在 MIT 被证明</b>，相关成果在传播中被歪曲成了「整数分解进入 P」或「BQP = P」。</div>
+        <div class="p-extra"><p>他点破了谣言的核心机制：真实活动存在，但具体成果被层层「翻译」成了另一个命题。</p></div>
+      </div>
+
+      <div class="card p-card" data-cat="observe">
+        <div class="top"><div class="avatar amber">IM</div><div><div class="p-name">Ian Miers</div><div class="p-role">马里兰大学密码学教授</div></div></div>
+        <div class="p-stance"><span class="tag violet">观察者</span><span class="tag">概念辨析</span></div>
+        <div class="p-bio">提醒外界对 AI 破解密码的传闻保持极度谨慎，并指出传播像一场不断失真的「传话游戏」。</div>
+        <div class="p-extra"><p>他特别区分了两个被反复混淆的命题：<b>Factoring in P</b>（经典计算机能多项式时间分解大整数）与 <b>P = BQP</b>（经典能高效解决所有量子能高效解决的判定问题）。若 P=BQP 成立可推出前者，但证明前者并不能推出后者。</p></div>
+      </div>
+
+      <div class="card p-card" data-cat="observe">
+        <div class="top"><div class="avatar slate">YL</div><div><div class="p-name">Yang Liu（刘洋）</div><div class="p-role">卡内基梅隆大学计算机科学家</div></div></div>
+        <div class="p-stance"><span class="tag violet">观察者</span><span class="tag">可行性判断</span></div>
+        <div class="p-bio">对「P=BQP 已被证明」给出极低概率判断，并指出传闻中所谓「银河级算力」的算法即使结果成立，也可能慢到无法实际使用。</div>
+        <div class="p-extra"><p>这个判断直接戳中传闻的一个内在矛盾：P 是关于「随规模增长的速度」，而非「当下能不能跑」，用「需要银河级资源」来描述一个多项式算法本身就不合常理。</p></div>
+      </div>
+
+      <div class="card p-card" data-cat="observe">
+        <div class="top"><div class="avatar violet">EM</div><div><div class="p-name">Elon Musk</div><div class="p-role">科技企业家</div></div></div>
+        <div class="p-stance"><span class="tag violet">观察者</span><span class="tag">一句话</span></div>
+        <div class="p-bio">在相关讨论下留言，只回复了一个词：<b>「Accurate（确实如此）」</b>。</div>
+        <div class="p-extra"><p>这句话被广泛转发、进一步放大了恐慌情绪，但它本身既没有提供任何证据，也并非对数学命题的确认。</p></div>
+      </div>
+
+      <div class="card p-card" data-cat="org">
+        <div class="top"><div class="avatar slate">CIRG</div><div><div class="p-name">CIRG</div><div class="p-role">密码事件审查小组</div></div></div>
+        <div class="p-stance"><span class="tag green">应对</span><span class="tag">21 位密码学家</span></div>
+        <div class="p-bio">21 位顶尖密码学家组成的独立组织，负责评估潜在密码学突破，为漏洞披露、风险沟通与安全迁移提供建议。</div>
+        <div class="p-extra"><p>成员包括斯坦福 Dan Boneh、约翰霍普金斯 Matthew Green 等，覆盖格密码、零知识证明等方向，是本轮风波中最重要的「机制化应对」。</p></div>
+      </div>
+
+      <div class="card p-card" data-cat="org">
+        <div class="top"><div class="avatar amber">NSA</div><div><div class="p-name">NSA / CISA / ONCD</div><div class="p-role">美国官方机构</div></div></div>
+        <div class="p-stance"><span class="tag green">应对</span><span class="tag">评估口径</span></div>
+        <div class="p-bio">12月2日联合表示：AI 公司确已披露影响现有密码系统的研究，但<b>目前不构成即时、广泛的威胁</b>，加速后量子迁移是为未来风险做准备。</div>
+        <div class="p-extra"><p>官方口径的关键在于「承认有研究活动」但「否认已构成现实攻击」，与社交媒体上「密码已被攻破」的说法不在同一层面。</p></div>
+      </div>
+
+      <div class="card p-card" data-cat="org">
+        <div class="top"><div class="avatar blue">Anthropic</div><div><div class="p-name">Anthropic</div><div class="p-role">AI 实验室</div></div></div>
+        <div class="p-stance"><span class="tag blue">研究</span><span class="tag">已公开</span></div>
+        <div class="p-bio">11月30日发布四篇格密码学论文，针对 ML-KEM / ML-DSA 背后的数学问题，附 Lean 4 形式化，明确为<b>理论攻击、暂无实际影响</b>。</div>
+        <div class="p-extra"><p>它是本轮少数把「研究内容」真正公开、并接受独立审查的一方，也是传闻中被张冠李戴的对象之一。</p></div>
+      </div>
+
+      <div class="card p-card" data-cat="org">
+        <div class="top"><div class="avatar green">BTC</div><div><div class="p-name">Bitcoin 核心开发者</div><div class="p-role">9 位签名人</div></div></div>
+        <div class="p-stance"><span class="tag green">应对</span><span class="tag">后量子签名</span></div>
+        <div class="p-bio">将「比特币后量子签名」列为最高优先级，计划 2027 年 1 月底前起草提案，为潜在风险提前铺路。</div>
+        <div class="p-extra"><p>签名人包括 Pieter Wuille、Matt Corallo、Jonas Nick 等，均以个人名义签署。这体现的是「未雨绸缪」而非「危机已发生」。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= S5 因果图 ================= -->
+<section id="s5">
+  <div class="wrap">
+    <div class="reveal"><span class="eyebrow">05 · 机制</span>
+      <h2>依赖与因果图：一场「传话游戏」如何演变成市场风暴</h2>
+      <p class="lead">这不是一条直线，而是一个逐级失真的链条。鼠标悬停节点，看清每一步之间依赖了什么、丢掉了什么。</p>
+    </div>
+
+    <div class="graph-wrap reveal" style="margin-top:26px">
+      <svg class="graph-svg" viewBox="0 0 900 620" role="img" aria-label="P=BQP 传闻的因果依赖图">
+        <!-- 连线 -->
+        <line class="g-line" x1="150" y1="70" x2="330" y2="70" data-from="n1" data-to="n2"/>
+        <line class="g-line" x1="390" y1="70" x2="540" y2="170" data-from="n2" data-to="n3"/>
+        <line class="g-line" x1="620" y1="170" x2="760" y2="80" data-from="n3" data-to="n4"/>
+        <line class="g-line" x1="800" y1="80" x2="790" y2="270" data-from="n4" data-to="n5"/>
+        <line class="g-line" x1="790" y1="370" x2="660" y2="350" data-from="n5" data-to="n6"/>
+        <line class="g-line" x1="540" y1="430" x2="400" y2="430" data-from="n6" data-to="n7"/>
+        <line class="g-line" x1="250" y1="530" x2="150" y2="530" data-from="n7" data-to="n8"/>
+        <line class="g-line" x1="330" y1="430" x2="330" y2="530" data-from="n6" data-to="n8"/>
+        <line class="g-line" x1="760" y1="240" x2="600" y2="430" data-from="n4" data-to="n6"/>
+
+        <!-- 节点 -->
+        <g class="gn" data-id="n1">
+          <rect x="30" y="40" width="120" height="60" rx="14" fill="rgba(121,184,255,.12)" stroke="rgba(121,184,255,.7)"/>
+          <text x="90" y="68" text-anchor="middle" font-size="13" font-weight="750" fill="var(--text)">真实研究活动</text>
+          <text x="90" y="86" text-anchor="middle" font-size="11" fill="var(--muted)">格密码 / MIT 闭门会</text>
+        </g>
+        <g class="gn" data-id="n2">
+          <rect x="330" y="40" width="120" height="60" rx="14" fill="rgba(167,139,250,.12)" stroke="rgba(167,139,250,.7)"/>
+          <text x="390" y="68" text-anchor="middle" font-size="13" font-weight="750" fill="var(--text)">模糊信号释放</text>
+          <text x="390" y="86" text-anchor="middle" font-size="11" fill="var(--muted)">Aaronson「几乎确信」</text>
+        </g>
+        <g class="gn" data-id="n3">
+          <rect x="480" y="140" width="120" height="60" rx="14" fill="rgba(167,139,250,.12)" stroke="rgba(167,139,250,.7)"/>
+          <text x="540" y="168" text-anchor="middle" font-size="13" font-weight="750" fill="var(--text)">转述失真</text>
+          <text x="540" y="186" text-anchor="middle" font-size="11" fill="var(--muted)">「P=BQP 已在 MIT 证明」</text>
+        </g>
+        <g class="gn" data-id="n4">
+          <rect x="700" y="50" width="120" height="60" rx="14" fill="rgba(244,114,182,.12)" stroke="rgba(244,114,182,.7)"/>
+          <text x="760" y="78" text-anchor="middle" font-size="13" font-weight="750" fill="var(--text)">匿名爆料升级</text>
+          <text x="760" y="96" text-anchor="middle" font-size="11" fill="var(--muted)">Shkreli「向情报界披露」</text>
+        </g>
+        <g class="gn" data-id="n5">
+          <rect x="730" y="240" width="120" height="60" rx="14" fill="rgba(251,191,36,.12)" stroke="rgba(251,191,36,.7)"/>
+          <text x="790" y="268" text-anchor="middle" font-size="13" font-weight="750" fill="var(--text)">市场恐慌</text>
+          <text x="790" y="286" text-anchor="middle" font-size="11" fill="var(--muted)">BTC 闪崩 4.2 万美元</text>
+        </g>
+        <g class="gn" data-id="n6">
+          <rect x="540" y="320" width="120" height="60" rx="14" fill="rgba(74,222,128,.12)" stroke="rgba(74,222,128,.7)"/>
+          <text x="600" y="348" text-anchor="middle" font-size="13" font-weight="750" fill="var(--text)">官方否认</text>
+          <text x="600" y="366" text-anchor="middle" font-size="11" fill="var(--muted)">Dan Roberts / Will DePue</text>
+        </g>
+        <g class="gn" data-id="n7">
+          <rect x="400" y="400" width="140" height="60" rx="14" fill="rgba(74,222,128,.12)" stroke="rgba(74,222,128,.7)"/>
+          <text x="470" y="428" text-anchor="middle" font-size="13" font-weight="750" fill="var(--text)">机制化应对</text>
+          <text x="470" y="446" text-anchor="middle" font-size="11" fill="var(--muted)">CIRG / 后量子迁移</text>
+        </g>
+        <g class="gn" data-id="n8">
+          <rect x="30" y="500" width="120" height="60" rx="14" fill="rgba(167,139,250,.12)" stroke="rgba(167,139,250,.7)"/>
+          <text x="90" y="528" text-anchor="middle" font-size="13" font-weight="750" fill="var(--text)">概念澄清</text>
+          <text x="90" y="546" text-anchor="middle" font-size="11" fill="var(--muted)">Factoring in P ≠ P=BQP</text>
+        </g>
+      </svg>
+
+      <div class="graph-info" id="graphInfo">
+        <h3>悬停或点击节点</h3>
+        <p>从左到右，一条真实信息被层层「翻译」：真实研究 → 模糊信号 → 转述失真 → 匿名升级 → 市场反应 → 官方否认 → 机制应对与概念澄清。每一步都保留了「有进展」的信号，丢掉了「具体是什么、证据在哪里」。</p>
+      </div>
+    </div>
+
+    <div class="telephone reveal">
+      <div class="tel-step"><div class="n">第 1 层 · 原始信息</div><h4>AI 实验室在密码学方向确有研究活动</h4><p>Anthropic 公开格密码论文、MIT 举办闭门研讨会、CIRG 成立、官方确认有披露——这些是<b>有据可查</b>的部分。</p></div>
+      <div class="tel-step"><div class="n">第 2 层 · 首次转述</div><h4>「几乎可以确信，有重磅密码学成果未公开」</h4><p>Aaronson 的表述是<b>对传闻的确认，而非对结论的确认</b>。信息在这一步仍保留「未公开、不确定内容」的边界。</p></div>
+      <div class="tel-step"><div class="n">第 3 层 · 二次转述 <span class="tel-loss">失真开始</span></div><h4>「P=BQP 已在 MIT 证明」「整数分解进入 P」</h4><p>边界被丢掉，一个模糊的传闻被具体化成一个确定命题，且被安上了「地点（MIT）」这一看似可信的细节。</p></div>
+      <div class="tel-step"><div class="n">第 4 层 · 匿名升级 <span class="tel-loss">关键证据缺失</span></div><h4>「OpenAI 向美国情报界披露，并掌握算法」</h4><p>引入匿名信源与「情报界」这样的高权威场景，把模糊命题升级为「已证实、且已经发生」，并补上「需要银河级算力」的无法验证细节。</p></div>
+      <div class="tel-step"><div class="n">第 5 层 · 市场反应</div><h4>比特币闪崩、爆仓数十亿美元</h4><p>市场为一个<b>尚未被证实的命题</b>定价，恐惧与贪婪指数跌至 2。真正被交易的不是数学事实，而是叙事本身。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= S6 谣言鉴定 ================= -->
+<section id="s6">
+  <div class="wrap">
+    <div class="reveal"><span class="eyebrow">06 · 核查</span>
+      <h2>谣言鉴定台：六条流行说法，逐条裁决</h2>
+      <p class="lead">把社交媒体上反复出现的六种说法拆开，看看每一条的证据究竟到什么程度。点击展开。</p>
+    </div>
+
+    <div class="reveal" style="margin-top:22px" id="claims">
+      <div class="claim">
+        <div class="claim-head"><span class="claim-q">「OpenAI 已经证明了 P = BQP」</span><span class="claim-v bad">已被证伪</span><span class="tl-arrow">▾</span></div>
+        <div class="claim-body"><div class="claim-body-in">无公开论文、无预印本、无官方声明。<b>OpenAI 科学家 Dan Roberts 明确表示「可以确认，我们并没有得到这一成果」</b>，Will DePue 同步证伪。来源仅为匿名信源。</div></div>
+      </div>
+      <div class="claim">
+        <div class="claim-head"><span class="claim-q">「OpenAI 把 P=BQP 成果秘密披露给了美国情报界」</span><span class="claim-v warn">未证实</span><span class="tl-arrow">▾</span></div>
+        <div class="claim-body"><div class="claim-body-in">唯一来源是 Shkreli 援引的匿名消息。NSA / CISA / ONCD 的官方声明只确认「AI 公司披露了影响密码系统的研究」，<b>并未提及 P=BQP</b>，也明确说目前不构成即时威胁。两者不能画等号。</div></div>
+      </div>
+      <div class="claim">
+        <div class="claim-head"><span class="claim-q">「P=BQP 已在 MIT 闭门会上被证明」</span><span class="claim-v bad">已被澄清</span><span class="tl-arrow">▾</span></div>
+        <div class="claim-body"><div class="claim-body-in">MIT 确实举办过相关闭门会（格密码前沿研讨会），Google Research 研究员 Tarun Kathuria 澄清：<b>会上并未证明 P=BQP</b>，原本与密码学可能相关的成果，在传播中被歪曲成了「整数分解进入 P」或「BQP=P」。</div></div>
+      </div>
+      <div class="claim">
+        <div class="claim-head"><span class="claim-q">「P-256 椭圆曲线已被实际破解」</span><span class="claim-v warn">未证实</span><span class="tl-arrow">▾</span></div>
+        <div class="claim-body"><div class="claim-body-in">同样只有匿名信源，没有公开算法、实现或验证。另外，<b>P-256 并不是比特币使用的曲线</b>——比特币用的是 <b>secp256k1</b>，因此「P-256 被破」不能直接等同于「比特币签名已失守」。</div></div>
+      </div>
+      <div class="claim">
+        <div class="claim-head"><span class="claim-q">「AI 实验室在密码学上确实取得了真实进展」</span><span class="claim-v good">部分属实</span><span class="tl-arrow">▾</span></div>
+        <div class="claim-body"><div class="claim-body-in">这是整场风波里<b>最接近事实</b>的一条：Anthropic 公开了四篇格密码学论文（附 Lean 4 形式化），CIRG 成立并审查成果，官方也确认有研究披露。但「有研究进展」与「证明了 P=BQP」是两个量级的命题。</div></div>
+      </div>
+      <div class="claim">
+        <div class="claim-head"><span class="claim-q">「比特币的签名已经被攻破 / 链上出现伪造签名」</span><span class="claim-v bad">无证据</span><span class="tl-arrow">▾</span></div>
+        <div class="claim-body"><div class="claim-body-in">目前<b>没有任何公开证据</b>显示比特币椭圆曲线签名已被实际破解，也没有已确认的链上伪造签名攻击。市场的下跌是对<b>理论可能性</b>的提前定价，而非攻击已经发生。</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= S7 影响推演 ================= -->
+<section id="s7">
+  <div class="wrap">
+    <div class="reveal"><span class="eyebrow">07 · 推演</span>
+      <h2>假如 P=BQP 真的成立，会发生什么</h2>
+      <p class="lead">先分清两件事：<b>「理论上等价」</b>和<b>「当下已实现」</b>。即便命题成立，受到冲击的范围也远比网传的「全部密码崩塌」要精细。</p>
+    </div>
+
+    <div class="tabs reveal" id="scenarioTabs">
+      <button class="tab on" data-tab="break">会直接受冲击</button>
+      <button class="tab" data-tab="survive">可能幸存</button>
+      <button class="tab" data-tab="myth">常见误解</button>
+    </div>
+
+    <div class="reveal">
+      <div class="panel-tab on" data-panel="break">
+        <div class="scenario-grid">
+          <div class="sc bad"><h4><span class="ic">🔴</span>RSA / ECC 等传统公钥密码</h4><p>大整数分解与离散对数属于 BQP。若 P=BQP，则它们存在经典多项式算法，<b>RSA、椭圆曲线密码（ECC）、DH 密钥交换</b>的理论基础会被动摇。</p></div>
+          <div class="sc bad"><h4><span class="ic">🔴</span>比特币的签名体系（理论上）</h4><p>比特币使用 <b>secp256k1 椭圆曲线签名</b>。若其依赖的离散对数问题被经典高效求解，现有地址的签名安全将受威胁，尤其是公钥已暴露的历史地址。</p></div>
+          <div class="sc bad"><h4><span class="ic">🔴</span>量子计算的「判定能力」优势</h4><p>对<b>判定类问题</b>，量子计算机将不再提供本质加速；「量子霸权」若仅建立在判定问题上，也会失去理论根基。</p></div>
+          <div class="sc bad"><h4><span class="ic">🔴</span>密码学研究路线的重新评估</h4><p>整个领域需要重新审视哪些数学难题真的「难」，以及哪些「难」只是我们还没找到经典算法。</p></div>
+        </div>
+      </div>
+
+      <div class="panel-tab" data-panel="survive">
+        <div class="scenario-grid">
+          <div class="sc good"><h4><span class="ic">🟢</span>基于 LWE 的后量子密码</h4><p>LWE（带错误学习问题）<b>并不在 BQP 中已知</b>。P=BQP 说的是「经典能解决量子能解决的」，并不能推出经典能解决量子也难的 LWE，因此 ML-KEM / ML-DSA 类方案未必直接失效。</p></div>
+          <div class="sc good"><h4><span class="ic">🟢</span>哈希函数与哈希签名</h4><p>SHA-256 等哈希的安全性（抗碰撞、抗原像）并非 BQP 中的判定问题，P=BQP 不直接触及。比特币社区关注的后量子方案 <b>SHRINCS</b> 正是哈希签名。</p></div>
+          <div class="sc good"><h4><span class="ic">🟢</span>量子采样类任务的优势</h4><p>P=BQP 只讨论<b>判定问题</b>。随机电路采样（RCS）、玻色采样（BosonSampling）这类<b>采样任务</b>理论上仍可能保留计算优势，不能由 P=BQP 排除。</p></div>
+          <div class="sc good"><h4><span class="ic">🟢</span>「证明成立」≠「算法可跑」</h4><p>存在性证明与工程实现之间还有巨大鸿沟。一个多项式算法也可能常数巨大、实际不可用——这也是专家对「银河级算力」说法的质疑点之一。</p></div>
+        </div>
+      </div>
+
+      <div class="panel-tab" data-panel="myth">
+        <div class="scenario-grid">
+          <div class="sc warn"><h4><span class="ic">⚠️</span>「P=BQP ⇒ 所有密码立刻失效」</h4><p>不成立。它只针对<b>判定问题</b>，且是理论等价；不意味着今天就有人能跑出可用算法，更不自动波及 LWE、哈希等体系。</p></div>
+          <div class="sc warn"><h4><span class="ic">⚠️</span>「证明 P=BQP ⇒ 顺手就证明了 P vs NP」</h4><p>不成立。两者是不同的命题。目前学界连更基础的 <b>P vs BPP</b>、<b>BPP vs BQP</b> 都没有答案，一个 P=BQP 的证明需要先跨越这些更基础的难题。</p></div>
+          <div class="sc warn"><h4><span class="ic">⚠️</span>「量子计算机从此没用了」</h4><p>不准确。即使判定问题等价，采样类优势、以及量子在特定问题上的<b>常数级</b>优势仍可能存在；它否定的是「本质加速」，不是一切优势。</p></div>
+          <div class="sc warn"><h4><span class="ic">⚠️</span>「需要银河级算力 ⇒ 所以是真的」</h4><p>逻辑正好相反。P 是关于<b>规模增长的速度</b>，与「当下需要多少资源」无关；用「算不动」来暗示一个多项式结果，本身就是混淆概念。</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" style="margin-top:16px">
+      <h3>为什么专家普遍认为「几乎不可能」</h3>
+      <p>① <b>更基础的问题还没解决</b>：学界至今不知道 P 是否等于 BPP，也不知道 BPP 是否等于 BQP。如果 P=BQP 被解决，按逻辑应先在 P=BPP 或 BPP=BQP 中至少一个取得突破。<br>② <b>这类分离目前只能靠「预言机」构造</b>：相对某个抽象的「问答机」可以证明 BQP 不在多项式层级 PH 中，但在真实计算模型中，我们没有无条件分离的工具。<br>③ <b>传播链条不完整</b>：如此重大的成果，正常路径是论文、同行评审、公开验证，而不是几条匿名社交媒体消息。<br>④ <b>信源可信度</b>：主要传播者的公开记录中存在多次夸大与炒作前科，而最权威的实验室已直接否认。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= S8 防骗清单 ================= -->
+<section id="s8">
+  <div class="wrap">
+    <div class="reveal"><span class="eyebrow">08 · 方法</span>
+      <h2>下次遇到这类「重磅突破」，先做这 6 步</h2>
+      <p class="lead">信息越惊人，核查步骤越要简单、机械、可重复。</p>
+    </div>
+
+    <div class="checklist reveal" style="margin-top:22px">
+      <div class="chk"><div class="n">1</div><div><h4>先找原始出处</h4><p>把「据报道」「消息人士」替换成可点开的具体链接：论文、预印本、官方账号、原始帖子。找不到原文，结论就先存疑。</p></div></div>
+      <div class="chk"><div class="n">2</div><div><h4>看有没有独立复现</h4><p>重大数学结论会被立即检验。没有团队尝试复现、没有同行评审，往往说明它还没经过「科学的第一道关卡」。</p></div></div>
+      <div class="chk"><div class="n">3</div><div><h4>查信源的历史记录</h4><p>传播者过去是否准确？是否惯用夸大与匿名信源？信源的可信度与消息的惊人程度要分开评估。</p></div></div>
+      <div class="chk"><div class="n">4</div><div><h4>分清「命题」与「后果」</h4><p>例如「有密码学研究进展」与「证明了 P=BQP」是不同量级；「P=BQP 成立」与「密码今天已被攻破」又是另一层跳跃。</p></div></div>
+      <div class="chk"><div class="n">5</div><div><h4>检查逻辑自洽性</h4><p>注意「需要银河级算力」这类说法是否与命题定义矛盾，或用无法验证的细节替代可验证的证据。</p></div></div>
+      <div class="chk"><div class="n">6</div><div><h4>警惕情绪驱动的交易</h4><p>市场常常为叙事而非事实定价。恐慌盘、爆仓、评论数都是情绪指标，不是证据；在事实未确认前，它们更像噪音。</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 来源 ================= -->
+<section>
+  <div class="wrap">
+    <div class="reveal"><span class="eyebrow">参考来源</span>
+      <h2 style="font-size:clamp(20px,3vw,28px)">主要信息来源（均为公开报道，信息截至 2026-12-05）</h2>
+    </div>
+    <ul class="sources reveal" style="margin-top:20px">
+      <li>机器之心 / 36氪：《P=BQP 传言引爆全网，OpenAI 科学家紧急辟谣》（2026-12-05）<br><a href="https://eu.36kr.com/zh/p/4098763075667207" target="_blank" rel="noopener">https://eu.36kr.com/zh/p/4098763075667207</a></li>
+      <li>BlockBeats：《What is P=BQP? Unverified rumors caused Bitcoin to plummet nearly 30% in two days!》<br><a href="https://en.theblockbeats.news/flash/381127" target="_blank" rel="noopener">https://en.theblockbeats.news/flash/381127</a></li>
+      <li>BlockBeats：《Epic crash! Bitcoin plunges to $42,000, with intraday drop exceeding 20% in 24 hours.》<br><a href="https://en.theblockbeats.news/flash/381126" target="_blank" rel="noopener">https://en.theblockbeats.news/flash/381126</a></li>
+      <li>Incrypted：《Bitcoin fell to its lowest level since the beginning of 2024》<br><a href="https://incrypted.com/bytkoyn-obvalylsya-do-mynymuma-s-nachala-2024-hoda/" target="_blank" rel="noopener">https://incrypted.com/bytkoyn-obvalylsya-do-mynymuma-s-nachala-2024-hoda/</a></li>
+      <li>Nature：《Has AI just cracked Internet encryption? Rumoured ‘bombshell’ stuns scientists》（2026-11-26）<br><a href="https://www.nature.com/articles/d41586-026-03875-6" target="_blank" rel="noopener">https://www.nature.com/articles/d41586-026-03875-6</a></li>
+      <li>The Next Web：《Anthropic says Claude found theoretical attack on post-quantum encryption》（2026-11-30）<br><a href="https://thenextweb.com/news/anthropic-claude-theoretical-attack-post-quantum-encryption" target="_blank" rel="noopener">https://thenextweb.com/news/anthropic-claude-theoretical-attack-post-quantum-encryption</a></li>
+      <li>Bitcoin Magazine：《Bitcoin Developers Prioritize Post-Quantum Signatures》（2026-12）<br><a href="https://bitcoinmagazine.com/news/bitcoin-developers-post-quantum-signatures" target="_blank" rel="noopener">https://bitcoinmagazine.com/news/bitcoin-developers-post-quantum-signatures</a></li>
+      <li>Cyberscoop：《Cryptographers form review group in the midst of rumors over encryption discoveries》（2026-11-28）<br><a href="https://cyberscoop.com/cryptography-incident-review-group-ai-encryption-rumors/" target="_blank" rel="noopener">https://cyberscoop.com/cryptography-incident-review-group-ai-encryption-rumors/</a></li>
+      <li>Quantum Zeitgeist：《Could AI Break RSA Before Quantum Computers Do?》（2026-11-25）<br><a href="https://quantumzeitgeist.com/ai-break-rsa-quantum-computing/" target="_blank" rel="noopener">https://quantumzeitgeist.com/ai-break-rsa-quantum-computing/</a></li>
+      <li>Interesting Engineering：《Unverified OpenAI P=BQP claim: Could normal computers crack Bitcoin?》<br><a href="https://interestingengineering.com/ai-robotics/openai-p-bqp-unverified-claim-bitcoin-quantum-security" target="_blank" rel="noopener">https://interestingengineering.com/ai-robotics/openai-p-bqp-unverified-claim-bitcoin-quantum-security</a></li>
+      <li>技术细节依据：计算复杂性理论中 P ⊆ BPP ⊆ BQP、BQP ⊆ PP / P^#P / PSPACE 等经典结果（Bernstein–Vazirani 1993、Adleman–DeMarrais–Huang 1997、Aaronson 2005 等）。</li>
+    </ul>
+    <div class="foot">
+      说明：本页面是一份面向非专业读者的科普性信息整理，内容来自 2026 年 12 月 5 日前后的公开报道与经典计算复杂性理论结论，旨在还原事件与解释概念，不构成任何投资建议或技术结论的权威背书。市场行情数据为报道口径，可能随时间变化，请以实时数据为准。若后续出现新的论文、官方声明或独立验证，结论应随之更新。
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(s,r){return (r||document).querySelector(s);};
+  var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+
+  /* ---------- 主题切换 ---------- */
+  var themeBtn=$("#themeBtn");
+  function setTheme(t){
+    document.documentElement.setAttribute("data-theme",t);
+    themeBtn.textContent = t==="dark" ? "🌙" : "☀️";
+    try{localStorage.setItem("pbqp-theme",t);}catch(e){}
+  }
+  var saved="light";
+  try{saved=localStorage.getItem("pbqp-theme")||"dark";}catch(e){}
+  setTheme(saved);
+  themeBtn.addEventListener("click",function(){
+    setTheme(document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark");
+  });
+
+  /* ---------- 滚动进度 + 导航高亮 ---------- */
+  var progress=$("#progress");
+  var navLinks=$$("#navLinks a");
+  var sections=$$("section[id]");
+  function onScroll(){
+    var h=document.documentElement;
+    var sc=h.scrollTop/(h.scrollHeight-h.clientHeight);
+    progress.style.width=(Math.max(0,Math.min(1,sc))*100)+"%";
+    var cur="";
+    for(var i=0;i<sections.length;i++){
+      if(sections[i].getBoundingClientRect().top<=120) cur=sections[i].id;
+    }
+    navLinks.forEach(function(a){
+      a.classList.toggle("active",a.getAttribute("href")==="#"+cur);
+    });
+  }
+  window.addEventListener("scroll",onScroll,{passive:true});
+  onScroll();
+
+  /* ---------- 揭示动画 ---------- */
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target);}
+    });
+  },{threshold:.12,rootMargin:"0px 0px -40px 0px"});
+  $$(".reveal").forEach(function(el){io.observe(el);});
+
+  /* ---------- Hero 等式开关 ---------- */
+  var eqToggle=$("#eqToggle"), eqResult=$("#eqResult"), eqText=$("#eqToggleText");
+  function flipEq(){
+    var on=eqToggle.classList.toggle("on");
+    eqToggle.setAttribute("aria-checked",on?"true":"false");
+    eqResult.classList.toggle("show",on);
+    eqText.textContent=on?"「已打开」结论成立时的影响":"如果 P = BQP 成立……";
+  }
+  eqToggle.addEventListener("click",flipEq);
+  eqToggle.addEventListener("keydown",function(e){
+    if(e.key===" "||e.key==="Enter"){e.preventDefault();flipEq();}
+  });
+
+  /* ---------- 复杂类地图 ---------- */
+  var CLASSES={
+    P:{name:"P · 经典多项式时间",
+       def:"确定性经典计算机在多项式时间内能解出的判定问题集合。",
+       items:["P ⊆ BPP：确定性算法可视为不掷硬币的随机算法。","P ⊆ BQP：量子计算机能模拟经典确定性计算。","P 与 BPP 是否相等？至今仍是开放问题。"]},
+    BPP:{name:"BPP · 经典随机多项式时间",
+       def:"经典计算机借助随机性、以高概率在多项式时间内解出的判定问题集合。",
+       items:["P ⊆ BPP：不掷硬币是掷硬币的特例。","BPP ⊆ BQP：量子计算机可以模拟经典随机过程。","P 是否等于 BPP，是复杂性理论中最基础的开放问题之一。"]},
+    BQP:{name:"BQP · 量子多项式时间",
+       def:"量子计算机在多项式时间内、以高正确率（有界错误）解出的判定问题集合，1993 年由 Bernstein 与 Vazirani 定义。",
+       items:["包含 P 与 BPP，即 BPP ⊆ BQP。","BQP ⊆ PP ⊆ PSPACE：已知量子能力被限制在更大的盒子里。","Shor 算法使大数分解、离散对数落在 BQP 中；经典算法至今无法多项式解决。","BPP 与 BQP 是否相等，至今未解。"]},
+    PP:{name:"PP · 概率多项式时间",
+       def:"允许「多数决」的判定问题集合：存在一个经典随机算法，若答案为「是」，则随机过程以大于 1/2 的概率接受。",
+       items:["BQP ⊆ PP：这是 1997 年 Adleman–DeMarrais–Huang 的经典结论。","PP ⊆ PSPACE。","PP 与 BQP 是否严格分离，是开放问题。"]},
+    PSPACE:{name:"PSPACE · 多项式空间",
+       def:"允许使用多项式大小存储空间的判定问题集合，是这里最大的盒子。",
+       items:["PP ⊆ PSPACE，因此 BQP ⊆ PSPACE。","此外 BQP ⊆ P^#P（Aaronson 2005）。","目前能证明的「分离」大多依赖抽象的预言机，真实模型下几乎没有无条件分离。"]}
+  };
+  var mapInfo=$("#mapInfo");
+  function showClass(key){
+    var c=CLASSES[key];
+    mapInfo.innerHTML='<div class="mi-name">'+c.name+'</div><div class="mi-def">'+c.def+'</div><ul>'+
+      c.items.map(function(x){return "<li>"+x+"</li>";}).join("")+'</ul>'+
+      '<div class="mi-hint">点击左侧其他圆环可切换。实线嵌套表示「已知包含」。</div>';
+    $$('.ring').forEach(function(r){
+      r.classList.toggle("dim",r.getAttribute("data-cls")!==key);
+    });
+  }
+  $$('.ring').forEach(function(r){
+    r.addEventListener("click",function(){showClass(r.getAttribute("data-cls"));});
+    r.addEventListener("mouseenter",function(){showClass(r.getAttribute("data-cls"));});
+  });
+
+  /* ---------- 时间线 ---------- */
+  var tlFilters=$("#tlFilters"), timeline=$("#timeline");
+  tlFilters.addEventListener("click",function(e){
+    var b=e.target.closest(".chip"); if(!b) return;
+    $$("#tlFilters .chip").forEach(function(c){c.classList.remove("on");});
+    b.classList.add("on");
+    var f=b.getAttribute("data-f");
+    $$("#timeline .tl-item").forEach(function(it){
+      it.classList.toggle("hidden",!(f==="all"||it.getAttribute("data-cat")===f));
+    });
+  });
+  timeline.addEventListener("click",function(e){
+    var h=e.target.closest(".tl-head"); if(!h) return;
+    h.parentNode.classList.toggle("open");
+  });
+
+  /* ---------- 人物 ---------- */
+  var pFilters=$("#pFilters");
+  pFilters.addEventListener("click",function(e){
+    var b=e.target.closest(".chip"); if(!b) return;
+    $$("#pFilters .chip").forEach(function(c){c.classList.remove("on");});
+    b.classList.add("on");
+    var f=b.getAttribute("data-f");
+    $$("#people .p-card").forEach(function(c){
+      c.classList.toggle("hidden",!(f==="all"||c.getAttribute("data-cat")===f));
+    });
+  });
+  $$("#people").addEventListener("click",function(e){
+    var card=e.target.closest(".p-card"); if(!card) return;
+    card.classList.toggle("open");
+  });
+
+  /* ---------- 因果图 ---------- */
+  var NODES={
+    n1:{title:"真实研究活动",desc:"格密码学研究、MIT 闭门研讨会、Anthropic 公开论文——这是链条上唯一有据可查、且内容明确的起点。"},
+    n2:{title:"模糊信号释放",desc:"Aaronson 表示「几乎可以确信」有未公开的密码学重磅成果。信号真实存在，但边界是「未公开、内容不确定」。"},
+    n3:{title:"转述失真",desc:"闭门会被描述成「P=BQP 已在 MIT 证明」。模糊命题被具体化，还被补上了看似可信的地点细节，但核心结论并无证据。"},
+    n4:{title:"匿名爆料升级",desc:"匿名信源 +「向情报界披露」+「掌握算法、需要银河级算力」，把传闻升级为已证实且已发生，同时加入无法验证的细节。"},
+    n5:{title:"市场恐慌",desc:"市场为未证实的命题定价：比特币闪崩至 4.2 万美元、24 小时爆仓数十亿美元。交易的是叙事，不是数学事实。"},
+    n6:{title:"官方否认",desc:"OpenAI 科学家 Dan Roberts 明确否认，Will DePue 同步证伪。谣言的关键命题被直接否定，但情绪已经外溢。"},
+    n7:{title:"机制化应对",desc:"CIRG 审查潜在突破，官方推动后量子迁移，比特币开发者启动后量子签名提案。这是对长期风险的制度化准备。"},
+    n8:{title:"概念澄清",desc:"研究者区分「Factoring in P」与「P=BQP」，提醒两者不可互相推出。传播中丢失的，正是这些关键边界。"}
+  };
+  var graphInfo=$("#graphInfo");
+  var gns=$$('.gn');
+  function highlight(id){
+    var conns={
+      n1:["n2"],n2:["n1","n3"],n3:["n2","n4"],n4:["n3","n5","n6"],
+      n5:["n4","n6"],n6:["n5","n7","n8"],n7:["n6"],n8:["n7","n6"]
+    }[id]||[];
+    gns.forEach(function(g){
+      g.classList.toggle("dim",g.getAttribute("data-id")!==id&&conns.indexOf(g.getAttribute("data-id"))<0);
+    });
+    $$('.g-line').forEach(function(l){
+      var f=l.getAttribute("data-from"),t=l.getAttribute("data-to");
+      l.classList.toggle("hot",f===id||t===id);
+    });
+    if(id&&NODES[id]){
+      graphInfo.innerHTML='<h3>'+NODES[id].title+'</h3><p>'+NODES[id].desc+'</p>';
+    }
+  }
+  gns.forEach(function(g){
+    var id=g.getAttribute("data-id");
+    g.addEventListener("mouseenter",function(){highlight(id);});
+    g.addEventListener("click",function(){highlight(id);});
+  });
+  $$('.graph-svg').forEach(function(s){
+    s.addEventListener("mouseleave",function(){highlight("");});
+  });
+  highlight("");
+
+  /* ---------- 谣言裁决 ---------- */
+  $$("#claims .claim-head").forEach(function(h){
+    h.addEventListener("click",function(){h.parentNode.classList.toggle("open");});
+  });
+
+  /* ---------- 场景推演 Tabs ---------- */
+  $("#scenarioTabs").addEventListener("click",function(e){
+    var b=e.target.closest(".tab"); if(!b) return;
+    $$("#scenarioTabs .tab").forEach(function(t){t.classList.remove("on");});
+    b.classList.add("on");
+    var key=b.getAttribute("data-tab");
+    $$(".panel-tab").forEach(function(p){
+      p.classList.toggle("on",p.getAttribute("data-panel")===key);
+    });
+  });
+})();
+</script>
+</body>
+</html>
