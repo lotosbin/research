@@ -2,6 +2,8 @@
 
 收集和分析 OpenClaw 的技术文档、应用案例和最佳实践。
 
+> 目录约定：资产放 `assets/{research_target}/`（不入库），工作区放 `projects/{research_target}/`。新建用 `bash scripts/new-research.sh <slug>`。详见 [AGENTS.md](./AGENTS.md)。
+
 ## 目录
 
 - [官方文档与架构研究](./docs/01-architecture.md)
@@ -20,6 +22,9 @@
 - [T3 Code 调研 · 可视化报告](./t3-code/report.html)
 - [Rex 调研：把终端拆成 server 与 client 之后](./docs/11-rex-terminal.md)（112 条 CLI、82 个 API、31 个事件、OSC 7501/7577 双协议）
 - [Rex 调研 · 可视化报告](./rex-terminal/report.html)
+- [Agent Harness 图解指南：五个框架的逐条代码核查](./agent-harness-visual-guide/report.md)（TinyAgent / Pi / OpenCode / Hermes / OpenClaw · 36 条论断，5 条不成立）
+- [Agent Harness 图解指南 · 可视化报告](./agent-harness-visual-guide/report.html)（五框架上下文、记忆与多端架构对照）
+- [P = BQP 是什么？一场 72 小时的量子谣言风暴](./projects/p-bqp/P_BQP_是什么.html)（交互式科普：时间线 / 人物 / 依赖图 / 谣言鉴定）
 
 ## 相关 Issue
 
@@ -39,3 +44,5 @@
 - [多 Agent 编排工具：从四层骨架到生产化](https://lotosbin.github.io/research/multi-agent-orchestration/report.html)
 - [T3 Code 调研：宿主机上的 Coding Agent 控制面](https://lotosbin.github.io/research/t3-code/report.html)
 - [Rex 调研：把终端拆成 server 与 client 之后](https://lotosbin.github.io/research/rex-terminal/report.html)
+- [Agent Harness 图解指南：五个框架的逐条代码核查](https://lotosbin.github.io/research/agent-harness-visual-guide/report.html)
+- [P = BQP 是什么？一场 72 小时的量子谣言风暴](https://lotosbin.github.io/research/p-bqp/report.html)（交互式科普：时间线 / 人物 / 依赖图 / 谣言鉴定）

@@ -1,0 +1,22 @@
+# 抓取缓存与本地产物（不入库）
+_bailian/
+_bailian_docs/
+
+# 第三方 HTML / 文档原件（临时取证用）
+aa_*.html
+aa_*.txt
+arena_t2i.html
+ark_*.md
+
+# 本机生图产物：只保留脚本与 prompt，图片不入库
+ai-image-gen/*/
+ai-image-gen/*.png
+ai-image-gen/*.jpg
+
+# 系统文件
+.DS_Store
+.alma-snapshots
+
+# 研究资产：不入库，可重新抓取/生成（保留说明文件）
+assets/*
+!assets/README.md
