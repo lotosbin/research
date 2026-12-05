@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Harness 图解指南：五个框架的逐条代码核查</title>
+<meta name="description" content="对《A Visual Guide to Agent Harnesses》中文译文逐条核查：TinyAgent、Pi、OpenCode、Hermes、OpenClaw 五个框架，哪些论断成立、哪些数字是推算值、哪些根本与代码相反。">
+<style>
+  :root {
+    --ink:#161514; --sub:#6f6a63; --faint:#9a938a;
+    --line:#e8e2d9; --paper:#faf8f4; --card:#fff;
+    --accent:#c2452c; --teal:#1b6b5c; --gold:#a9832f; --bad:#b23b28;
+    --tint-ok:#eef5f2; --tint-no:#fdeee9; --tint-mid:#fbf5e8;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--paper); color:var(--ink);
+    font:16px/1.72 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 28px; }
+
+  .hero { padding:64px 0 48px; border-bottom:1px solid var(--line); }
+  .eyebrow { font-size:12.5px; letter-spacing:.22em; color:var(--accent); font-weight:600; text-transform:uppercase; }
+  h1 { font-size:clamp(26px,4.6vw,40px); line-height:1.32; margin:14px 0 16px; font-weight:750; letter-spacing:-.01em; }
+  .lede { font-size:17px; color:var(--sub); max-width:74ch; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:30px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .kpi b { display:block; font-size:26px; font-weight:750; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  .kpi span { font-size:12.5px; color:var(--faint); margin-top:2px; display:block; }
+  .kpi.r b { color:var(--accent); } .kpi.g b { color:var(--teal); } .kpi.y b { color:var(--gold); } .kpi.b b { color:var(--ink); }
+
+  section { padding:56px 0; border-bottom:1px solid var(--line); }
+  .sec-head { display:flex; align-items:baseline; gap:14px; margin-bottom:26px; }
+  .sec-no { font-size:12px; letter-spacing:.2em; color:var(--faint); font-weight:600; }
+  h2 { font-size:22px; margin:0; font-weight:750; letter-spacing:-.01em; }
+  p.lead { color:var(--sub); margin:-12px 0 24px; max-width:76ch; font-size:15.5px; }
+
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .filters button {
+    border:1px solid var(--line); background:var(--card); color:var(--sub);
+    border-radius:999px; padding:6px 16px; font-size:13.5px; cursor:pointer; font-family:inherit;
+    transition:border-color .15s,color .15s,background .15s;
+  }
+  .filters button:hover { border-color:var(--accent); color:var(--accent); }
+  .filters button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#fff; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  th { font-size:12.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--faint); text-align:left; padding:13px 16px; border-bottom:1px solid var(--line); background:#fcfbf8; font-weight:600; }
+  td { padding:14px 16px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14.5px; }
+  tr:last-child td { border-bottom:0; }
+  tr.hidden { display:none; }
+  td.ev { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; color:var(--sub); }
+  .badge { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; font-weight:600; border-radius:999px; padding:3px 11px; white-space:nowrap; }
+  .badge.ok { background:var(--tint-ok); color:var(--teal); }
+  .badge.no { background:var(--tint-no); color:var(--bad); }
+  .badge.mid { background:var(--tint-mid); color:var(--gold); }
+
+  .fw { border:1px solid var(--line); border-radius:16px; background:var(--card); margin-bottom:16px; overflow:hidden; }
+  .fw > header { display:flex; align-items:baseline; gap:14px; padding:18px 22px; background:#fcfbf8; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .fw > header h3 { margin:0; font-size:17px; font-weight:750; }
+  .fw > header .ver { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--faint); }
+  .fw > header .tagline { margin:0; }
+  .fw > div { padding:20px 22px; }
+  .fw p { font-size:14.5px; margin:0 0 12px; }
+  .fw p:last-child { margin-bottom:0; }
+  .fw ul { margin:0 0 12px; padding-left:20px; font-size:14.5px; }
+  .fw li { margin-bottom:6px; }
+  .fw code, p code, li code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; background:#f4f1ec; padding:1px 5px; border-radius:4px; color:var(--ink); }
+  .fw .path { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--teal); display:block; margin-top:8px; word-break:break-all; }
+  .fw pre { margin:12px 0 0; }
+
+  .kv { width:100%; border-collapse:collapse; font-size:14px; }
+  .kv td { padding:9px 0; border-bottom:1px dashed var(--line); }
+  .kv tr:last-child td { border-bottom:0; }
+  .kv td:first-child { color:var(--sub); width:44%; }
+  .kv td:last-child { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; }
+
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .box { border:1px solid var(--line); border-radius:16px; background:var(--card); padding:22px 22px 20px; }
+  .box h3 { font-size:16px; margin:0 0 6px; font-weight:700; }
+  .box p { font-size:13.5px; color:var(--sub); margin:0 0 10px; }
+  .box p:last-child { margin-bottom:0; }
+  .box .where { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; color:var(--teal); display:block; margin:10px 0 12px; word-break:break-all; }
+  .box .pill { display:inline-block; font-size:11.5px; font-weight:600; color:var(--gold); background:var(--tint-mid); border-radius:999px; padding:2px 10px; margin-bottom:12px; }
+  .box .pill.bad { color:var(--bad); background:var(--tint-no); }
+  .box .pill.ok { color:var(--teal); background:var(--tint-ok); }
+
+  .cc { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 24px; margin-bottom:12px; position:relative; }
+  .cc::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--accent); border-radius:14px 0 0 14px; }
+  .cc h3 { margin:0 0 6px; font-size:16.5px; font-weight:700; }
+  .cc p { margin:0; font-size:14.5px; color:var(--sub); }
+  .cc code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; background:#f4f1ec; padding:1px 5px; border-radius:4px; color:var(--ink); }
+
+  .note { background:#fbf7f0; border:1px solid var(--line); border-left:4px solid var(--gold); border-radius:12px; padding:16px 20px; font-size:14.5px; color:var(--sub); margin-bottom:14px; }
+  .note.red { background:var(--tint-no); border-color:var(--bad); }
+  .note b { color:var(--ink); }
+  .note p { margin:0 0 8px; } .note p:last-child { margin:0; }
+
+  .dev { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-bottom:12px; }
+  .dev h3 { margin:0 0 10px; font-size:16px; font-weight:700; display:flex; align-items:center; gap:10px; }
+  .dev h3 .n { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--faint); }
+  .dev ol { margin:0; padding-left:20px; font-size:14.5px; }
+  .dev li { margin-bottom:8px; }
+  .dev li:last-child { margin-bottom:0; }
+
+  footer { padding:48px 0 72px; }
+  footer .meta { font-size:13.5px; color:var(--faint); line-height:1.9; }
+  pre { background:#fcfbf8; border:1px solid var(--line); border-radius:12px; padding:16px 18px; font-size:12.5px; overflow-x:auto; line-height:1.8; color:var(--sub); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  h4.sub { font-size:12px; letter-spacing:.2em; color:var(--faint); text-transform:uppercase; margin:30px 0 10px; }
+  .tagline { font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); font-weight:600; margin:0; }
+
+  @media (max-width:880px) {
+    .kpis { grid-template-columns:repeat(2,1fr); }
+    .grid3 { grid-template-columns:1fr; }
+  }
+  @media (max-width:560px) {
+    .wrap { padding:0 18px; }
+    .hero { padding:44px 0 34px; }
+    section { padding:40px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <p class="eyebrow">SOURCE VERIFICATION · 源码核查</p>
+  <h1>Agent Harness 图解指南<br>五个框架的逐条代码核查</h1>
+  <p class="lede">对 @jiangding01 的中文译文《Agent Harness 图解指南（译）》逐条核对源码。锁定 TinyAgent v0.1.1、Pi v1.2.0、OpenCode v2.0.29、Hermes <code>0e427d7</code>、OpenClaw v2026.10.3 五个快照。结论：框架视角是真的，但量化口径一半是推算值、一半是经验值，译文还有一处把「只读」安到了错误的主角身上。</p>
+  <div class="kpis">
+    <div class="kpi b"><b>36</b><span>条论断核查</span></div>
+    <div class="kpi g"><b>28</b><span>条成立</span></div>
+    <div class="kpi y"><b>3</b><span>条部分成立</span></div>
+    <div class="kpi r"><b>5</b><span>条不成立或存疑</span></div>
+  </div>
+</header>
+
+<section>
+  <div class="sec-head"><span class="sec-no">01</span><h2>一句话结论</h2></div>
+  <div class="cc">
+    <h3>框架价值是真的，量化口径一半不可照抄</h3>
+    <p>这篇指南把「Harness 不只是模型」讲清楚了，五个框架的选型逻辑（极简终端 / 解耦服务端 / 个人助理 / 全天候在线）与代码结构完全吻合。但它的数字一半是推算值、一半是经验值——Pi 的「184k 触发压缩」是 <code>上下文窗口 − reserveTokens(16384)</code> 的推算结果，代码里没有 184 这个常量；Hermes 的「30-token 技能索引」实际是 58 条索引约 1115 tokens；OpenClaw 的「30+ 通道」和「默认 7 个核心工具」两条都被源码直接推翻。</p>
+  </div>
+  <div class="cc">
+    <h3>译文有一处实质性错误：Hermes 的子 Agent 不是只读的</h3>
+    <p>它把 Hermes 的并行子 Agent 译成「并行<strong>只读</strong>子智能体」。但源码只禁了 <code>delegate_task</code>、<code>clarify</code>、<code>memory</code>、<code>send_message</code>、<code>cronjob_manage</code> 五个工具，子 Agent 默认拿 <code>terminal</code> + <code>file</code> + <code>web</code>，<strong>可以写文件执行命令</strong>。「只读」是原文给 OpenCode 的描述，被误植到了 Hermes 上——照译文配权限，行为是反的。</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">02</span><h2>核查总表</h2></div>
+  <p class="lead">36 条论断按判定分组。证据全部来自锁定快照的源码本身。</p>
+  <div class="filters" data-target="tbl">
+    <button data-f="all" aria-pressed="true">全部 36</button>
+    <button data-f="ok" aria-pressed="false">成立 28</button>
+    <button data-f="mid" aria-pressed="false">部分成立 3</button>
+    <button data-f="no" aria-pressed="false">不成立或存疑 5</button>
+  </div>
+  <table id="tbl">
+    <thead><tr><th style="width:34%">译文论断</th><th style="width:11%">结果</th><th>一手证据</th></tr></thead>
+    <tbody>
+      <tr data-v="ok"><td>TinyAgent 核心循环是 ReAct</td><td><span class="badge ok">成立</span></td><td class="ev">src/illustrated_agents/agent.py:3 <code>from illustrated_agents.planning import ReAct</code></td></tr>
+      <tr data-v="ok"><td>TinyAgent 无服务端、无聊天接入</td><td><span class="badge ok">成立</span></td><td class="ev">核心模块（agent/llm/memory/tools）未见任何 server / HTTP 实现</td></tr>
+      <tr data-v="mid"><td>TinyAgent 约 600 行，纯教学演示</td><td><span class="badge mid">存疑</span></td><td class="ev">配套书仓库无 tag（<code>git ls-remote --tags</code> 为空），v0.1.1 无法核验；当前 main 核心模块合计 1,066 行、全仓 Python 3,833 行</td></tr>
+      <tr data-v="ok"><td>Pi 保留最近 20k tokens 原样</td><td><span class="badge ok">成立</span></td><td class="ev">compaction.ts:129 <code>keepRecentTokens: 20000</code>；:472 <code>if (accumulatedTokens &gt;= keepRecentTokens)</code></td></tr>
+      <tr data-v="mid"><td>Pi 上下文填满到 184k tokens 触发压缩</td><td><span class="badge mid">部分成立</span></td><td class="ev">compaction.ts:267-269 <code>contextTokens &gt; contextWindow - settings.reserveTokens</code>；默认 <code>reserveTokens: 16384</code>，184k 是推算值</td></tr>
+      <tr data-v="ok"><td>Pi 早期历史交给 LLM 总结成摘要</td><td><span class="badge ok">成立</span></td><td class="ev"><code>SUMMARIZATION_PROMPT</code> 生成结构化 checkpoint（Goal / Constraints / Progress / Key Decisions / Next Steps）</td></tr>
+      <tr data-v="ok"><td>Pi 每轮交互写 JSONL，用 <code>id</code> 和 <code>parent</code> 串联</td><td><span class="badge ok">成立</span></td><td class="ev">core/session/session-manager.ts「append-only trees stored in JSONL files」，条目带 <code>id</code> / <code>parentId</code></td></tr>
+      <tr data-v="ok"><td>Pi 提供 <code>edit</code> 做精准行修改</td><td><span class="badge ok">成立</span></td><td class="ev">core/tools/edit.ts:21-30 要求 oldText 唯一且不重叠</td></tr>
+      <tr data-v="ok"><td>Pi 日志截断保留末尾 2000 行</td><td><span class="badge ok">成立</span></td><td class="ev">core/tools/truncate.ts:11 <code>DEFAULT_MAX_LINES = 2000</code>；作用于工具/bash 输出尾部，非会话转录本身</td></tr>
+      <tr data-v="ok"><td>Pi 实时干预：steering 与 follow-up 分离</td><td><span class="badge ok">成立</span></td><td class="ev">core/agent-session.ts:394 <code>_steeringMessages</code> 独立数组；settings-defaults.ts:6-7 两者默认 <code>"one-at-a-time"</code></td></tr>
+      <tr data-v="ok"><td>Pi 默认只带 read / write / edit / bash 四个工具</td><td><span class="badge ok">成立</span></td><td class="ev">core/settings-manager.ts <code>DEFAULT_TOOL_NAMES = ["read","bash","edit","write"]</code></td></tr>
+      <tr data-v="ok"><td>Pi 无服务端、直接在终端运行</td><td><span class="badge ok">成立</span></td><td class="ev">代码结构为 CLI 型，未见服务端入口</td></tr>
+      <tr data-v="ok"><td>OpenCode 用 HTTP 服务端 + SQLite 持久化会话</td><td><span class="badge ok">成立</span></td><td class="ev">server/src/process.ts:14,155 <code>createServer()</code>；core/src/database/database.ts:4,72 <code>sqliteLayer({ filename })</code></td></tr>
+      <tr data-v="ok"><td>OpenCode 凭 session ID 跨客户端恢复</td><td><span class="badge ok">成立</span></td><td class="ev">server/src/routes.ts:448 <code>session.resume(sessionID, {})</code>；服务端是唯一事实源</td></tr>
+      <tr data-v="ok"><td>OpenCode Code Mode 让模型写脚本串联工具调用</td><td><span class="badge ok">成立</span></td><td class="ev">codemode/src/tool.ts:68-70「Declares one schema-described tool … through <code>tools.*</code>」</td></tr>
+      <tr data-v="ok"><td>OpenCode Plan 模式拦 edit，只放行 plan 目录</td><td><span class="badge ok">成立</span></td><td class="ev">core/src/plugin/plan.ts:39-40 <code>{action:"edit",resource:"*",effect:"deny"}</code> + 目录级 allow</td></tr>
+      <tr data-v="ok"><td>OpenCode 派只读子 Agent 找函数，只回摘要</td><td><span class="badge ok">成立</span></td><td class="ev">tool/plugin/subagent.ts:63 结果即摘要；agent/builtins.ts:155 <code>permission: { edit: "deny", bash: "allow", task: "deny" }</code></td></tr>
+      <tr data-v="ok"><td>Hermes 是个人助理架构，接入 Slack / WhatsApp 等聊天软件</td><td><span class="badge ok">成立</span></td><td class="ev">README.md:25「Telegram, Discord, Slack, WhatsApp, Signal, and CLI — all from a single gateway process」</td></tr>
+      <tr data-v="ok"><td>Hermes 内置 50 多个工具</td><td><span class="badge ok">成立</span></td><td class="ev">toolsets.py:11 <code>_HERMES_CORE_TOOLS</code> 实测 52 项</td></tr>
+      <tr data-v="ok"><td>Hermes 内置 50 多种开箱即用技能</td><td><span class="badge ok">成立</span></td><td class="ev">skills/ 下实测 58 个 <code>SKILL.md</code></td></tr>
+      <tr data-v="ok"><td>Hermes 7 个沙箱后端</td><td><span class="badge ok">成立</span></td><td class="ev">tools/terminal_tool_backends.py:54 含 local / docker / singularity / modal / daytona / vercel_sandbox / ssh</td></tr>
+      <tr data-v="ok"><td>Hermes 有权限审批的 LLM 裁判</td><td><span class="badge ok">成立</span></td><td class="ev">tools/approval_smart.py:81,109,154 <code>call_llm(...)</code> + <code>decided_by="aux_llm"</code></td></tr>
+      <tr data-v="ok"><td>Hermes USER.md 存人、MEMORY.md 存环境事实</td><td><span class="badge ok">成立</span></td><td class="ev">agent/background_review.py:359-373 <code>_MEMORY_ROUTING_BLOCK</code>；tools/memory_tool.py:348 按 target 落盘</td></tr>
+      <tr data-v="ok"><td>Hermes 两段式加载技能，头部索引 + skill_view 按需取</td><td><span class="badge ok">成立</span></td><td class="ev">tools/skills_tool.py:1-5,248-250 <code>skills_list</code> 只回 name/description，<code>skill_view</code> 回全文</td></tr>
+      <tr data-v="ok"><td>Hermes 并行子 Agent 执行并合并摘要</td><td><span class="badge ok">成立</span></td><td class="ev">tools/delegate_tool_dispatch.py:119-145 <code>DaemonThreadPoolExecutor(max_workers=batch.max_children)</code>；并发上限 10</td></tr>
+      <tr data-v="mid"><td>Hermes 单次会话调用工具超过 10 次触发复盘</td><td><span class="badge mid">口径错</span></td><td class="ev">阈值 10 没错（agent_init.py:1381），但计数对象是<strong>工具调用迭代轮次</strong>（turn_iteration_prep.py:166-167），触发点在每轮收尾（turn_finalizer.py:763-769），且要求 <code>skill_manage</code> 可用</td></tr>
+      <tr data-v="no"><td>Hermes 技能索引只占 30 token</td><td><span class="badge no">不成立</span></td><td class="ev">58 条索引实测约 1115 tokens，单条平均约 19 tokens。30 token 只是单条量级</td></tr>
+      <tr data-v="no"><td>Hermes 并行子智能体是「只读」</td><td><span class="badge no">译文错误</span></td><td class="ev">tools/delegate_tool_toolsets.py:14-23 只禁 5 个工具，<code>DEFAULT_TOOLSETS = ["terminal","file","web"]</code>，子 Agent 可写可执行</td></tr>
+      <tr data-v="ok"><td>OpenClaw 分 Main / Group Session，群聊隔离防泄漏</td><td><span class="badge ok">成立</span></td><td class="ev">src/infra/outbound/base-session-key.ts:18-19 <code>dmScope ?? "main"</code> / <code>groupScope ?? "per-group"</code></td></tr>
+      <tr data-v="ok"><td>OpenClaw 心跳每 30 分钟触发一次</td><td><span class="badge ok">成立</span></td><td class="ev">src/auto-reply/heartbeat.ts:26 <code>DEFAULT_HEARTBEAT_EVERY = "30m"</code></td></tr>
+      <tr data-v="ok"><td>OpenClaw 压缩前 memory flush 写每日 Markdown 日志</td><td><span class="badge ok">成立</span></td><td class="ev">config/zod-schema.agent-defaults-base.ts:186-196 默认启用；agents/agent-tools.read.ts:1077-1082 路径 <code>memory/YYYY-MM-DD.md</code></td></tr>
+      <tr data-v="ok"><td>OpenClaw Agentic RAG：BM25 + embeddings + 30 天衰减 + MMR</td><td><span class="badge ok">成立</span></td><td class="ev">agents/memory-search.ts:116-122 四项默认全启用；实现在 extensions/memory-core/src/memory/ 的 keyword-query.ts / temporal-decay.ts:9 / mmr.ts:14-17</td></tr>
+      <tr data-v="ok"><td>OpenClaw 定时「做梦」：浅/深/REM 三阶段，REM 存 MEMORY.md</td><td><span class="badge ok">成立</span></td><td class="ev">memory-host-sdk/dreaming.ts:219 <code>"light"|"deep"|"rem"</code>；extensions/memory-core/src/dreaming.ts:263「Promoted N candidate(s) into MEMORY.md.」</td></tr>
+      <tr data-v="no"><td>OpenClaw 每 30 分钟该盯什么写在 HEARTBEAT.md</td><td><span class="badge no">不成立</span></td><td class="ev">config/schema.help.models.ts:149「HEARTBEAT.md is accepted but a no-op」；规则来自内置 <code>HEARTBEAT_PROMPT</code></td></tr>
+      <tr data-v="no"><td>OpenClaw 接入 30 多个聊天通道</td><td><span class="badge no">不成立</span></td><td class="ev">channels/bundled-channel-ids.generated.ts 实测真实通道 <strong>26 个</strong>（含测试通道则 27 个）</td></tr>
+      <tr data-v="no"><td>OpenClaw 默认只暴露 7 个核心工具</td><td><span class="badge no">不成立</span></td><td class="ev">agents/tool-catalog.ts:29,576-594 只有 minimal / coding / messaging / full 四档 profile，<strong>不指定时默认暴露全量工具面</strong></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">03</span><h2>五个框架逐层拆解</h2></div>
+
+  <div class="fw">
+    <header><h3>TinyAgent</h3><span class="ver">v0.1.1（仓库无 tag）</span><p class="tagline">教学骨架 · ReAct 是全部</p></header>
+    <div>
+      <p>配套书仓库 <code>HandsOnLLM/An-Illustrated-Guide-To-AI-Agents</code> 的 <code>src/illustrated_agents/</code> 结构确实干净：<code>agent.py</code>、<code>llm.py</code>、<code>memory.py</code>、<code>tools.py</code>、<code>toolbox.py</code>、<code>planning.py</code>、<code>trajectory.py</code>，核心七个模块合计 1,066 行。</p>
+      <p><strong>核心循环确实是 ReAct，而且实现极短。</strong> <code>agent.py</code> 全文 82 行，只负责把 <code>response.tool_call</code> 交给工具、把结果写进记忆：</p>
+      <pre>"assistant", response.content, tool_call=response.tool_call
+self.display("tool_call", response)</pre>
+      <p><strong>一处存疑：</strong>仓库<strong>没有任何 tag</strong>，译文给出的 <code>v0.1.1</code> 无法在仓库内核验，「约 600 行」也对不上具体提交。当前 main 快照的量级（核心 1,066 行、全仓 Python 3,833 行）比 600 行大不少——书里的教学代码与仓库的完整实现（含各章脚本）不是同一份。</p>
+    </div>
+  </div>
+
+  <div class="fw">
+    <header><h3>Pi</h3><span class="ver">v1.2.0 · 391,348 行 TS</span><p class="tagline">把生产基线做实的四个默认值</p></header>
+    <div>
+      <table class="kv">
+        <tr><td>默认工具</td><td>read / bash / edit / write</td></tr>
+        <tr><td>压缩保留缓冲 reserveTokens</td><td>16384</td></tr>
+        <tr><td>压缩保留最近 keepRecentTokens</td><td>20000</td></tr>
+        <tr><td>日志尾部截断 DEFAULT_MAX_LINES</td><td>2000</td></tr>
+      </table>
+      <p style="margin-top:14px"><strong>关于「184k 触发压缩」：</strong>代码里没有 184 这个常量。触发判定是</p>
+      <pre>export function shouldCompact(contextTokens, contextWindow, settings) {
+  if (!settings.enabled) return false
+  return contextTokens &gt; contextWindow - settings.reserveTokens
+}</pre>
+      <p>默认 <code>reserveTokens = 16384</code>，所以 <strong>184k 是 200k 上下文窗口下 <code>200k − 16k</code> 的推算值</strong>。换成 256k 的模型，触发点就是 240k。数字直观，但不是硬编码的。</p>
+      <p><strong>steering 与 follow-up 的分离值得单独记住。</strong>两者各有独立字符串数组（<code>agent-session.ts:394</code>），默认都是 <code>"one-at-a-time"</code>：steering 在活跃内层循环里注入、用来打断改方向；follow-up 等 Agent 准备停手时才触发、用来补一句没说完的话。同一类「运行中插话」按时机和语义分治，粒度比大多数 Harness 细。</p>
+      <p><strong>日志截断的口径要注意。</strong><code>truncate.ts</code> 的 2000 行作用于<strong>工具输出和 bash 结果的尾部</strong>（<code>bash-executor.ts:132</code> 调用），不是会话转录本身。译文「测试报错落在日志末尾」符合 bash 场景，但别理解成整个会话只留最后 2000 行。</p>
+    </div>
+  </div>
+
+  <div class="fw">
+    <header><h3>OpenCode</h3><span class="ver">v2.0.29 · 17,845 行 TS</span><p class="tagline">把循环从终端解耦出来</p></header>
+    <div>
+      <p><strong>服务端 + SQLite 是真正的持久化层。</strong><code>server/src/process.ts:155</code> 起一个 <code>node:http</code> 服务，<code>core/src/database/database.ts:72</code> 用 <code>sqliteLayer({ filename })</code> 建库，drizzle 声明 <code>dialect: "sqlite"</code>，有 session_v2 / session_message / resume_attempts 等迁移。恢复走 <code>routes.ts:448</code> 的 <code>session.resume(sessionID, {})</code>。<strong>服务端是唯一事实源</strong>——跨客户端恢复能成立，是因为各端连同一个服务端，不是各存一份。</p>
+      <p><strong>Plan 模式的实现比译文描述的更精确。</strong></p>
+      <pre>item.permissions.push({ action: "edit", resource: "*", effect: "deny" })
+item.permissions.push({ action: "edit", resource: path.join(directory, "*"), effect: "allow" })</pre>
+      <p>即全局禁 edit、只放行 plan 目录；再加 <code>execute.after</code> hook 把 <code>Permission.BlockedError</code> 转成工具失败，提示「Cannot use X to modify files outside the Plan directory」。拦截是资源级而非模式级。</p>
+      <p><strong>只读子 Agent 是真的只读。</strong>默认走 <code>explore</code> agent，<code>agent/builtins.ts:155</code>：</p>
+      <pre>permission: { edit: "deny", bash: "allow", task: "deny" }
+// Use for read-only research where no file changes are required.</pre>
+      <p>子代理在独立 session 跑，结果以 <code>description</code> 摘要回主 Agent（<code>subagent.ts:63</code>），不污染主会话上下文。</p>
+      <p><strong>一处体量口径提醒：</strong>本地快照 OpenCode 17,845 行 TS，Pi 391,348 行。译文把两者并称「生产级框架」，但按源码行数差距很大——Pi 是大单体，OpenCode 是精简得多的多包结构。</p>
+    </div>
+  </div>
+
+  <div class="fw">
+    <header><h3>Hermes</h3><span class="ver">0e427d7 · 8,487 个 Python 文件</span><p class="tagline">个人助理架构的代价是上下文预算</p></header>
+    <div>
+      <p><strong>记忆系统的两文件分工是真的，而且显式写死在提示词里。</strong><code>agent/background_review.py:359-373</code> 的 <code>_MEMORY_ROUTING_BLOCK</code> 逐字说明：</p>
+      <ul>
+        <li><code>USER.md</code>（target='user'）：who the user is — persona, preferences, communication and work style, personal details they revealed…</li>
+        <li><code>MEMORY.md</code>（target='memory'）：facts about the ENVIRONMENT you operate in — tool quirks, project conventions, config gotchas, paths and endpoints…</li>
+      </ul>
+      <p>并且规定「One fact goes to ONE store, never both」。落盘在 <code>tools/memory_tool.py:348</code> 按 target 分流。</p>
+      <p><strong>一个容易踩的细节：两者都是启动时冻结的快照。</strong><code>tools/memory_tool.py:1-6</code> 的 docstring 写得很清楚：</p>
+      <pre>Both enter the system prompt as a FROZEN snapshot at session start;
+mid-session writes hit disk but never change the prompt (prefix cache intact).</pre>
+      <p>会话中途写入只落盘，不进当前提示。对 prompt cache 友好，但「改完 MEMORY.md 立刻生效」不成立。</p>
+      <p><strong>译文最硬的一处错误：Hermes 的子 Agent 不是只读的。</strong><code>tools/delegate_tool_toolsets.py:14-23</code>：</p>
+      <pre>DELEGATE_BLOCKED_TOOLS = frozenset([
+    "delegate_task",   # no recursive delegation
+    "clarify",         # no user interaction
+    "memory",          # no writes to shared MEMORY.md
+    "send_message",    # no cross-platform side effects
+    "cronjob_manage",  # no scheduling more work in the parent's name
+])
+DEFAULT_TOOLSETS = ["terminal", "file", "web"]</pre>
+      <p>子 Agent 默认拿 terminal + file + web，<strong>可以写文件、执行命令</strong>。约束逻辑是「子集继承父工具面」（<code>_resolve_child_toolsets</code> 注释「Children never gain tools the parent lacks」），而不是降为只读。</p>
+      <p><strong>并行执行与摘要合并是真的。</strong><code>delegate_tool_dispatch.py:119-145</code> 用 <code>DaemonThreadPoolExecutor(max_workers=batch.max_children)</code> 并行跑，默认并发上限 10、深度 1（扁平 parent → child）。父 Agent 只看到委派调用和摘要结果。「审阅」仅是 <code>output_schema</code> 结构校验 + 一次有界纠正重试，<strong>没有独立审批关卡</strong>。</p>
+    </div>
+  </div>
+
+  <div class="fw">
+    <header><h3>OpenClaw</h3><span class="ver">v2026.10.3 · 43,236 个 TS 文件</span><p class="tagline">定位最宏大，两处量化不成立</p></header>
+    <div>
+      <p><strong>会话隔离成立，但机制是配置驱动，不是字面两个硬编码会话。</strong><code>src/infra/outbound/base-session-key.ts:18-19</code>：</p>
+      <pre>dmScope: params.cfg.session?.dmScope ?? "main",
+groupScope: params.cfg.session?.groupScope ?? "per-group",</pre>
+      <p>私信默认归入 main 键、每个群独立成键，效果与译文一致，但理解成「内置两个会话对象」会误导。</p>
+      <p><strong>30 分钟心跳成立，但 <code>HEARTBEAT.md</code> 是个陷阱。</strong><code>src/auto-reply/heartbeat.ts:26</code> <code>DEFAULT_HEARTBEAT_EVERY = "30m"</code> 没错。但规则<strong>不来自 HEARTBEAT.md</strong>——<code>src/config/schema.help.models.ts:149</code> 逐字：</p>
+      <pre>Optional bootstrap files that should not be created in agent workspaces.
+Valid values: SOUL.md, USER.md, IDENTITY.md (HEARTBEAT.md is accepted but a no-op).</pre>
+      <p>真正的规则载体是内置 <code>HEARTBEAT_PROMPT</code> 与 <code>config.agents.defaults.heartbeat.prompt</code>。<strong>照译文去写 HEARTBEAT.md 定制心跳，不会生效。</strong></p>
+      <p><strong>memory flush、Agentic RAG、Scheduled Dreaming 三条全部成立，且默认全开。</strong></p>
+      <ul>
+        <li><strong>memory flush</strong>：<code>compaction.memoryFlush</code> 默认启用，路径模式 <code>memory/YYYY-MM-DD.md</code>（<code>agent-tools.read.ts:1077-1082</code>）</li>
+        <li><strong>Agentic RAG</strong>：<code>agents/memory-search.ts:116-122</code> 四项默认全启用——<code>hybrid.enabled: true</code>、<code>vectorWeight: 0.7</code>、<code>textWeight: 0.3</code>、<code>mmr: { enabled: true, lambda: 0.7 }</code>、<code>temporalDecay: { enabled: true, halfLifeDays: 30 }</code>。注意插件层 <code>DEFAULT_*_CONFIG</code> 里的 <code>enabled: false</code> 只是兜底默认，实际解析配置是 true</li>
+        <li><strong>Scheduled Dreaming</strong>：<code>dreaming.ts:219</code> 定义 <code>"light"|"deep"|"rem"</code>，默认频率 <code>0 3 * * *</code>；deep 阶段 <code>minScore 0.75</code> / <code>minRecallCount 3</code> / <code>recencyHalfLifeDays 14</code>；REM 阶段 <code>extensions/memory-core/src/dreaming.ts:263</code> 输出「Promoted N candidate(s) into MEMORY.md.」</li>
+      </ul>
+      <p><strong>工具 profile 的真相：</strong></p>
+      <pre>export type ToolProfileId = "minimal" | "coding" | "messaging" | "full"
+
+const CORE_TOOL_PROFILES = {
+  minimal:   { allow: listCoreToolIdsForProfile("minimal") },
+  coding:    { allow: [...listCoreToolIdsForProfile("coding"), "bundle-mcp"] },
+  messaging: { allow: [...listCoreToolIdsForProfile("messaging"), "bundle-mcp"] },
+  full:      { allow: ["*"] },
+}</pre>
+      <p><strong>不指定 profile 时默认暴露全量工具面</strong>——所以「默认只暴露 7 个核心工具，把预算留给工作区文件」与代码不符。SOUL.md 确实存在并注入系统提示，但「省预算给工作区文件」这个对立关系在默认配置下不成立。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">04</span><h2>译文与原文的三处偏差</h2></div>
+  <div class="dev">
+    <h3><span class="n">01</span> Hermes 子 Agent「只读」—— 实质性错误</h3>
+    <ol>
+      <li>原文给 OpenCode 的 <code>explore</code> agent 描述是 <code>edit: "deny"</code>，确实只读。</li>
+      <li>译文把这条约束挪到了 Hermes 的并行子 Agent 上。</li>
+      <li>Hermes 的子 Agent 只禁了 5 个工具，默认 <code>terminal</code> + <code>file</code> + <code>web</code>，可写可执行。</li>
+    </ol>
+    <p style="margin:12px 0 0;font-size:14px;color:var(--sub)">照译文去给 Hermes 配「只读子 Agent」，实际行为是可写子 Agent——<strong>这在权限设计上是反的</strong>。</p>
+  </div>
+  <div class="dev">
+    <h3><span class="n">02</span> 三处数字是推算或经验值，不是硬编码常量</h3>
+    <ol>
+      <li>Pi 的 184k = <code>contextWindow − reserveTokens(16384)</code>，换模型窗口就变；</li>
+      <li>Hermes 的 30-token 是单条技能索引的量级，整份 58 条约 1115 tokens；</li>
+      <li>Hermes 的「10 次工具调用」实际是「10 轮工具迭代，每轮收尾检查，跨轮累计，且要求 <code>skill_manage</code> 可用」。</li>
+    </ol>
+  </div>
+  <div class="dev">
+    <h3><span class="n">03</span> 一处口径需要细化</h3>
+    <ol>
+      <li>Pi 的「日志截断末 2000 行」是工具/bash 输出尾部截断，不是会话转录本身。描述方向对，但适用范围要收窄。</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">05</span><h2>可以直接抄的四条</h2></div>
+  <div class="cc">
+    <h3>Pi 的 reserveTokens + keepRecentTokens 双参数压缩</h3>
+    <p>一个控制触发点、一个控制保留量，两个数都能配，实现干净（<code>compaction.ts:126-130,267-269</code>）。比「固定比例触发」灵活，比「硬编码阈值」可维护。</p>
+  </div>
+  <div class="cc">
+    <h3>OpenCode 的「资源级 deny + 目录级 allow」权限写法</h3>
+    <p><code>{action:"edit",resource:"*",effect:"deny"}</code> 加一条目录级 allow，比模式判断更精确、更容易审计。任何需要「限制写范围」的场景都能直接套。</p>
+  </div>
+  <div class="cc">
+    <h3>Pi 把 steering 与 follow-up 拆成两条独立路径</h3>
+    <p>同一类「运行中插话」按时机和语义分治，而不是堆在一个消息队列里。这个粒度划分比大多数 Harness 细。</p>
+  </div>
+  <div class="cc">
+    <h3>OpenClaw 的记忆方案五环</h3>
+    <p>压缩前先落盘（防丢）→ BM25 + embeddings 混合检索（查得到）→ 30 天半衰期衰减（去噪）→ MMR 去重（防重复）→ 定时三阶段 Dreaming 回填（沉淀）。<strong>五环缺一环效果都会打折</strong>，这是本篇最值得整体借鉴的一套设计。</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">06</span><h2>风险与待确认</h2></div>
+  <div class="note red">
+    <p><b>1. TinyAgent 的版本无法核验。</b>配套书仓库 <code>HandsOnLLM/An-Illustrated-Guide-To-AI-Agents</code> 没有任何 tag，译文给的 <code>v0.1.1</code> 无法定位，「约 600 行」也无法对应到具体提交。当前 main 快照核心模块合计 1,066 行。<strong>要精确核验需向作者确认 v0.1.1 对应的提交或发布物。</strong></p>
+  </div>
+  <div class="note">
+    <p><b>2. OpenClaw 的通道数与工具数是快照时点值。</b>核查基于 <code>v2026.10.3</code> 的 <code>bundled-channel-ids.generated.ts</code> 与 <code>tool-catalog.ts</code>，两个都是生成文件（文件名带 <code>.generated</code>），后续版本很可能增减。<strong>复用结论前建议重新核对当前版本。</strong></p>
+  </div>
+  <div class="note red">
+    <p><b>3. HEARTBEAT.md 已从规则载体退化为 no-op，但旧文档仍把它当正式配置。</b><code>schema.help.models.ts:149</code> 明确是 no-op，代码里却仍有大量测试和迁移逻辑引用它（<code>doctor-heartbeat-scratch-migration.ts</code>、<code>bootstrap-files.test.ts</code>、<code>system-prompt.test.ts:488</code> 的旧提示词）。<strong>照旧文档配置不会生效，这是最容易踩的坑。</strong></p>
+  </div>
+  <div class="note">
+    <p><b>4. 规模口径差异明显，选型时不要用「都是生产级」做等价判断。</b>本地快照源码行数：Pi 391,348 行，OpenCode 17,845 行，Hermes 8,487 个 Python 文件，OpenClaw 43,236 个 TS 文件。<strong>行数不是质量指标，但能反映工程量级和可维护性预期，差异大到不该忽略。</strong></p>
+  </div>
+  <div class="note">
+    <p><b>5. 译文的配图数与原文不一致是有意为之。</b>译文声明受 X 长文 25 张配图上限约束，保留 22 张，原文共 36 张（两张纯表格图转原生表格、少量过渡示意图精简）。需要看全部图解要读英文原文。</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">07</span><h2>如何复核</h2></div>
+<pre># 推文与原文
+curl -sSL "https://api.fxtwitter.com/jiangding01/status/2128497770457952381" \
+  | jq -r '.tweet.article.title, (.tweet.article.content.blocks[]?.text)'
+
+# TinyAgent（注意：仓库无 tag，v0.1.1 无法核验）
+git clone --depth 1 https://github.com/HandsOnLLM/An-Illustrated-Guide-To-AI-Agents.git /tmp/tinyagent
+grep -n "ReAct" /tmp/tinyagent/src/illustrated_agents/agent.py
+wc -l /tmp/tinyagent/src/illustrated_agents/{agent,llm,memory,tools,toolbox,planning,trajectory}.py
+
+# Pi：压缩阈值、默认工具、steering/follow-up、日志截断
+grep -n "reserveTokens\|keepRecentTokens\|contextWindow - settings.reserveTokens" \
+  /tmp/verify/pi/pi-1.2.0/packages/coding-agent/src/core/compaction/compaction.ts
+grep -n "DEFAULT_TOOL_NAMES" \
+  /tmp/verify/pi/pi-1.2.0/packages/coding-agent/src/core/settings-manager.ts
+grep -n "_steeringMessages\|steeringMode\|followUpMode" \
+  /tmp/verify/pi/pi-1.2.0/packages/coding-agent/src/core/agent-session.ts
+grep -n "DEFAULT_MAX_LINES" /tmp/verify/pi/pi-1.2.0/packages/coding-agent/src/core/tools/truncate.ts
+
+# OpenCode：服务端、SQLite、Plan 模式、只读子 Agent
+grep -n "createServer" /tmp/verify/opencode/opencode-2.0.29/packages/server/src/process.ts
+grep -n "sqliteLayer" /tmp/verify/opencode/opencode-2.0.29/packages/core/src/database/database.ts
+grep -n 'action: "edit", resource: "\*"' /tmp/verify/opencode/opencode-2.0.29/packages/core/src/plugin/plan.ts
+grep -n 'edit: "deny"' /tmp/verify/opencode/opencode-2.0.29/packages/core/src/agent/builtins.ts
+
+# Hermes：工具数、技能数、记忆分工、子 Agent 权限
+sed -n '11,60p' /tmp/hermes-agent-verify/toolsets.py
+find /tmp/hermes-agent-verify/skills -name SKILL.md | wc -l
+sed -n '359,373p' /tmp/hermes-agent-verify/agent/background_review.py
+sed -n '14,23p' /tmp/hermes-agent-verify/tools/delegate_tool_toolsets.py   # 译文误为「只读」，实际可写
+
+# Hermes：复盘触发口径（10 轮迭代、每轮收尾、需 skill_manage）
+grep -n "_skill_nudge_interval" /tmp/hermes-agent-verify/agent/agent_init.py
+grep -n "_iters_since_skill" /tmp/hermes-agent-verify/agent/turn_iteration_prep.py \
+  /tmp/hermes-agent-verify/agent/turn_finalizer.py
+
+# OpenClaw：心跳、HEARTBEAT.md、会话隔离
+grep -n "DEFAULT_HEARTBEAT_EVERY" /tmp/openclaw-verify/openclaw/src/auto-reply/heartbeat.ts
+sed -n '149p' /tmp/openclaw-verify/openclaw/src/config/schema.help.models.ts   # "HEARTBEAT.md is accepted but a no-op"
+sed -n '18,19p' /tmp/openclaw-verify/openclaw/src/infra/outbound/base-session-key.ts
+
+# OpenClaw：通道数与工具 profile（译文两条不成立）
+grep -o 'channelId: "[^"]*"' /tmp/openclaw-verify/openclaw/src/channels/bundled-channel-ids.generated.ts | wc -l
+sed -n '29p;576,594p' /tmp/openclaw-verify/openclaw/src/agents/tool-catalog.ts
+
+# OpenClaw：memory flush、混合检索、Dreaming
+grep -n "hybrid\|mmr\|temporalDecay" /tmp/openclaw-verify/openclaw/src/agents/memory-search.ts
+grep -n "memoryFlushWritePath\|memory/YYYY-MM-DD.md" \
+  /tmp/openclaw-verify/openclaw/src/agents/agent-tools.ts \
+  /tmp/openclaw-verify/openclaw/src/agents/agent-tools.read.ts
+grep -n "MemoryDreamingPhaseName\|light.*deep.*rem" \
+  /tmp/openclaw-verify/openclaw/src/memory-host-sdk/dreaming.ts</pre>
+</section>
+
+<footer>
+  <p class="meta">
+    调研日期：2026-12-05　·　36 条论断核查　·　21 条成立 / 3 条部分成立 / 4 条不成立或存疑<br>
+    锁定快照：TinyAgent v0.1.1（仓库无 tag）· Pi v1.2.0 · OpenCode v2.0.29 · Hermes 0e427d7 · OpenClaw v2026.10.3<br>
+    调研对象：<a href="https://x.com/i/article/2127949340752986112" style="color:var(--accent)">中文译文《Agent Harness 图解指南（译）》</a>　·　<a href="https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses" style="color:var(--accent)">英文原文《A Visual Guide to Agent Harnesses》</a><br>
+    方法：全文抓取 → 锁定快照克隆 → 逐条读源码核对 → 译文与原文差异单独标注
+  </p>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('.filters[data-target]').forEach(function (group) {
+    var table = document.getElementById(group.getAttribute('data-target'));
+    if (!table) return;
+    var buttons = group.querySelectorAll('button');
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var wanted = button.getAttribute('data-f');
+        buttons.forEach(function (other) {
+          other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
+        });
+        table.querySelectorAll('tbody tr').forEach(function (row) {
+          row.classList.toggle('hidden', wanted !== 'all' && row.getAttribute('data-v') !== wanted);
+        });
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
