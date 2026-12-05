@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rex 终端深度调研报告 — Superlogical</title>
+<meta name="description" content="Superlogical Rex 终端产品深度调研：112 条 CLI 命令、82 个 Server API 方法、31 个事件、两大开放协议 OSC 7501/7577，逐条核对官方镜像文档，涵盖 Session Restore、Lua 配置、Agent 支持、部署矩阵与隐私遥测。">
+<style>
+  :root {
+    --ink:#161514; --sub:#6f6a63; --faint:#9a938a;
+    --line:#e8e2d9; --paper:#faf8f4; --card:#fff;
+    --accent:#c2452c; --teal:#1b6b5c; --gold:#a9832f; --bad:#b23b28;
+    --tint-ok:#eef5f2; --tint-no:#fdeee9; --tint-mid:#fbf5e8;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--paper); color:var(--ink);
+    font:16px/1.72 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 28px; }
+
+  /* hero */
+  .hero { padding:64px 0 48px; border-bottom:1px solid var(--line); }
+  .eyebrow { font-size:12.5px; letter-spacing:.22em; color:var(--accent); font-weight:600; text-transform:uppercase; }
+  h1 { font-size:clamp(26px,4.6vw,40px); line-height:1.32; margin:14px 0 16px; font-weight:750; letter-spacing:-.01em; }
+  .lede { font-size:17px; color:var(--sub); max-width:74ch; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:30px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .kpi b { display:block; font-size:26px; font-weight:750; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  .kpi span { font-size:12.5px; color:var(--faint); margin-top:2px; display:block; }
+  .kpi.r b { color:var(--accent); } .kpi.g b { color:var(--teal); } .kpi.y b { color:var(--gold); } .kpi.b b { color:var(--ink); }
+
+  /* sections */
+  section { padding:56px 0; border-bottom:1px solid var(--line); }
+  .sec-head { display:flex; align-items:baseline; gap:14px; margin-bottom:26px; }
+  .sec-no { font-size:12px; letter-spacing:.2em; color:var(--faint); font-weight:600; }
+  h2 { font-size:22px; margin:0; font-weight:750; letter-spacing:-.01em; }
+  p.lead { color:var(--sub); margin:-12px 0 24px; max-width:76ch; font-size:15.5px; }
+
+  /* filters */
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .filters button {
+    border:1px solid var(--line); background:var(--card); color:var(--sub);
+    border-radius:999px; padding:6px 16px; font-size:13.5px; cursor:pointer; font-family:inherit;
+    transition:border-color .15s,color .15s,background .15s;
+  }
+  .filters button:hover { border-color:var(--accent); color:var(--accent); }
+  .filters button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#fff; }
+
+  /* tables */
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  th { font-size:12.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--faint); text-align:left; padding:13px 16px; border-bottom:1px solid var(--line); background:#fcfbf8; font-weight:600; }
+  td { padding:14px 16px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14.5px; }
+  tr:last-child td { border-bottom:0; }
+  tr.hidden { display:none; }
+  td.ev { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; color:var(--sub); }
+  .badge { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; font-weight:600; border-radius:999px; padding:3px 11px; white-space:nowrap; }
+  .badge.ok { background:var(--tint-ok); color:var(--teal); }
+  .badge.no { background:var(--tint-no); color:var(--bad); }
+  .badge.mid { background:var(--tint-mid); color:var(--gold); }
+
+  /* cards */
+  .cc { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 24px; margin-bottom:12px; position:relative; }
+  .cc::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--accent); border-radius:14px 0 0 14px; }
+  .cc h3 { margin:0 0 6px; font-size:16.5px; font-weight:700; }
+  .cc p { margin:0; font-size:14.5px; color:var(--sub); }
+  .cc code, p code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; background:#f4f1ec; padding:1px 5px; border-radius:4px; color:var(--ink); }
+
+  /* notes */
+  .note { background:#fbf7f0; border:1px solid var(--line); border-left:4px solid var(--gold); border-radius:12px; padding:16px 20px; font-size:14.5px; color:var(--sub); margin-bottom:14px; }
+  .note.red { background:var(--tint-no); border-color:var(--bad); }
+  .note b { color:var(--ink); }
+  .note p { margin:0 0 8px; } .note p:last-child { margin:0; }
+
+  /* grids */
+  .grid2 { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .box { border:1px solid var(--line); border-radius:16px; background:var(--card); padding:22px 22px 20px; }
+  .box h3 { font-size:16px; margin:0 0 6px; font-weight:700; }
+  .box p { font-size:13.5px; color:var(--sub); margin:0; }
+  .box .pill { display:inline-block; font-size:11.5px; font-weight:600; color:var(--gold); background:var(--tint-mid); border-radius:999px; padding:2px 10px; margin-bottom:12px; }
+  .box code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; background:#f4f1ec; padding:1px 5px; border-radius:4px; color:var(--ink); }
+
+  /* pre / code blocks */
+  pre { background:#fcfbf8; border:1px solid var(--line); border-radius:12px; padding:16px 18px; font-size:12.5px; overflow-x:auto; line-height:1.8; color:var(--sub); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  h4.sub { font-size:12px; letter-spacing:.2em; color:var(--faint); text-transform:uppercase; margin:30px 0 10px; }
+
+  /* stat-row */
+  .stat-row { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:28px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 20px; min-width:140px; }
+  .stat b { display:block; font-size:22px; font-weight:750; letter-spacing:-.02em; color:var(--accent); }
+  .stat span { font-size:12px; color:var(--faint); }
+
+  /* taxonomy */
+  .tax { border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--card); margin-bottom:20px; }
+  .tax-row { display:grid; grid-template-columns:120px 1fr; border-bottom:1px solid var(--line); }
+  .tax-row:last-child { border-bottom:0; }
+  .tax-label { background:#fcfbf8; padding:16px 18px; font-weight:700; font-size:14px; border-right:1px solid var(--line); display:flex; align-items:center; }
+  .tax-body { padding:16px 18px; font-size:14px; color:var(--sub); }
+  .tax-body code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; background:#f4f1ec; padding:1px 5px; border-radius:4px; color:var(--ink); }
+
+  /* platform matrix */
+  .plat { font-size:14px; }
+  .plat td:first-child { font-weight:600; }
+  .yes { color:var(--teal); font-weight:700; }
+  .no { color:var(--bad); }
+  .partial { color:var(--gold); }
+
+  /* footer */
+  footer { padding:48px 0 72px; }
+  footer .meta { font-size:13.5px; color:var(--faint); line-height:1.9; }
+  footer a { color:var(--accent); text-decoration:none; }
+  footer a:hover { text-decoration:underline; }
+
+  @media (max-width:880px) {
+    .kpis { grid-template-columns:repeat(2,1fr); }
+    .grid2, .grid3 { grid-template-columns:1fr; }
+    .tax-row { grid-template-columns:1fr; }
+    .tax-label { border-right:0; border-bottom:1px solid var(--line); }
+  }
+  @media print {
+    body { background:#fff; }
+    .filters, pre { overflow:visible; }
+    section { page-break-inside:avoid; }
+    .hero { padding:32px 0 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ========== HERO ========== -->
+  <div class="hero">
+    <div class="eyebrow">Lotosbin / Research · Rex Terminal</div>
+    <h1>Rex：为多机多 Agent 时代设计的终端</h1>
+    <p class="lede">
+      Superlogical 推出的 Rex 是一款以 libghostty 为核心、原生支持多设备与自动化的终端。
+      它不是在 tmux 外面套壳，而是重新设计了「session 在服务端活着、客户端只是视图」这件事。
+      本报告对官方 37 页镜像文档逐条核对，给出体量数字、核心设计判断与适用场景建议。
+    </p>
+    <div class="kpis">
+      <div class="kpi r"><b>112</b><span>CLI 命令条目</span></div>
+      <div class="kpi g"><b>82</b><span>Server API 方法</span></div>
+      <div class="kpi y"><b>31</b><span>事件（三类）</span></div>
+      <div class="kpi b"><b>37</b><span>官方文档页</span></div>
+    </div>
+  </div>
+
+  <!-- ========== 01 这是什么 ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">01</span><h2>这是什么</h2></div>
+    <p class="lead">一句话：Rex = 原生终端 App + 服务端 multiplexer，底层基于 libghostty，官网原话是 "We're the team behind Ghostty, and Rex is built directly on libghostty."</p>
+
+    <div class="cc">
+      <h3>两部分：Rex Server + Rex Client</h3>
+      <p><b>Rex Server</b> 跑 shell 和程序，保存每个终端的屏幕与历史，不需要 App 连接也继续运行。Mac 内置一个，也可以部署在 Linux / FreeBSD / Windows 构建机或云 VM 上。<b>Rex Client</b> 连到 server，展示运行中的内容：Rex for Mac、Rex for iOS（iPhone + iPad）、Rex for Windows（Alpha）、以及 <code>rex</code> CLI。一个 client 可以同时连多个 server；连接方式支持 Unix socket、SSH、Tailscale。</p>
+    </div>
+    <div class="cc">
+      <h3>四层 Taxonomy</h3>
+      <p>层级从大到小：<b>session</b>（一组相关工作，一直运行不管有没有 App 看着它）→ <b>window</b>（session 内的 tab，持有 block 布局）→ <b>block</b>（一个 pane，当前版本恒为终端）→ <b>client</b>（连到 server 的程序）。每层都有永不改变、永不复用的 UUID 形式 ID（如 <code>block:01a10d99-0c06-7795-bf67-798ce4c36a33</code>）以及可选的可改 label。</p>
+    </div>
+
+    <h4 class="sub">客户端与 Server 平台矩阵</h4>
+    <table class="plat">
+      <thead><tr><th>平台</th><th>App 客户端</th><th>Server</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td>macOS 15+</td><td class="yes">✔ 完整客户端</td><td class="yes">✔ 内置</td><td>主力平台，含内置 Server</td></tr>
+        <tr><td>iOS 18+ (iPhone &amp; iPad)</td><td class="yes">✔ 完整客户端</td><td class="no">✗</td><td>App Store 下载</td></tr>
+        <tr><td>Windows 10 1809+</td><td class="partial">△ Alpha</td><td class="yes">✔</td><td>Windows 客户端候补名单；server 已 GA</td></tr>
+        <tr><td>Linux (glibc ≥2.26 / Alpine ≥3.21)</td><td class="no">✗ 尚未提供</td><td class="yes">✔</td><td>官网："Linux and Android are on the way"</td></tr>
+        <tr><td>FreeBSD 14.0+</td><td class="no">✗</td><td class="yes">✔</td><td>server-only</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note" style="margin-top:16px">
+      <b>免费且数据自有：</b>官方下载页原文 "Rex is free, forever. Your data is yours and yours alone."
+      无账号、无许可证校验、无用量分析（见 §10 隐私章节）。
+    </div>
+  </section>
+
+  <!-- ========== 02 五大能力 ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">02</span><h2>五大能力</h2></div>
+    <p class="lead">官方文档 what-is-rex.md 给出五条 tagline；以下逐条展开并给出文档依据。</p>
+
+    <div class="cc">
+      <h3>① Nothing is lost when something restarts</h3>
+      <p>重启 App：恢复全部 session 与完整历史（状态存在 Rex Server）。重启 Server（更新或重启机器）：恢复全部 session / tab / pane 与 label；pane 内程序若支持 Program Resume Protocol（OSC 7577）则重新拉起。内置支持 Claude Code 恢复，Pi 1.6.1 起自报，其余 agent 备好规则但程序本身尚未自报。详见 §03。</p>
+    </div>
+    <div class="cc">
+      <h3>② Programs can tell Rex what they're doing</h3>
+      <p>Program Status Protocol（OSC 7501）：程序自报 idle / working / done / blocked / error / clear 六种状态，可携带 progress（0–100）和 msg（base64 UTF-8）。Rex 在 session picker 和未聚焦 tab 上展示指示器与 spinner；Lua 脚本可响应 <code>terminal.program_status_changed</code> 事件。详见 §04。</p>
+    </div>
+    <div class="cc">
+      <h3>③ Everything can be scripted</h3>
+      <p><code>rex</code> CLI 112 条命令、Lua 脚本 35 个 API 条目、Server API 82 个方法——三层各有侧重：CLI 适合 shell 脚本编排，Lua 可长驻监听事件，Server API 供外部程序直接调用。详见 §05–08。</p>
+    </div>
+    <div class="cc">
+      <h3>④ Agents can use it too</h3>
+      <p><code>rex skill setup</code> 一行命令为 Claude Code / Codex / OpenCode / Pi 装好 skill（教 agent 用 rex 命令）和 hook（会话开始时告知 agent 它在 Rex 中）。Agent 在 Rex 终端里跑时有 <code>REX_BLOCK</code> 环境变量可用。详见 §11。</p>
+    </div>
+    <div class="cc">
+      <h3>⑤ It's configured in Lua</h3>
+      <p>单文件 <code>init.lua</code>，位于 <code>~/.config/rex/init.lua</code>（Linux/macOS）或 <code>%AppData%\rex\init.lua</code>（Windows）。涵盖键绑定、key sequence、key mode、自定义 action、resume 规则、remote host。<code>rex config check</code> 只加载不生效，作语法与逻辑双重验证。<b>Rex 不监听文件变化</b>，需 <code>rex config reload</code> 才生效。详见 §07。</p>
+    </div>
+  </section>
+
+  <!-- ========== 03 Session Restore ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">03</span><h2>Session Restore</h2></div>
+    <p class="lead">这是 Rex 与 tmux/zellij 最实质性的区别：server 重启后自动恢复程序，而不只是重建 pane。</p>
+
+    <h4 class="sub">恢复语义</h4>
+    <div class="grid2" style="margin-bottom:20px">
+      <div class="box">
+        <div class="pill">Client 重启</div>
+        <h3>恢复全部 session 与历史</h3>
+        <p>状态保存在 Rex Server，客户端只是视图。App 重启后重连，session / tab / pane 以及完整 scrollback 均还原。</p>
+      </div>
+      <div class="box">
+        <div class="pill">Server 重启（如更新或重启机器）</div>
+        <h3>三档处理 pane 内程序</h3>
+        <p>①程序支持 OSC 7577 且规则信任 → 重启该程序；②命中带 <code>detect=true</code> 规则 → 重启；③否则在原工作目录开新 shell。</p>
+      </div>
+    </div>
+
+    <h4 class="sub">内置恢复支持一览</h4>
+    <table>
+      <thead><tr><th>程序</th><th>恢复状态</th><th>恢复命令模式</th></tr></thead>
+      <tbody>
+        <tr><td>Claude Code</td><td><span class="badge ok">✔ Yes</span></td><td class="ev">claude --resume &lt;uuid&gt;（Rex hook 上报，44 flags kept / 12 dropped）</td></tr>
+        <tr><td>Pi</td><td><span class="badge ok">✔ Yes（1.6.1 起）</span></td><td class="ev">pi --session &lt;uuid&gt;</td></tr>
+        <tr><td>Codex</td><td><span class="badge mid">规则备好，程序未上报</span></td><td class="ev">codex resume &lt;uuid&gt;</td></tr>
+        <tr><td>OpenCode</td><td><span class="badge mid">规则备好，程序未上报</span></td><td class="ev">opencode --session &lt;id&gt;</td></tr>
+        <tr><td>Gemini CLI</td><td><span class="badge mid">规则备好，程序未上报</span></td><td class="ev">gemini --resume &lt;uuid&gt;（20 kept / 8 dropped）</td></tr>
+        <tr><td>Copilot CLI</td><td><span class="badge mid">规则备好，程序未上报</span></td><td class="ev">copilot --resume &lt;uuid&gt;（57 kept / 10 dropped）</td></tr>
+        <tr><td>Crush</td><td><span class="badge mid">规则备好，程序未上报</span></td><td class="ev">crush --session &lt;uuid&gt;（8 kept / 6 dropped）</td></tr>
+      </tbody>
+    </table>
+
+    <h4 class="sub">11 种不恢复的情形</h4>
+    <div class="note">
+      <p>以下情形 Rex 不会恢复程序（文档 customize_resume-rules.md &amp; features_session-restore.md 合计）：</p>
+      <p><b>①</b> 规则不信任该命令；<b>②</b> <code>init.lua</code> 出错未完整加载（信任为零）；<b>③</b> 程序指名的目录已消失；<b>④</b> Rex 已尝试恢复过一次（<b>绝不试第二次</b>）；<b>⑤</b> shell 不在支持列表（bash/zsh/fish/nushell/sh/ash/dash/ksh/mksh/oksh/pdksh/yash）；<b>⑥</b> 以 root 运行该 server；<b>⑦</b> Windows 以 SYSTEM 运行；<b>⑧</b> 跑在非 shell 包装器下（如沙箱）；<b>⑨</b> <code>claude -p</code> 这类无会话可恢复的调用；<b>⑩</b> 用户主动退出（约 2 秒后记录消失）；<b>⑪</b> server 停止时无规则信任该命令。</p>
+    </div>
+
+    <h4 class="sub">存储与权限</h4>
+    <table>
+      <thead><tr><th>平台</th><th>状态目录</th></tr></thead>
+      <tbody>
+        <tr><td>Linux / FreeBSD (个人 server)</td><td class="ev">~/.local/state/rex 或 $XDG_STATE_HOME/rex</td></tr>
+        <tr><td>macOS &amp; Mac App</td><td class="ev">~/Library/Application Support/rex</td></tr>
+        <tr><td>Windows</td><td class="ev">%LocalAppData%\rex</td></tr>
+        <tr><td>共享 server</td><td class="ev">/var/lib/rex（FreeBSD: /var/db/rex）</td></tr>
+      </tbody>
+    </table>
+    <div class="note red" style="margin-top:14px">
+      <p><b>安全注意：</b>保存的命令是<b>明文</b>，可能含密钥（如传给 Claude Code 的 system prompt）。文件权限 0600、目录 0700，仅 server 所属账号可读，但需人工保证宿主机安全。</p>
+      <p>server 日志只记程序名，<b>从不记命令</b>。</p>
+    </div>
+
+    <h4 class="sub">调试方法</h4>
+    <pre>rex block call -b "$REX_BLOCK" program_resume_records
+# 返回 records：owner / program / cwd / reported_at / chosen / trusted / rule / command
+# untrusted_reason ∈ no_rule / dir_not_allowed / flag_not_listed / flag_value /
+#                    word_excepted / extra_argument / flags_differ / program_differs /
+#                    wrapped / launch_unreadable / config_incomplete</pre>
+  </section>
+
+  <!-- ========== 04 两大开放协议 ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">04</span><h2>两大开放协议</h2></div>
+    <p class="lead">Rex 发布了两个开放终端协议，任何终端都可以实现，程序无需依赖 Rex 专有 API。</p>
+
+    <h4 class="sub">Program Status Protocol（OSC 7501）</h4>
+    <div class="cc">
+      <h3>目标：程序告诉终端它在做什么</h3>
+      <p>程序自报状态，呈现由终端决定，不绑定 GUI 术语。已有的 OSC 9;4 只能说忙/不忙，OSC 7501 把状态细化为六种，并支持多条记录（嵌套进度树）。</p>
+    </div>
+    <table style="margin-bottom:16px">
+      <thead><tr><th style="width:16%">state 值</th><th>含义</th><th style="width:30%">生命周期</th></tr></thead>
+      <tbody>
+        <tr><td><code>idle</code></td><td>静止，等待用户下一条指令</td><td>直到被替换或清除</td></tr>
+        <tr><td><code>working</code></td><td>运行中，可携带 progress</td><td>直到替换、清除、进程退出或下一个 shell 提示符</td></tr>
+        <tr><td><code>done</code></td><td>完成一件事，结果等待查看</td><td>存活过进程退出和 shell 提示符，直到替换或清除</td></tr>
+        <tr><td><code>blocked</code></td><td>等待用户操作，kind 说明类型</td><td>同 working</td></tr>
+        <tr><td><code>error</code></td><td>失败并停止</td><td>同 done</td></tr>
+        <tr><td><code>clear</code></td><td>不是状态，移除指定记录</td><td>立即生效</td></tr>
+      </tbody>
+    </table>
+    <pre>ESC ] 7501 ; state=blocked:kind=permission:app=terraform:msg=&lt;base64&gt; ESC \
+# 特性探测
+OSC 7501 ; ? ST
+# 终端回复
+OSC 7501 ; ? : states=idle,working,done,blocked,error : kinds=permission,question,auth ST</pre>
+    <div class="note">
+      <p><b>硬限制：</b>整条序列 <b>4096 字节</b>（最大合法报告 &lt;3300 字节）；每终端 <b>256 条记录</b>（至少须支持 64 条），超出时移除最久未更新的记录；<code>state</code> 未识别值导致<b>整条报告被忽略</b>（新状态在旧终端上不会误当 idle）。</p>
+    </div>
+
+    <h4 class="sub">Program Resume Protocol（OSC 7577）</h4>
+    <div class="cc">
+      <h3>目标：程序告诉终端「如何重新拉起我」</h3>
+      <p>程序上报 pid、time、argv（base64 列表）和 mac（SHA-256 防伪哈希）。终端校验哈希后决定接受或拒绝。接受即存为 record；server 重启时用 argv 重启该程序。规范不规定终端的信任模型，把裁量权留给终端（Rex 的做法见 §03 信任规则）。</p>
+    </div>
+    <pre>ESC ] 7577 ; pid=74877:time=1795543200:argv=bnZpbQ==...:mac=&lt;sha256hex&gt; ESC \
+# argv 解码形如：nvim -S /home/user/.local/state/nvim/sessions/8f2c1d.vim</pre>
+    <table>
+      <thead><tr><th>必填 key</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><code>pid</code></td><td>上报进程的 PID，格式 <code>[1-9][0-9]*</code></td></tr>
+        <tr><td><code>time</code></td><td>Unix epoch 秒，终端会校验与自身时钟的偏差</td></tr>
+        <tr><td><code>argv</code></td><td>恢复命令，base64 元素以逗号分隔，第一个元素为程序名或绝对路径</td></tr>
+        <tr><td><code>mac</code></td><td>SHA-256(body + ":" + OSC7577_TOKEN)，必须是最后一个 key</td></tr>
+      </tbody>
+    </table>
+    <div class="note" style="margin-top:12px">
+      <p><b>安全机制：</b>终端在每个伪终端的初始环境里注入 <code>OSC7577_TOKEN</code>（22–64 字节随机字符串），每个 pane 独立 token，防止 raw output 或远程主机注入假 resume 命令。</p>
+    </div>
+  </section>
+
+  <!-- ========== 05 自动化三件套 ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">05</span><h2>自动化三件套</h2></div>
+    <p class="lead">CLI、Lua、Server API 三层分工清晰，共享同一套 session/block/window ID 体系。</p>
+
+    <div class="stat-row">
+      <div class="stat"><b>112</b><span>CLI 命令条目</span></div>
+      <div class="stat"><b>82</b><span>API 方法</span></div>
+      <div class="stat"><b>35</b><span>Lua API 条目</span></div>
+      <div class="stat"><b>31</b><span>事件</span></div>
+    </div>
+
+    <table>
+      <thead><tr><th>层</th><th>适合场景</th><th>规模</th><th>一手证据</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>rex</code> CLI</td>
+          <td>shell 脚本、CI、agent 调用；外部程序无需 Lua</td>
+          <td>112 条，6 分组</td>
+          <td class="ev">reference_cli.md · Common 18 / Layout 5 / Resources 34 / Automation 7 / Server 27 / Other 21</td>
+        </tr>
+        <tr>
+          <td>Lua scripts &amp; config</td>
+          <td>长驻监听事件、自定义 action、键绑定；单连接高效</td>
+          <td>35 个 API 条目，Lua 5.1</td>
+          <td class="ev">reference_lua.md · rex.on / rex.exec / rex.session.* / rex.call / rex.layout.*</td>
+        </tr>
+        <tr>
+          <td>Server API</td>
+          <td>任意语言调用；API 文档由 server 自己提供，永远与 server 版本一致</td>
+          <td>82 方法，按前缀分组</td>
+          <td class="ev">reference_api.md · session 43 / server 17 / client 10 / hosts 3 / block 3 / ...</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ========== 06 CLI 深读 ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">06</span><h2>CLI 深读</h2></div>
+    <p class="lead">rex CLI 是自动化与 agent 编排的第一入口。这里抽取最有实用价值的若干设计细节。</p>
+
+    <h4 class="sub">目标解析顺序（命中即停）</h4>
+    <div class="tax">
+      <div class="tax-row"><div class="tax-label">① 完整 ID</div><div class="tax-body"><code>session:01a10cf3-...</code> 精确匹配</div></div>
+      <div class="tax-row"><div class="tax-label">② label</div><div class="tax-body">大小写不敏感，歧义时报 <code>Error: session target "work" is ambiguous</code></div></div>
+      <div class="tax-row"><div class="tax-label">③ 位置</div><div class="tax-body">从 1 开始，window 按 tab 顺序编号，<code>-w 2</code> = 第二个 tab</div></div>
+      <div class="tax-row"><div class="tax-label">④ ID 后缀</div><div class="tax-body">ID 末尾至少 4 字符即可匹配</div></div>
+    </div>
+
+    <h4 class="sub">退出码</h4>
+    <table>
+      <thead><tr><th style="width:60px">码</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>成功</td></tr>
+        <tr><td>1</td><td>失败</td></tr>
+        <tr><td>2</td><td>命令行无效</td></tr>
+        <tr><td>3</td><td>目标未找到或歧义</td></tr>
+        <tr><td>4</td><td>server 不可达</td></tr>
+        <tr><td>130</td><td>被中断（Ctrl+C）</td></tr>
+        <tr><td>程序自身退出码</td><td><code>rex wait</code> 与 <code>rex run --wait</code> 返回被等待程序的退出码，即使与 rex 自身错误码重叠</td></tr>
+      </tbody>
+    </table>
+
+    <h4 class="sub">--json 契约</h4>
+    <table>
+      <thead><tr><th>命令</th><th>关键 JSON 字段</th></tr></thead>
+      <tbody>
+        <tr><td><code>rex ls --json</code></td><td class="ev">{"sessions":[{"session_id":"session:01a10cf3-...","label":"Research"}]}</td></tr>
+        <tr><td><code>rex split --json</code></td><td class="ev">anchor_block_id / block_ids[0] / split_ids[0] / revision</td></tr>
+        <tr><td><code>rex new --json</code></td><td class="ev">.session_id</td></tr>
+        <tr><td><code>rex run --json</code></td><td class="ev">.block_ids[0] 与 .window_id</td></tr>
+      </tbody>
+    </table>
+
+    <h4 class="sub">高频命令速查（部分）</h4>
+    <div class="filters" role="group" aria-label="CLI 分组筛选" data-target="tbl-cli">
+      <button data-f="all" aria-pressed="true">全部</button>
+      <button data-f="layout" aria-pressed="false">布局</button>
+      <button data-f="io" aria-pressed="false">输入输出</button>
+      <button data-f="auto" aria-pressed="false">自动化</button>
+      <button data-f="server" aria-pressed="false">Server</button>
+      <button data-f="agent" aria-pressed="false">Agent</button>
+    </div>
+    <table id="tbl-cli">
+      <thead><tr><th style="width:38%">命令</th><th style="width:14%">分类</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr data-v="layout"><td><code>rex new [LABEL] [-- COMMAND...]</code></td><td><span class="badge ok">布局</span></td><td>创建 session，含一个 window 和一个终端</td></tr>
+        <tr data-v="layout"><td><code>rex split [flags] [-- COMMAND...]</code></td><td><span class="badge ok">布局</span></td><td>在 focused block 右侧（默认）拆分，支持 above/below/left/right，<code>--wait</code> 返回程序退出码</td></tr>
+        <tr data-v="layout"><td><code>rex run [flags] -- COMMAND...</code></td><td><span class="badge ok">布局</span></td><td>在新 window 里创建 block 运行命令</td></tr>
+        <tr data-v="layout"><td><code>rex kill SESSION...</code></td><td><span class="badge ok">布局</span></td><td>销毁 session，结束其全部程序</td></tr>
+        <tr data-v="io"><td><code>rex send [TEXT]</code></td><td><span class="badge mid">输入输出</span></td><td>原样发送文本，<b>不加换行</b>；想回车需 <code>rex send-key enter</code>；支持 stdin</td></tr>
+        <tr data-v="io"><td><code>rex send-key KEY...</code></td><td><span class="badge mid">输入输出</span></td><td>用 Rex 键位语法发送按键；按美式布局解释；可重复 <code>--action press/release/repeat</code></td></tr>
+        <tr data-v="io"><td><code>rex capture</code></td><td><span class="badge mid">输入输出</span></td><td>打印屏幕 + scrollback（约 64 MiB ≈ 10 万行 80 列）；<code>--format text|html|vt</code>；<code>--trim</code>；<code>--unwrap</code></td></tr>
+        <tr data-v="io"><td><code>rex open URL|FILE...</code></td><td><span class="badge mid">输入输出</span></td><td>在<b>客户端</b>机器上打开 URL/文件，可用作 <code>$BROWSER</code>；<code>REX_BROWSER=off</code> 禁用</td></tr>
+        <tr data-v="io"><td><code>rex cp [-r] SRC... DEST</code></td><td><span class="badge mid">输入输出</span></td><td>server 侧路径加 <code>:</code> 前缀；依赖 fs block，<code>--no-fs</code> 的 server 不可用</td></tr>
+        <tr data-v="auto"><td><code>rex do (ACTION|SCRIPT|-e CODE)</code></td><td><span class="badge no">自动化</span></td><td>执行 action 名或 Lua 脚本（文件/inline/-读 stdin）；<code>KEY=VALUE</code> 传 args</td></tr>
+        <tr data-v="auto"><td><code>rex events [-s SESSION] [--all]</code></td><td><span class="badge no">自动化</span></td><td>流式输出 server 事件；<code>--json</code> 每行一对象</td></tr>
+        <tr data-v="auto"><td><code>rex wait TARGET [--for 10m]</code></td><td><span class="badge no">自动化</span></td><td>等待 block/window/session 结束；超时退出码 1</td></tr>
+        <tr data-v="auto"><td><code>rex api call|list|describe</code></td><td><span class="badge no">自动化</span></td><td>直接调用 Server API；<code>describe</code> 打印 JSON Schema 和示例</td></tr>
+        <tr data-v="server"><td><code>rex server run|start|status|stop</code></td><td><span class="badge" style="background:#f4f1ec;color:var(--ink)">Server</span></td><td>管理 server 生命周期；<code>start</code> 重复调用幂等</td></tr>
+        <tr data-v="server"><td><code>rex server tailscale on|off|login|logout</code></td><td><span class="badge" style="background:#f4f1ec;color:var(--ink)">Server</span></td><td>管理内置 Tailscale 节点</td></tr>
+        <tr data-v="server"><td><code>rex server install [SSH://HOST]</code></td><td><span class="badge" style="background:#f4f1ec;color:var(--ink)">Server</span></td><td>注册开机自启服务；本地或远程（via SSH）均可</td></tr>
+        <tr data-v="server"><td><code>rex config check [PATH]</code></td><td><span class="badge" style="background:#f4f1ec;color:var(--ink)">Server</span></td><td>只加载不生效；有错退出码 1；输出 bindings/actions/settings/resume rules</td></tr>
+        <tr data-v="server"><td><code>rex config reload</code></td><td><span class="badge" style="background:#f4f1ec;color:var(--ink)">Server</span></td><td>使 server 重读 init.lua 并通知所有 client；<b>远程连接被拒绝</b></td></tr>
+        <tr data-v="agent"><td><code>rex skill setup [--agent NAME]</code></td><td><span class="badge ok">Agent</span></td><td>为 Claude Code / Codex / OpenCode / Pi 装 skill + hook</td></tr>
+        <tr data-v="agent"><td><code>rex skill status|show|remove</code></td><td><span class="badge ok">Agent</span></td><td>查看状态（current/outdated/missing/foreign/unreadable/unsupported）；打印 guide；卸载</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note" style="margin-top:16px">
+      <p><b>PATH 坑：</b>Rex 打开终端时把 server 的 rex 目录置于 PATH 最前并设 <code>REX_BIN_DIR</code>。若 shell 启动文件硬设固定 PATH，这次置前会丢失。修复（bash/zsh）：</p>
+      <p><code>if [ -n "$REX_BIN_DIR" ]; then export PATH="$REX_BIN_DIR:$PATH"; fi</code></p>
+      <p>fish：<code>fish_add_path --path --prepend --move $REX_BIN_DIR</code></p>
+    </div>
+  </section>
+
+  <!-- ========== 07 Lua 配置 ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">07</span><h2>Lua 配置</h2></div>
+    <p class="lead">Rex 的配置语言是 Lua 5.1；全标准库可用，<code>io.popen</code> 与 <code>os.execute</code> 除外（改用 <code>rex.exec</code>）。配置文件与脚本共享同一套 rex.* API，但各函数的作用域有差异。</p>
+
+    <h4 class="sub">绑定、序列、模式三层模型</h4>
+    <div class="grid3">
+      <div class="box">
+        <div class="pill">键绑定 rex.bind</div>
+        <h3>单键或函数</h3>
+        <p><code>rex.bind("cmd+e", "pane.zoom")</code><br>
+        <code>rex.bind("shift+cmd+d", "pane.split", { direction="down" })</code><br>
+        绑定函数：<code>fn(ctx, ev)</code> 返回 <code>true</code> 才算已处理。修饰键别名：cmd=command/super/meta/win，ctrl=control，alt=opt/option。</p>
+      </div>
+      <div class="box">
+        <div class="pill">键序列 Key Sequence</div>
+        <h3>多键组合</h3>
+        <p><code>rex.bind("ctrl+b>c", "client.tab.new")</code><br>
+        <code>></code> 连接，可多段（<code>ctrl+x>ctrl+k>s</code>）。同一个键不能既是动作又是前缀，<b>新者赢</b>。<code>rex.unbind("ctrl+b")</code> 不移除 <code>ctrl+b></code> 开头的序列。</p>
+      </div>
+      <div class="box">
+        <div class="pill">键模式 Key Mode</div>
+        <h3>临时键表</h3>
+        <p><code>rex.bind("resize/left", ...)</code><br>
+        绑定即创建模式。<code>client.mode.enter/exit/exit_all</code> 切换。<code>once=true</code> 执行一次自动退。<code>exclusive=true</code> 独占。最近进入优先，Esc 退出（除非被绑定）。</p>
+      </div>
+    </div>
+
+    <h4 class="sub">自定义 Action</h4>
+    <div class="cc">
+      <h3><code>rex.action{ name, title, run, args, ... }</code></h3>
+      <p>name 只能小写字母/数字/下划线，<b>不能含点</b>（点是客户端/block 动作的命名空间标志）。args 类型：string/number/integer/boolean/object/array/any，尾缀 <code>?</code> 可选，也可直接给 JSON Schema Lua 表。触发方式：键绑定 / 命令面板 / <code>rex do scratch</code>。<code>rex.invoke</code> 嵌套调用（最深 16 层）。</p>
+    </div>
+    <pre>rex.action{
+  name  = "dev_layout",
+  title = "Open Dev Layout",
+  args  = { file = "string", ratio = "number?" },
+  run   = function(ctx, args)
+    local w, err = rex.session.new_window{
+      layout = rex.layout.horizontal(args.ratio or 0.5,
+        rex.layout.block{ flavor = "com.superlogical.terminal.shell" },
+        rex.layout.block{
+          flavor  = "com.superlogical.terminal.shell",
+          options = { command = { "tail", "-f", args.file } },
+        }),
+    }
+    if err ~= nil then error(err, 0) end
+  end,
+}
+
+rex.bind("shift+cmd+n", "dev_layout")</pre>
+
+    <h4 class="sub">Custom UI（交互提示）</h4>
+    <div class="cc">
+      <h3>rex.ui.input / rex.ui.pick</h3>
+      <p><code>rex.ui.input{title, placeholder, value, confirm, timeout}</code> 取一行文本；<code>rex.ui.pick{..., items}</code> 显示列表选一项。提问在命令面板里发生，等待期间不阻塞其它键与事件，用户花的时间<b>不计入动作时限</b>。默认超时 <b>300 秒</b>，最大 3600。<code>items</code> 最多 2000 条，图标名限定 16 个。<code>multiple=true</code> 多选；<code>allow_other=true</code> 允许自由输入（不能与 multiple 同用）。</p>
+    </div>
+    <div class="note red">
+      <p><b>限制：</b>只能在能被暂停的地方提问，即 action 的 <code>run</code> 函数及其直接被调用的函数。不行的地方：直接绑到键的函数、<code>rex.on</code> 注册的 handler、配置文件顶层、经过 <code>pcall/xpcall</code> 的函数。要按键提问，把键绑到 action 名再让 action 调 <code>rex.ui.input</code>。</p>
+    </div>
+
+    <h4 class="sub">配置调试入口</h4>
+    <pre>rex config check            # 只加载不生效；有错退出 1
+rex config check ~/draft.lua # 检查指定路径
+rex config reload            # 使 server 重读文件；远程连接被拒绝</pre>
+    <div class="note">
+      <p><b>错误处理规则：</b>单个 <code>rex.bind</code> 用错被跳过，其余绑定仍加载。Lua <b>语法错误</b>导致整体加载失败；reload 时 server 保留上一次成功加载的绑定与 actions。</p>
+    </div>
+  </section>
+
+  <!-- ========== 08 事件系统 ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">08</span><h2>事件系统</h2></div>
+    <p class="lead">共 31 个事件，分三类：Session 12 / Terminal 11 / Server 8。CLI 以 <code>rex events</code> 流式输出，Lua 以 <code>rex.on</code> 注册处理器。Rex 从不校验事件名，新版只增不删；对未知字段应忽略。</p>
+
+    <div class="filters" role="group" aria-label="事件类型筛选" data-target="tbl-ev">
+      <button data-f="all" aria-pressed="true">全部 31</button>
+      <button data-f="session" aria-pressed="false">Session 12</button>
+      <button data-f="terminal" aria-pressed="false">Terminal 11</button>
+      <button data-f="server" aria-pressed="false">Server 8</button>
+    </div>
+    <table id="tbl-ev">
+      <thead><tr><th style="width:36%">事件名</th><th style="width:12%">类别</th><th>主要字段</th></tr></thead>
+      <tbody>
+        <tr data-v="session"><td><code>window_created</code></td><td><span class="badge ok">Session</span></td><td><code>window_id</code>, <code>label</code></td></tr>
+        <tr data-v="session"><td><code>window_closed</code></td><td><span class="badge ok">Session</span></td><td><code>window_id</code></td></tr>
+        <tr data-v="session"><td><code>window_label_changed</code></td><td><span class="badge ok">Session</span></td><td><code>window_id</code>, <code>label</code></td></tr>
+        <tr data-v="session"><td><code>active_window_changed</code></td><td><span class="badge ok">Session</span></td><td><code>window_id</code></td></tr>
+        <tr data-v="session"><td><code>block_created</code></td><td><span class="badge ok">Session</span></td><td><code>block_id</code></td></tr>
+        <tr data-v="session"><td><code>block_closed</code></td><td><span class="badge ok">Session</span></td><td><code>block_id</code></td></tr>
+        <tr data-v="session"><td><code>session_label_changed</code></td><td><span class="badge ok">Session</span></td><td><code>label</code></td></tr>
+        <tr data-v="session"><td><code>session_view_changed</code></td><td><span class="badge ok">Session</span></td><td><code>revision</code>；几乎跟在每个结构变更事件后，处理它可响应任意布局变化</td></tr>
+        <tr data-v="session"><td><code>client_connected</code></td><td><span class="badge ok">Session</span></td><td><code>client_id</code>, <code>principal</code>, <code>connected_at</code></td></tr>
+        <tr data-v="session"><td><code>client_disconnected</code></td><td><span class="badge ok">Session</span></td><td><code>client_id</code>, <code>principal</code></td></tr>
+        <tr data-v="session"><td><code>client_connection_changed</code></td><td><span class="badge ok">Session</span></td><td><code>client_id</code>, <code>principal</code>, <code>connection_state</code></td></tr>
+        <tr data-v="session"><td><code>creator_changed</code></td><td><span class="badge ok">Session</span></td><td>session 可创建的 block 类型变化时触发</td></tr>
+        <tr data-v="terminal"><td><code>terminal.child_exited</code></td><td><span class="badge mid">Terminal</span></td><td><code>exit_code</code>；<b>只针对终端启动的程序</b>（通常是 shell），不针对 shell 里每条命令</td></tr>
+        <tr data-v="terminal"><td><code>terminal.pwd_changed</code></td><td><span class="badge mid">Terminal</span></td><td><code>pwd</code>（<code>file://</code> URL）, <code>owner</code></td></tr>
+        <tr data-v="terminal"><td><code>terminal.title_changed</code></td><td><span class="badge mid">Terminal</span></td><td><code>title</code>, <code>owner</code></td></tr>
+        <tr data-v="terminal"><td><code>terminal.bell</code></td><td><span class="badge mid">Terminal</span></td><td>无额外字段</td></tr>
+        <tr data-v="terminal"><td><code>terminal.process_changed</code></td><td><span class="badge mid">Terminal</span></td><td><code>generation</code>, <code>foreground</code>, <code>ancestors</code></td></tr>
+        <tr data-v="terminal"><td><code>terminal.desktop_notification</code></td><td><span class="badge mid">Terminal</span></td><td><code>title</code>, <code>body</code></td></tr>
+        <tr data-v="terminal"><td><code>terminal.progress_report</code></td><td><span class="badge mid">Terminal</span></td><td><code>state</code>, <code>progress</code></td></tr>
+        <tr data-v="terminal"><td><code>terminal.clipboard_written</code></td><td><span class="badge mid">Terminal</span></td><td><code>text</code></td></tr>
+        <tr data-v="terminal"><td><code>terminal.program_status_changed</code></td><td><span class="badge mid">Terminal</span></td><td><code>id</code>, <code>record</code>, <code>reason</code></td></tr>
+        <tr data-v="terminal"><td><code>terminal.program_status_removed</code></td><td><span class="badge mid">Terminal</span></td><td><code>ids</code>, <code>reason</code></td></tr>
+        <tr data-v="terminal"><td><code>terminal.program_resume_changed</code></td><td><span class="badge mid">Terminal</span></td><td><code>records</code>, <code>reason</code>（∈ report/clear/rejected/owner_exited/rules_changed）；<b>故意不含 command</b>，要读命令须调 <code>program_resume_records</code> 方法</td></tr>
+        <tr data-v="server"><td><code>session_created</code></td><td><span class="badge no">Server</span></td><td><code>session</code>（含 session_id 和 label 的 table）</td></tr>
+        <tr data-v="server"><td><code>session_destroyed</code></td><td><span class="badge no">Server</span></td><td><code>session_id</code></td></tr>
+        <tr data-v="server"><td><code>client_joined</code></td><td><span class="badge no">Server</span></td><td><code>client</code></td></tr>
+        <tr data-v="server"><td><code>client_left</code></td><td><span class="badge no">Server</span></td><td><code>client_id</code></td></tr>
+        <tr data-v="server"><td><code>client_changed</code></td><td><span class="badge no">Server</span></td><td><code>client</code></td></tr>
+        <tr data-v="server"><td><code>keymap_changed</code></td><td><span class="badge no">Server</span></td><td><code>generation</code>, <code>hash</code>（配置文件重新加载时触发）</td></tr>
+        <tr data-v="server"><td><code>hosts_changed</code></td><td><span class="badge no">Server</span></td><td><code>hash</code></td></tr>
+        <tr data-v="server"><td><code>tailscale_status_changed</code></td><td><span class="badge no">Server</span></td><td>无额外字段</td></tr>
+      </tbody>
+    </table>
+
+    <h4 class="sub">CLI 事件范围</h4>
+    <table>
+      <thead><tr><th>命令</th><th>覆盖范围</th></tr></thead>
+      <tbody>
+        <tr><td><code>rex events</code></td><td>session 创建/销毁/变更</td></tr>
+        <tr><td><code>rex events -s SESSION</code></td><td>单 session 全部事件（含 terminal 事件）</td></tr>
+        <tr><td><code>rex events --all</code></td><td>全部事件（含客户端进出）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ========== 09 部署与平台矩阵 ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">09</span><h2>部署与平台矩阵</h2></div>
+    <p class="lead">Rex Server 支持 Linux / FreeBSD / Windows / macOS（内置）。三种 server 模式决定「谁在跑、谁能连」。</p>
+
+    <h4 class="sub">Server 三模式（Linux / FreeBSD）</h4>
+    <table>
+      <thead><tr><th>模式</th><th>适合场景</th><th>运行账号</th><th>启动方式</th></tr></thead>
+      <tbody>
+        <tr><td><b>Personal</b></td><td>只有你一人使用</td><td>你的账号</td><td>任意 <code>rex</code> 命令自动拉起；<code>rex server start</code> 常驻；空闲约 10 秒自停</td></tr>
+        <tr><td><b>Shared</b></td><td>几个信任的人共用同一账号</td><td><code>rex</code> 系统账号</td><td><code>rex.service</code> 或 <code>rex.socket</code> 按需启动</td></tr>
+        <tr><td><b>Login</b></td><td>多人各自账号登录</td><td>root 识别身份 → 派发各账号 server</td><td><code>rex-login-server.service</code> 或 socket 按需启动</td></tr>
+      </tbody>
+    </table>
+    <div class="note" style="margin-top:10px">
+      <p>Shared 与 Login 两种模式<b>不能同时运行</b>，共用 <code>/run/rex</code>。Personal server 可与任意一种并存。Windows 只有 Personal 模式。</p>
+    </div>
+
+    <h4 class="sub">远程访问路径</h4>
+    <table>
+      <thead><tr><th>方式</th><th>前提</th><th>身份识别</th><th>适用 server 模式</th></tr></thead>
+      <tbody>
+        <tr><td>SSH（推荐）</td><td>机器上有 sshd</td><td class="yes">✔ 是</td><td>Personal / Shared</td></tr>
+        <tr><td>内置 Tailscale（<code>--tailscale</code>）</td><td>Tailscale 账号</td><td class="yes">✔ 是</td><td>Personal / Shared</td></tr>
+        <tr><td>Tailscale Serve</td><td>机器已装 Tailscale</td><td class="yes">✔ 是</td><td>Shared / Login</td></tr>
+        <tr><td>tailnet 直听（<code>--extra-listen tailnet://:7297</code>）</td><td>机器已装 Tailscale</td><td class="yes">✔ 是</td><td>Shared / Login</td></tr>
+        <tr><td>明文 HTTP（<code>--allow-anonymous</code>）</td><td>无</td><td class="no">✗ 否（<b>极危险</b>）</td><td>所有模式</td></tr>
+      </tbody>
+    </table>
+
+    <h4 class="sub">安装与已知坑</h4>
+    <div class="cc">
+      <h3>Linux 安装脚本</h3>
+      <p><code>curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh -s -- --channel stable</code></p>
+      <p>已知坑：Debian/Ubuntu 有同名 Perl 包 <code>(R)?ex</code>，需先处理；Ubuntu 18.04 的 OpenSSH 7.6 不支持 ssh_config.d <code>Include</code>；Fedora 先 <code>dnf remove Rex</code>；Amazon Linux 2 只装二进制。</p>
+    </div>
+    <div class="cc">
+      <h3>Windows server</h3>
+      <p>只有 Personal 模式；不支持 shared/login、<code>--socket-mode</code>、<code>tailnet-serve://</code>、<code>login-server://</code>、<code>rex terminfo setup</code>。<code>rex server install</code> 建 <code>RexServer-&lt;SID&gt;</code> Windows 服务；<code>--user</code> 写 HKCU Run 开机启动。首次监听 TCP 需在防火墙弹窗点 Allow。</p>
+    </div>
+    <div class="cc">
+      <h3>重要 server run flag 摘要</h3>
+      <p><code>--restore=false</code> 不恢复也不保存；<code>--no-fs</code> 去掉 fs block 禁止 <code>rex cp</code>；<code>--max-sessions 64</code>（默认）/ <code>--max-blocks 1024</code>；<code>--log-max-size 50MiB</code>；<b>监听失败整个 server 不启动</b>（如 tailnet-serve 或 login-server 配置有误）。</p>
+    </div>
+  </section>
+
+  <!-- ========== 10 隐私与遥测 ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">10</span><h2>隐私与遥测</h2></div>
+    <p class="lead">Rex 对隐私的定义相当清晰，官方文档 reference_privacy.md 给出了逐条出站连接说明。</p>
+
+    <table>
+      <thead><tr><th>连接类型</th><th>触发条件</th><th>发送内容</th><th>可关闭？</th></tr></thead>
+      <tbody>
+        <tr><td>更新检查</td><td>Rex for Mac 启动时 + 每天一次</td><td>IP、UA（如 <code>Rex Beta/0.1.0 Sparkle/2.9.6</code>）；不含账号/设备/系统 profile</td><td class="no">✗ 不可关闭</td></tr>
+        <tr><td>崩溃上报</td><td>仅 Rex for iOS；Settings › Privacy &amp; Security › Analytics &amp; Improvements 开启后</td><td>机型/iOS 版/app 版/崩溃位置；不含服务器列表/名称/布局/终端内容</td><td class="yes">✔ 关设置即停</td></tr>
+        <tr><td>包更新</td><td>Linux/WinGet 随包管理器；Nix 更新 flake 时</td><td>常规 IP/UA</td><td class="yes">✔ 不运行包管理器即不触发</td></tr>
+        <tr><td>内置 Tailscale</td><td>手动开启 <code>--tailscale</code> 时</td><td>连 Tailscale 协调/中继服务器；上传自身日志与客户端指标（非终端内容），受 Tailscale 隐私政策</td><td class="yes">✔ 不用即不触发</td></tr>
+        <tr><td>远程 server 连接</td><td>用户手动添加的 server</td><td>仅连所添加的服务器，不扫描局域网</td><td class="yes">✔ 移除 server 即停</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note" style="margin-top:14px">
+      <p><b>硬边界：</b>Mac 内置 server 只走 Unix socket，启动时无任何网络监听、不经 Tailscale。默认设置下 <code>rex server</code> / <code>rex</code> CLI 无任何出站连接（CLI 仅在 <code>-S</code>、<code>REX_SERVER</code>、<code>rex home</code>、<code>rex hosts</code> 指定 server 时才建连接）。Rex 内运行的程序自行联网，不在本文档范围。</p>
+      <p><b>Windows WinGet 源：</b>该源声明不支持 product codes/names/publishers，故 winget 不上报已装程序，源不记录查询——比普通 winget 源更隐私。</p>
+    </div>
+
+    <div class="cc">
+      <h3>Rex 自身不收集遥测</h3>
+      <p>无用量分析、无自有崩溃上报、无账号或许可证校验。这句话在官方文档里原文是 "Rex does not collect telemetry."</p>
+    </div>
+  </section>
+
+  <!-- ========== 11 Agent 支持 ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">11</span><h2>Agent 支持</h2></div>
+    <p class="lead"><code>rex skill setup</code> 把 Rex 变成 coding agent 的原生操控界面；一行命令，装好 skill 与 hook。</p>
+
+    <h4 class="sub">支持的 Agent</h4>
+    <table>
+      <thead><tr><th>Agent</th><th>Skill 路径</th><th>Hook</th></tr></thead>
+      <tbody>
+        <tr><td>Claude Code</td><td class="ev">~/.claude/skills/rex</td><td><code>~/.claude/settings.json</code>（会话开始时告知 agent 它在 Rex 中）</td></tr>
+        <tr><td>Codex</td><td class="ev">~/.agents/skills/rex</td><td><code>~/.codex/hooks.json</code>（需在 Codex 里 <code>/hooks</code> 批准）</td></tr>
+        <tr><td>OpenCode</td><td class="ev">~/.agents/skills/rex</td><td>无 hook</td></tr>
+        <tr><td>Pi</td><td class="ev">~/.agents/skills/rex</td><td>无 hook</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note" style="margin-top:14px">
+      <p>跟随 <code>CLAUDE_CONFIG_DIR</code>、<code>CODEX_HOME</code> 等环境变量。<code>rex skill status</code> 六种状态：current / outdated / missing / foreign（需 <code>--force</code>）/ unreadable / unsupported。<code>rex skill remove</code> 只移除 Rex 自己装的东西，不动其他 agent 配置。</p>
+    </div>
+
+    <div class="cc">
+      <h3>Agent 在 Rex 终端里跑时的 session 选择规则</h3>
+      <p><b>名字永远优先于位置</b>。用户说「这里/在你旁边」或不说话 → agent 自己的 session；「聚焦的 pane/当前 tab」→ 用户正查看的 session 里聚焦的 pane；给名字 → 该 label 的 session/tab/pane。Agent 在 Rex 终端里跑时有 <code>REX_BLOCK</code>，表示 agent 自身的 block ID。</p>
+    </div>
+
+    <h4 class="sub">典型 Agent 自动化脚本模式</h4>
+    <pre># 在 agent 外部：创建一个 split 供 agent 使用
+block=$(rex split --json -- bash | jq -r '.block_ids[0]')
+
+# 等 agent 启动完成（等待 session 有某个 label）
+rex wait "$block" --for 30m
+
+# 读取 agent 的输出
+rex capture -b "$block" --trim
+
+# 给 agent 发消息
+rex send -b "$block" "api/sync is failing. Fix it."$'\n'</pre>
+  </section>
+
+  <!-- ========== 12 我的评价 ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">12</span><h2>我的评价</h2></div>
+    <p class="lead">基于官方文档逐条核对后的结论，不带猜测。</p>
+
+    <div class="cc">
+      <h3>适合谁</h3>
+      <p>同时在多台机器（Mac + 构建机/云 VM）跑长时间 coding agent 或 CI 任务、且对 terminal 自动化有实质需求的开发者。<code>rex capture / rex send / rex wait</code> 三件套加上 31 个事件，足够构建完整的 agent 编排工作流，而且不需要额外的编排框架——直接用 shell 脚本或 Lua 脚本即可。</p>
+    </div>
+    <div class="cc">
+      <h3>核心设计判断</h3>
+      <p>Rex 解决的问题是：「session 状态、程序生命周期、自动化 API 三件事，tmux/zellij/iTerm 分别只解决了一件或不完整」。把 server 分离出来让所有 session 在服务端活着，是把这三件事做好的前提。两大开放协议（OSC 7501/7577）的设计尤其扎实：MAC 哈希防止 raw output 注入、records 机制支持嵌套状态树、feature detection 保证向后兼容——这些都是工业级标准文档该有的细节。</p>
+    </div>
+    <div class="cc">
+      <h3>不适合谁</h3>
+      <p>只在本地 macOS 单机用 terminal 写代码、不需要多机或 agent 自动化的用户，Rex 的复杂度可能超过需要。另外 Linux 客户端目前不存在，Android 客户端也还在路上——以 Linux 为主要桌面的开发者暂时只能用 rex CLI 连到 server，没有原生 GUI。</p>
+    </div>
+
+    <h4 class="sub">风险点</h4>
+    <div class="note red">
+      <p><b>明文保存命令：</b>server 把恢复命令明文写进磁盘状态文件（含 system prompt、flag 值），可能含密钥。需保证宿主机磁盘加密和账号安全。</p>
+    </div>
+    <div class="note">
+      <p><b>Resume 信任模型：</b>Rex 不信任程序自报，以规则为准；但规则由 init.lua 控制，init.lua 语法错误会导致信任归零，整批 session 在 server 重启后不恢复程序。</p>
+    </div>
+    <div class="note">
+      <p><b>明文 HTTP 监听：</b><code>--allow-anonymous</code> 旗标注释原文 "every connection gets full access"——每个连接都获全权，调试以外场景极危险，误用后果严重。</p>
+    </div>
+    <div class="note">
+      <p><b>不可关闭的更新检查（Mac）：</b>Rex for Mac 启动时和每天向 Superlogical 更新服务器发一次请求，无关闭选项。仅发 IP 和 UA，但对零出站的网络策略不友好。</p>
+    </div>
+    <div class="note">
+      <p><b>Linux 客户端缺失 / Windows Alpha：</b>主力桌面是 Linux 或 Windows 的用户目前没有完整 GUI 客户端，只能用 CLI。官方声明两者均在开发中。</p>
+    </div>
+    <div class="note">
+      <p><b>产品早期：</b>从镜像文档的修订历史（OSC 7577 于 2026-11-18 出 0.1 初稿，11-24 到 0.4，11-25 即 0.5）可以看出核心协议仍在活跃迭代。生产环境使用前应锁定 channel（<code>stable</code>）并测试 session restore 行为。</p>
+    </div>
+  </section>
+
+  <!-- ========== 13 附录 ========== -->
+  <section>
+    <div class="sec-head"><span class="sec-no">13</span><h2>附录</h2></div>
+    <p class="lead">官方文档镜像 37 页索引（来源：urls.txt），以及规模统计汇总表。</p>
+
+    <h4 class="sub">规模统计</h4>
+    <table>
+      <thead><tr><th>项目</th><th>数量</th><th>来源文件</th></tr></thead>
+      <tbody>
+        <tr><td>官方文档页镜像</td><td>37 页</td><td>docs 目录</td></tr>
+        <tr><td>CLI 命令条目</td><td>112（Common 18 / Layout 5 / Resources 34 / Automation 7 / Server 27 / Other 21）</td><td class="ev">reference_cli.md</td></tr>
+        <tr><td>Server API 方法</td><td>82（session 43 / server 17 / client 10 / hosts 3 / block 3 / target 2 / 其他 4）</td><td class="ev">reference_api.md</td></tr>
+        <tr><td>Lua API 条目</td><td>35</td><td class="ev">reference_lua.md</td></tr>
+        <tr><td>事件总数</td><td>31（Session 12 / Terminal 11 / Server 8）</td><td class="ev">reference_events.md</td></tr>
+        <tr><td>Mac 端 action id</td><td>231（Window 4 / App 22 / Session 13 / Host 6 / Tab 15 / Pane 65 / Keys 3 / Find 3 / View 16 / Settings 84）</td><td class="ev">reference_mac-actions.md</td></tr>
+        <tr><td>iOS 端 action id</td><td>123（Window 3 / App 7 / View 11 / Session 8 / Host 3 / Tab 11 / Pane 48 / Settings 32）</td><td class="ev">reference_ios-actions.md</td></tr>
+        <tr><td>Mac 端设置项</td><td>138（Integrations 2 / Notifications 16 / Server 10 / Interface 49 / General 7 / Themes 4 / Terminal 37 / Remote Hosts 5 / Developer 8）</td><td class="ev">reference_mac-settings.md</td></tr>
+        <tr><td>iOS 端设置项</td><td>46（General 3 / Interface 3 / Themes 3 / Terminal 10 / Keyboard 16 / Remote Hosts 1 / Tailscale 4 / Developer Mode 2 / About 0 / Debug 4）</td><td class="ev">reference_ios-settings.md</td></tr>
+        <tr><td>内置主题</td><td>41 个</td><td>官网 <a href="https://www.superlogical.com/rex" style="color:var(--accent)">superlogical.com/rex</a></td></tr>
+      </tbody>
+    </table>
+
+    <h4 class="sub" style="margin-top:32px">官方文档 37 页索引</h4>
+    <table>
+      <thead><tr><th>#</th><th>文档路径</th><th>本地镜像文件名</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><a href="https://www.superlogical.com/rex/docs/installation" style="color:var(--accent)">installation</a></td><td class="ev">installation.md</td></tr>
+        <tr><td>2</td><td><a href="https://www.superlogical.com/rex/docs/features/session-restore" style="color:var(--accent)">features/session-restore</a></td><td class="ev">features_session-restore.md</td></tr>
+        <tr><td>3</td><td><a href="https://www.superlogical.com/rex/docs/customize/config" style="color:var(--accent)">customize/config</a></td><td class="ev">customize_config.md</td></tr>
+        <tr><td>4</td><td><a href="https://www.superlogical.com/rex/docs/customize/keyboard-shortcuts" style="color:var(--accent)">customize/keyboard-shortcuts</a></td><td class="ev">customize_keyboard-shortcuts.md</td></tr>
+        <tr><td>5</td><td><a href="https://www.superlogical.com/rex/docs/customize/key-sequences" style="color:var(--accent)">customize/key-sequences</a></td><td class="ev">customize_key-sequences.md</td></tr>
+        <tr><td>6</td><td><a href="https://www.superlogical.com/rex/docs/customize/key-modes" style="color:var(--accent)">customize/key-modes</a></td><td class="ev">customize_key-modes.md</td></tr>
+        <tr><td>7</td><td><a href="https://www.superlogical.com/rex/docs/customize/resume-rules" style="color:var(--accent)">customize/resume-rules</a></td><td class="ev">customize_resume-rules.md</td></tr>
+        <tr><td>8</td><td><a href="https://www.superlogical.com/rex/docs/customize/actions" style="color:var(--accent)">customize/actions</a></td><td class="ev">customize_actions.md</td></tr>
+        <tr><td>9</td><td><a href="https://www.superlogical.com/rex/docs/customize/custom-ui" style="color:var(--accent)">customize/custom-ui</a></td><td class="ev">customize_custom-ui.md</td></tr>
+        <tr><td>10</td><td><a href="https://www.superlogical.com/rex/docs/automate/cli" style="color:var(--accent)">automate/cli</a></td><td class="ev">automate_cli.md</td></tr>
+        <tr><td>11</td><td><a href="https://www.superlogical.com/rex/docs/automate/agent-skill" style="color:var(--accent)">automate/agent-skill</a></td><td class="ev">automate_agent-skill.md</td></tr>
+        <tr><td>12</td><td><a href="https://www.superlogical.com/rex/docs/automate/lua-scripts" style="color:var(--accent)">automate/lua-scripts</a></td><td class="ev">automate_lua-scripts.md</td></tr>
+        <tr><td>13</td><td><a href="https://www.superlogical.com/rex/docs/automate/lua-events" style="color:var(--accent)">automate/lua-events</a></td><td class="ev">automate_lua-events.md</td></tr>
+        <tr><td>14</td><td><a href="https://www.superlogical.com/rex/docs/automate/shell-scripting" style="color:var(--accent)">automate/shell-scripting</a></td><td class="ev">automate_shell-scripting.md</td></tr>
+        <tr><td>15</td><td><a href="https://www.superlogical.com/rex/docs/automate/server-api" style="color:var(--accent)">automate/server-api</a></td><td class="ev">automate_server-api.md</td></tr>
+        <tr><td>16</td><td><a href="https://www.superlogical.com/rex/docs/build/program-status" style="color:var(--accent)">build/program-status</a></td><td class="ev">build_program-status.md</td></tr>
+        <tr><td>17</td><td><a href="https://www.superlogical.com/rex/docs/build/program-resume" style="color:var(--accent)">build/program-resume</a></td><td class="ev">build_program-resume.md</td></tr>
+        <tr><td>18</td><td><a href="https://www.superlogical.com/rex/docs/linux/installation" style="color:var(--accent)">linux/installation</a></td><td class="ev">linux_installation.md</td></tr>
+        <tr><td>19</td><td><a href="https://www.superlogical.com/rex/docs/freebsd/installation" style="color:var(--accent)">freebsd/installation</a></td><td class="ev">freebsd_installation.md</td></tr>
+        <tr><td>20</td><td><a href="https://www.superlogical.com/rex/docs/windows/installation" style="color:var(--accent)">windows/installation</a></td><td class="ev">windows_installation.md</td></tr>
+        <tr><td>21</td><td><a href="https://www.superlogical.com/rex/docs/windows/running" style="color:var(--accent)">windows/running</a></td><td class="ev">windows_running.md</td></tr>
+        <tr><td>22</td><td><a href="https://www.superlogical.com/rex/docs/linux/server-modes" style="color:var(--accent)">linux/server-modes</a></td><td class="ev">linux_server-modes.md</td></tr>
+        <tr><td>23</td><td><a href="https://www.superlogical.com/rex/docs/linux/shared-server" style="color:var(--accent)">linux/shared-server</a></td><td class="ev">linux_shared-server.md</td></tr>
+        <tr><td>24</td><td><a href="https://www.superlogical.com/rex/docs/linux/login-server" style="color:var(--accent)">linux/login-server</a></td><td class="ev">linux_login-server.md</td></tr>
+        <tr><td>25</td><td><a href="https://www.superlogical.com/rex/docs/linux/remote-access" style="color:var(--accent)">linux/remote-access</a></td><td class="ev">linux_remote-access.md</td></tr>
+        <tr><td>26</td><td><a href="https://www.superlogical.com/rex/docs/linux/upgrading" style="color:var(--accent)">linux/upgrading</a></td><td class="ev">linux_upgrading.md</td></tr>
+        <tr><td>27</td><td><a href="https://www.superlogical.com/rex/docs/reference/cli" style="color:var(--accent)">reference/cli</a></td><td class="ev">reference_cli.md</td></tr>
+        <tr><td>28</td><td><a href="https://www.superlogical.com/rex/docs/reference/api" style="color:var(--accent)">reference/api</a></td><td class="ev">reference_api.md</td></tr>
+        <tr><td>29</td><td><a href="https://www.superlogical.com/rex/docs/reference/mac-actions" style="color:var(--accent)">reference/mac-actions</a></td><td class="ev">reference_mac-actions.md</td></tr>
+        <tr><td>30</td><td><a href="https://www.superlogical.com/rex/docs/reference/mac-settings" style="color:var(--accent)">reference/mac-settings</a></td><td class="ev">reference_mac-settings.md</td></tr>
+        <tr><td>31</td><td><a href="https://www.superlogical.com/rex/docs/reference/ios-actions" style="color:var(--accent)">reference/ios-actions</a></td><td class="ev">reference_ios-actions.md</td></tr>
+        <tr><td>32</td><td><a href="https://www.superlogical.com/rex/docs/reference/ios-settings" style="color:var(--accent)">reference/ios-settings</a></td><td class="ev">reference_ios-settings.md</td></tr>
+        <tr><td>33</td><td><a href="https://www.superlogical.com/rex/docs/reference/lua" style="color:var(--accent)">reference/lua</a></td><td class="ev">reference_lua.md</td></tr>
+        <tr><td>34</td><td><a href="https://www.superlogical.com/rex/docs/reference/events" style="color:var(--accent)">reference/events</a></td><td class="ev">reference_events.md</td></tr>
+        <tr><td>35</td><td><a href="https://www.superlogical.com/rex/docs/reference/privacy" style="color:var(--accent)">reference/privacy</a></td><td class="ev">reference_privacy.md</td></tr>
+        <tr><td>36</td><td><a href="https://www.superlogical.com/rex/docs/community/discord" style="color:var(--accent)">community/discord</a></td><td class="ev">community_discord.md</td></tr>
+        <tr><td>37</td><td><a href="https://www.superlogical.com/rex/docs/community/community-mcp" style="color:var(--accent)">community/community-mcp</a></td><td class="ev">community_community-mcp.md</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ========== FOOTER ========== -->
+  <footer>
+    <div class="meta">
+      调研日期：2026-12-04 · 调研方法：获取官方文档镜像 37 页（.md），逐条 grep 核对数字、命令、标识符，不采信二手转述，不编造任何版本号或下载链接。<br>
+      镜像来源：<a href="https://www.superlogical.com/rex/docs/">https://www.superlogical.com/rex/docs/</a>（本地镜像目录：<code>/private/var/folders/b3/6r7myr456pzbsdh6bps0j22h0000gn/T/opencode/rex-docs/</code>）<br>
+      官方网站：<a href="https://www.superlogical.com/rex">https://www.superlogical.com/rex</a>（内置主题数量 41 来源于此）<br>
+      配套 md 文档：<a href="../docs/11-rex-terminal.md">../docs/11-rex-terminal.md</a><br>
+      报告作者：Lotosbin Research
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    document.querySelectorAll('.filters').forEach(function (group) {
+      var tableId = group.getAttribute('data-target') || 'tbl';
+      var table = document.getElementById(tableId);
+      if (!table) return;
+      var btns = group.querySelectorAll('button');
+      var rows = table.querySelectorAll('tbody tr');
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var f = btn.getAttribute('data-f');
+          btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+          rows.forEach(function (r) {
+            r.classList.toggle('hidden', f !== 'all' && r.getAttribute('data-v') !== f);
+          });
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
