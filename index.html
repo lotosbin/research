@@ -128,6 +128,18 @@ footer{padding:40px 0 64px;color:#9a938a;font-size:12.5px}
 <div class="meta">在线阅读：<a href="./orca-agent-ide/index.html">index.html</a> · 笔记：<a href="https://github.com/lotosbin/research/blob/main/docs/08-orca-agent-ide.md">docs/08-orca-agent-ide.md</a></div>
 </div>
 <div class="card">
+<span class="tag">Agent IDE · 使用手册</span>
+<h3><a href="./orca-handbook/index.html">Orca 使用手册：从装好到跑通多 Agent 并行</a></h3>
+<p>把 Orca 官方 72 篇文档读完，再在 macOS 上把 CLI 真跑了一遍。核心结论：Orca 的全部用法可压缩成一条链——<code>add → worktree → agent → watch → diff → ship</code>。手册给出 worktree 心智模型（隔离检出，不是安全沙箱）、429 条 CLI 命令的分组速查、三种并行打法、Annotate AI Diff 的批量审查循环，以及 16 个真机踩出来的坑。附 20 个可复制实例与「该泼的冷水」：它让并行变便宜，但没让并行免费。</p>
+<div class="kpis">
+<div class="kpi"><div class="v">72<small> 篇</small></div><div class="k">官方文档</div></div>
+<div class="kpi"><div class="v">429<small> 条</small></div><div class="k">CLI 命令</div></div>
+<div class="kpi"><div class="v">20<small> 个</small></div><div class="k">可复制实例</div></div>
+<div class="kpi"><div class="v">16<small> 个</small></div><div class="k">实测坑位</div></div>
+</div>
+<div class="meta">速查页：<a href="./orca-handbook/index.html">index.html</a> · 手册：<a href="https://github.com/lotosbin/research/blob/main/docs/09-orca-handbook.md">docs/09-orca-handbook.md</a> · 实例集：<a href="https://github.com/lotosbin/research/blob/main/docs/10-orca-recipes.md">docs/10-orca-recipes.md</a></div>
+</div>
+<div class="card">
 <span class="tag">数学 · 事实核查</span>
 <h3><a href="./riemann-graph/index.html">黎曼猜想是怎么被「证明」的？</a></h3>
 <p>2026 年 11 月公布的「AI 证明黎曼猜想」到底是什么？把整件事拆成 69 个概念的依赖图与 9 步导读：从数与极限等预备知识，一路走到 theta 提升、重数引擎与 Lean 内核。结论先给：AI 没有独立证明黎曼猜想——公布的是 Alpöge 主导、Claude 协作、41 天做出的一份 Lean 4 形式化证明（约 1737 万行、175,187 个文件，约为 Mathlib 的 8 倍），对外只有四页 Remark，原始证明稿未公开。页面用三层接受模型区分「内核层已达成」与「语义层、社会层未达成」。</p>
