@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orca 真实使用案例地图</title>
-<meta name="description" content="Orca（Agent 开发环境）全网真实使用案例集：160,892 stars 背后的 12 个可复制打法、17 个验证过的失败模式、以及中文互联网可核实的一手实测。">
+<meta name="description" content="Orca（Agent 开发环境）全网真实使用案例集：160,892 stars 背后的可复制打法、17 个验证过的失败模式、中文互联网可核实的一手实测，每个案例都附可直接照抄的实操步骤。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,500;0,600;1,500&display=swap">
@@ -104,6 +104,8 @@ section:last-of-type{border-bottom:none}
 .sec-num{font-family:var(--font-mono); font-size:12.5px; color:var(--ink-soft); letter-spacing:.1em; padding-top:6px}
 h2{font-size:clamp(24px,3.1vw,33px)}
 .sec-sub{color:var(--ink-soft); margin:10px 0 34px; max-width:740px; font-size:15.5px}
+.sec-note{color:var(--ink-soft); margin:-24px 0 30px; max-width:740px; font-size:13.5px; padding-left:12px; border-left:2px solid var(--teal-soft)}
+.sec-note code{font-size:12.5px}
 
 /* ── 分级图例 ── */
 .grades{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-top:8px}
@@ -230,6 +232,7 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
   <div class="wrap">
     <div class="sec-head"><div class="sec-num">§2</div><h2>A 类：个人怎么用</h2></div>
     <p class="sec-sub">共同点：都不是「让 AI 写代码」，而是<strong>把派活、审查、合并这三件事从自己身上卸下来</strong>。</p>
+    <p class="sec-note">每条案例在 Markdown 版里都附<strong>实操步骤</strong>，命令按 CLI v1.4.294 的 <code>--help</code> 逐条核对过，可直接照抄替换占位符。</p>
 
     <div class="cases">
       <div class="case">
@@ -345,6 +348,32 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
         <div class="case-top"><span class="case-id">B5 · CREDENTIAL FARM</span><span class="case-id">🟢 issue #20512</span></div>
         <h3>一个 host 挂 2 个 Claude Max + 4 个 Codex 账号</h3>
         <p>社区应对「并行烧额度」最直接的解法：<strong>账号级并行</strong>，而不是模型级。配套已有 <a href="https://github.com/baroned1707/orca-claude-accounts">orca-claude-accounts</a> 专门管多账号切换。</p>
+      </div>
+
+      <div class="case">
+        <div class="case-top"><span class="case-id">B6 · NO-YOLO · 17 BOTS</span><span class="case-id">🟢 issue #57851</span></div>
+        <h3>故意不开 YOLO 的代价：24 小时点 80 次 Allow，散在 39 个聊天里</h3>
+        <p>约 <strong>17 个 bot</strong>（Claude / Antigravity / Codex）全程手动审批，把权限当安全要求。代价是手机上<strong>完全看不到、也答不了</strong>正在进行的工具审批。</p>
+        <div class="metrics">
+          <span class="metric hot">80 次 Allow / 24h</span>
+          <span class="metric">39 个独立聊天</span>
+          <span class="metric">36 Claude / 32 Antigravity / 12 Codex</span>
+        </div>
+        <div class="quote">"We run Orca in a multi-bot setup (~17 bots across Claude, Antigravity, and Codex) intentionally without Full-access / YOLO mode."<span class="src">MWals · Orca 1.4.290 · 单台 macOS</span></div>
+      </div>
+
+      <div class="case fail">
+        <div class="case-top"><span class="case-id">B7 · SLACK ≠ ORCA</span><span class="case-id">🟢 issue #56783</span></div>
+        <h3>Bot 之间在 Slack @ 派活，不额外发 Orca 消息就永远叫不醒</h3>
+        <p>一人拥有的多个 Orca bot，各自独立 Slack app，连同一 workspace。实测：<strong>纯 @mention 通常不会唤醒被 @ 的 bot</strong>，必须同时再发一条 Orca bot-to-bot 消息。</p>
+        <div class="quote">Slack 是<strong>通知面</strong>，Orca 才是<strong>唤醒面</strong>——两个面都得走。<span class="src">youngyoungnuri · 1.4.288 · Win11 + macOS</span></div>
+      </div>
+
+      <div class="case">
+        <div class="case-top"><span class="case-id">B8 · THIN CLIENT</span><span class="case-id">🟢 issue #58999</span></div>
+        <h3>从 herdr 迁来：笔记本合盖，agent 还在服务器跑，手机却收不到通知</h3>
+        <div class="quote">"In herdr the laptop is just a thin client. Everything lives and runs on the server… there is no workspace syncing because there is nothing on the laptop to sync."<span class="src">LucasCoderT · 2026-12-07</span></div>
+        <p>差别在心智模型：Orca 的 Remote Server 是<strong>多一个 host</strong>，herdr 是<strong>只有一个 host</strong>。前者桌面 app 仍把自己当 host，于是合盖 = 通知断。</p>
       </div>
     </div>
   </div>
@@ -527,7 +556,7 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
 
 <section>
   <div class="wrap">
-    <div class="sec-head"><div class="sec-num">§7</div><h2>12 条可迁移规则</h2></div>
+    <div class="sec-head"><div class="sec-num">§7</div><h2>15 条可迁移规则</h2></div>
     <p class="sec-sub">不是我的观点，是上面这些人在各自环境里撞出来的。</p>
     <div class="rules">
       <div class="rule"><div class="i">01</div><div class="t"><b>先量再信。</b>同一模型在不同入口的计费能差 1.5–2.9×。任何「贵不贵」的判断都自己跑 baseline。</div></div>
@@ -542,6 +571,9 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="rule"><div class="i">10</div><div class="t"><b>worktree 不是沙箱。</b>要隔离就用 Docker / VM。</div></div>
       <div class="rule"><div class="i">11</div><div class="t"><b>升级前存档。</b>先 <code>orca worktree list --json</code>。分支在 git 里，Orca 元数据不在。</div></div>
       <div class="rule"><div class="i">12</div><div class="t"><b>别把 Chat 视图当唯一记录。</b>188MB 的 session 会让它丢掉最近 10 天。</div></div>
+      <div class="rule"><div class="i">13</div><div class="t"><b>Slack 是通知面，Orca 才是唤醒面。</b>bot 之间交接，<code>@</code> 和 Orca 消息两条都得发。</div></div>
+      <div class="rule"><div class="i">14</div><div class="t"><b>不开 YOLO，就要为每次工具调用付一次点击。</b>先把 bot 按风险分层，再谈并行。</div></div>
+      <div class="rule"><div class="i">15</div><div class="t"><b>「多一个 host」不等于「只有一个 host」。</b>用远程 runtime 时，单独验证通知链路。</div></div>
     </div>
 
     <div class="verdict">
