@@ -385,7 +385,7 @@ npx skills add whutlichao/orchestra-auto --skill orchestra-auto-zh
 
 按「会花你多少时间」排序。
 
-### 6.1 派活丢失：10 次丢 7 次，安全余量只有 0.1 秒 🟢
+### 6.1 派活丢失：10 次丢 7 次，worker 停在空 prompt（已修复）🟢
 
 来源：[issue #22652](https://github.com/stablyai/orca/issues/22652)。
 
