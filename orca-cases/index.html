@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orca 真实使用案例地图</title>
+<meta name="description" content="Orca（Agent 开发环境）全网真实使用案例集：160,892 stars 背后的 12 个可复制打法、17 个验证过的失败模式、以及中文互联网可核实的一手实测。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,500;0,600;1,500&display=swap">
+<style>
+/* 设计计划
+   主题：田野笔记 / 案例地图 —— 每个案例是一枚标本，带着采集标签
+   色彩：暖灰纸面 + 松墨主色 + 赭石（成本）+ 砖红（失败）
+   字体：Plex Serif 标题 / Plex Sans 正文 / Plex Mono 数据
+   布局：单页 —— 底盘 → 分级 → A/B/C 三栏案例 → 失败清单 → 中文 → 规则 */
+:root{
+  --paper:#F0EFEA;
+  --sheet:#FAFAF6;
+  --sheet2:#E6E5DC;
+  --ink:#16181A;
+  --ink-soft:#5F6461;
+  --rule:#D2D1C7;
+  --rule-soft:#E0DFD5;
+  --teal:#1C6455;
+  --teal-2:#2C8672;
+  --teal-soft:#D6E5DE;
+  --ochre:#8A6414;
+  --ochre-soft:#EFE3C8;
+  --brick:#9C3A2B;
+  --brick-soft:#F0DAD4;
+  --slate:#2E5A78;
+  --slate-soft:#DBE5EC;
+  --lift:0 1px 2px rgba(22,24,26,.06), 0 8px 24px rgba(22,24,26,.05);
+  --font-display:"IBM Plex Serif","Songti SC","Noto Serif SC",Georgia,serif;
+  --font-body:"IBM Plex Sans","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#111312; --sheet:#181B1A; --sheet2:#202422;
+    --ink:#E8E9E4; --ink-soft:#9AA09B; --rule:#2E3330; --rule-soft:#252A27;
+    --teal:#6FBEA8; --teal-2:#8FD4BE; --teal-soft:#17332C;
+    --ochre:#D6A75C; --ochre-soft:#382D16;
+    --brick:#E4846E; --brick-soft:#3A211C;
+    --slate:#7FB1D2; --slate-soft:#1A2B38;
+    --lift:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#111312; --sheet:#181B1A; --sheet2:#202422;
+  --ink:#E8E9E4; --ink-soft:#9AA09B; --rule:#2E3330; --rule-soft:#252A27;
+  --teal:#6FBEA8; --teal-2:#8FD4BE; --teal-soft:#17332C;
+  --ochre:#D6A75C; --ochre-soft:#382D16;
+  --brick:#E4846E; --brick-soft:#3A211C;
+  --slate:#7FB1D2; --slate-soft:#1A2B38;
+  --lift:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); font-size:16px; line-height:1.72;
+  font-feature-settings:"tnum" 1;
+}
+.wrap{max-width:1080px; margin:0 auto; padding:0 28px}
+a{color:var(--teal); text-decoration:none; border-bottom:1px solid color-mix(in srgb,var(--teal) 35%,transparent)}
+a:hover{color:var(--teal-2); border-bottom-color:var(--teal-2)}
+code{font-family:var(--font-mono); font-size:.88em; background:var(--sheet2); padding:.1em .38em; border-radius:3px}
+h1,h2,h3{font-family:var(--font-display); font-weight:600; letter-spacing:-.01em; line-height:1.28; margin:0}
+
+/* ── 头图 ── */
+header{padding:76px 0 52px; border-bottom:1px solid var(--rule); position:relative; overflow:hidden}
+header:before{
+  content:""; position:absolute; inset:0;
+  background:
+    radial-gradient(760px 340px at 8% -14%, color-mix(in srgb,var(--teal) 12%,transparent), transparent 68%),
+    radial-gradient(620px 300px at 96% 8%, color-mix(in srgb,var(--ochre) 12%,transparent), transparent 70%);
+  pointer-events:none;
+}
+.eyebrow{
+  font-family:var(--font-mono); font-size:12.5px; letter-spacing:.16em; text-transform:uppercase;
+  color:var(--teal); margin-bottom:20px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.eyebrow span{width:26px; height:1px; background:var(--teal); display:inline-block}
+h1{font-size:clamp(34px,5.2vw,58px)}
+h1 em{font-style:italic; color:var(--teal)}
+.lede{margin-top:22px; max-width:700px; font-size:18.5px; color:var(--ink-soft); line-height:1.66}
+.lede b{color:var(--ink); font-weight:600}
+
+/* ── 底盘数字 ── */
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:1px; background:var(--rule); border:1px solid var(--rule); margin-top:44px}
+.stat{background:var(--sheet); padding:20px 18px}
+.stat .n{font-family:var(--font-mono); font-size:26px; font-weight:500; letter-spacing:-.02em; line-height:1.1}
+.stat .k{font-size:12.5px; color:var(--ink-soft); margin-top:7px; line-height:1.45}
+.stat.hot .n{color:var(--brick)}
+.stat.cool .n{color:var(--teal)}
+
+/* ── 章节 ── */
+section{padding:66px 0; border-bottom:1px solid var(--rule)}
+section:last-of-type{border-bottom:none}
+.sec-head{display:flex; align-items:baseline; gap:16px; margin-bottom:8px; flex-wrap:wrap}
+.sec-num{font-family:var(--font-mono); font-size:12.5px; color:var(--ink-soft); letter-spacing:.1em; padding-top:6px}
+h2{font-size:clamp(24px,3.1vw,33px)}
+.sec-sub{color:var(--ink-soft); margin:10px 0 34px; max-width:740px; font-size:15.5px}
+
+/* ── 分级图例 ── */
+.grades{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-top:8px}
+.grade{background:var(--sheet); border:1px solid var(--rule); border-left:3px solid var(--rule); padding:15px 17px; border-radius:2px}
+.grade b{display:block; font-family:var(--font-mono); font-size:13px; letter-spacing:.02em}
+.grade span{font-size:13.5px; color:var(--ink-soft); line-height:1.5; display:block; margin-top:5px}
+.g1{border-left-color:var(--teal)} .g1 b{color:var(--teal)}
+.g2{border-left-color:var(--slate)} .g2 b{color:var(--slate)}
+.g3{border-left-color:var(--ochre)} .g3 b{color:var(--ochre)}
+.g4{border-left-color:var(--brick)} .g4 b{color:var(--brick)}
+
+/* ── 案例卡 ── */
+.cases{display:grid; gap:18px}
+.case{
+  background:var(--sheet); border:1px solid var(--rule); border-radius:3px; padding:24px 26px;
+  box-shadow:var(--lift); position:relative;
+}
+.case:before{content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--teal)}
+.case.cost:before{background:var(--ochre)}
+.case.fail:before{background:var(--brick)}
+.case.eco:before{background:var(--slate)}
+.case-top{display:flex; align-items:baseline; gap:12px; justify-content:space-between; flex-wrap:wrap; margin-bottom:6px}
+.case-id{font-family:var(--font-mono); font-size:12px; color:var(--ink-soft); letter-spacing:.08em}
+.case h3{font-size:19.5px; margin-bottom:12px}
+.case p{margin:10px 0; font-size:15.2px}
+.case p:last-child{margin-bottom:0}
+.quote{
+  margin:14px 0; padding:2px 0 2px 18px; border-left:2px solid var(--rule);
+  font-family:var(--font-display); font-style:italic; font-size:15.6px; color:var(--ink);
+}
+.quote .src{display:block; font-family:var(--font-mono); font-style:normal; font-size:11.5px; color:var(--ink-soft); margin-top:7px; letter-spacing:.02em}
+.metrics{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px}
+.metric{
+  font-family:var(--font-mono); font-size:12px; padding:4px 9px; border-radius:2px;
+  background:var(--sheet2); color:var(--ink); border:1px solid var(--rule-soft); white-space:nowrap;
+}
+.metric.hot{background:var(--brick-soft); border-color:color-mix(in srgb,var(--brick) 25%,transparent); color:var(--brick)}
+.metric.cool{background:var(--teal-soft); border-color:color-mix(in srgb,var(--teal) 25%,transparent); color:var(--teal)}
+.metric.warm{background:var(--ochre-soft); border-color:color-mix(in srgb,var(--ochre) 25%,transparent); color:var(--ochre)}
+
+/* ── 失败表 ── */
+.tablewrap{overflow-x:auto; border:1px solid var(--rule); background:var(--sheet)}
+table{border-collapse:collapse; width:100%; font-size:14.2px; min-width:640px}
+th{
+  text-align:left; font-family:var(--font-mono); font-size:11.5px; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--ink-soft); font-weight:500; padding:13px 16px; border-bottom:1px solid var(--rule); background:var(--sheet2);
+  white-space:nowrap;
+}
+td{padding:14px 16px; border-bottom:1px solid var(--rule-soft); vertical-align:top; line-height:1.55}
+tr:last-child td{border-bottom:none}
+td.sev{font-family:var(--font-mono); font-size:12px; white-space:nowrap}
+.sev-h{color:var(--brick)} .sev-m{color:var(--ochre)} .sev-l{color:var(--teal)}
+td .num{font-family:var(--font-mono); font-size:12.5px}
+td.ref{font-family:var(--font-mono); font-size:11.5px; color:var(--ink-soft); white-space:nowrap}
+
+/* ── 规则 ── */
+.rules{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:0; border-top:1px solid var(--rule); margin-top:8px}
+.rule{display:flex; gap:16px; padding:20px 22px 20px 0; border-bottom:1px solid var(--rule-soft)}
+.rule:nth-child(odd){padding-right:30px}
+.rule .i{
+  font-family:var(--font-mono); font-size:12px; color:var(--teal); flex:0 0 auto;
+  width:26px; padding-top:4px;
+}
+.rule .t{font-size:14.6px; line-height:1.6}
+.rule .t b{font-weight:600}
+.rule .t code{font-size:12.5px}
+
+/* ── 结论条 ── */
+.verdict{
+  background:var(--sheet); border:1px solid var(--rule); border-left:3px solid var(--teal);
+  padding:26px 28px; margin-top:34px;
+}
+.verdict p{margin:0 0 12px; font-size:16.4px}
+.verdict p:last-child{margin-bottom:0}
+.verdict b{color:var(--teal)}
+
+footer{padding:44px 0 64px; color:var(--ink-soft); font-size:13px; line-height:1.75}
+footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wrap}
+
+@media (max-width:640px){
+  .wrap{padding:0 20px}
+  header{padding:52px 0 38px}
+  section{padding:48px 0}
+  .case{padding:20px 18px}
+  .rule:nth-child(odd){padding-right:0}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow"><span></span>Field Notes · 2026-12-07</div>
+    <h1>Orca 真实使用<em>案例地图</em></h1>
+    <p class="lede">
+      翻遍 <b>11,431 个 issue</b>、20 篇中英文实测、<b>870 个</b>打 <code>orca-plugin</code> 标签的仓库之后，
+      社区的判断惊人一致：<b>能力不是瓶颈，可靠性和成本才是</b>。
+      这份地图把「谁真的用它干了什么」按证据强度标出来——每条都能回溯。
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="n">160,892</div><div class="k">GitHub stars<br>2026-03-17 创建</div></div>
+      <div class="stat cool"><div class="n">755</div><div class="k">社区插件<br>官方目录收录</div></div>
+      <div class="stat hot"><div class="n">11,431</div><div class="k">open issues<br>含 PR</div></div>
+      <div class="stat"><div class="n">~45</div><div class="k">预置 Agent<br>34 个具名 CLI</div></div>
+      <div class="stat warm"><div class="n">1/天</div><div class="k">release 节奏<br>日均一个版本</div></div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head"><div class="sec-num">§1</div><h2>先看证据强度，再看结论</h2></div>
+    <p class="sec-sub">中文互联网有大量 AI 洗稿的「Orca 教程」，架构描述与真实实现完全不符。判据很简单：<strong>看它有没有贴出自己的报错或数字</strong>。</p>
+    <div class="grades">
+      <div class="grade g1"><b>🟢 一手指令 / 日志</b><span>作者贴了命令、报错、数字、commit hash。可复现。</span></div>
+      <div class="grade g2"><b>🔵 官方</b><span>Stably 员工回复或官方文档。立场相关但可核。</span></div>
+      <div class="grade g3"><b>🟡 二手转述</b><span>「据说」「有网友」，无命令无数据。当线索看。</span></div>
+      <div class="grade g4"><b>🔴 未证实</b><span>因果链未确认或来源无法访问。只做反面样本。</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head"><div class="sec-num">§2</div><h2>A 类：个人怎么用</h2></div>
+    <p class="sec-sub">共同点：都不是「让 AI 写代码」，而是<strong>把派活、审查、合并这三件事从自己身上卸下来</strong>。</p>
+
+    <div class="cases">
+      <div class="case">
+        <div class="case-top"><span class="case-id">A1 · NON-ENGINEER · 2 DAYS</span><span class="case-id">🟢 issue #4397</span></div>
+        <h3>非工程师两天搭出「Claude 出规格 → Codex 实现 → Claude 审合并」</h3>
+        <p>让 Claude 把需求写成 spec 落到 <code>docs/plans/</code>；让 Codex 在自己的 worktree 里照 spec 实现并推分支；再让 Claude 审 diff 并合并到 <code>main</code>。</p>
+        <div class="quote">最巧的一招：用 <code>git worktree list</code> 的第一条输出（永远是 main worktree）当作两个 Agent 的固定碰头地点。<span class="src">arinami-on-tightrope · 2026-06-01</span></div>
+        <p>他踩的两个坑更有代表性：<strong>不知道 Claude 读 <code>CLAUDE.md</code>、Codex 读 <code>AGENTS.md</code>，而 Orca 故意让两者分开</strong>；<strong>以为编排不存在</strong>——因为 CLI 默认不在 PATH，编排藏在 Settings 的实验特性里，他自己发明了一套文件式 handoff 才发现早就有。</p>
+        <div class="metrics">
+          <span class="metric">规范文件分家</span>
+          <span class="metric hot">编排是 opt-in</span>
+        </div>
+      </div>
+
+      <div class="case">
+        <div class="case-top"><span class="case-id">A2 · MOBILE → CODEX</span><span class="case-id">🟢 掘金 · 孟健</span></div>
+        <h3>手机一句中文，Codex 5 秒改完一个测试名；42 分钟派出 17 个任务</h3>
+        <p>手机上发：「测试名再短一点，改完告诉我。」Codex 工作 <strong>5 秒</strong>，改完 <code>test.js</code> 第 <strong>498</strong> 行。进阶玩法是 Claude 额度见底后<strong>让 Claude 只当主控</strong>，把活派给 Kimi / Grok / GLM。</p>
+        <div class="metrics">
+          <span class="metric">42 min → 17 任务</span>
+          <span class="metric cool">Kimi 改 4 文件 · 测试 45/45</span>
+          <span class="metric">GLM 改 16 文件</span>
+          <span class="metric">Grok 连干 36 min</span>
+        </div>
+        <div class="quote">「写代码和评审必须是两家模型。」<span class="src">理由：同模型审自己，会系统性漏掉同一类错误</span></div>
+      </div>
+
+      <div class="case cost">
+        <div class="case-top"><span class="case-id">A3 · MODEL TIERING</span><span class="case-id">🟢 james-carr.org</span></div>
+        <h3>commit 交给本地 Ollama，plan 交给 Opus，重活交给 DeepSeek</h3>
+        <p>六层路由：commit 用本地 <code>llama3.2:3b</code>，plan 用 <code>opus-5-5:high</code>，advisor 用 <code>opus-5-5:auto</code>，default / task / smol 分别走 deepseek-flash 的 max / medium / low。</p>
+        <div class="quote">"my diffs never leave the machine"<span class="src">为什么 commit 用本地模型</span></div>
+        <div class="quote">"Orca doesn't make a dent in the model bill, but it lets many worktrees run at once."<span class="src">对成本的天花板说得很诚实</span></div>
+        <p>派活命令直接从工单起 worktree：<code>orca worktree create --linear-issue ABC-123 --name fix-race-condition</code></p>
+      </div>
+
+      <div class="case">
+        <div class="case-top"><span class="case-id">A4 · FLEET</span><span class="case-id">🟢 ramonchancay.me</span></div>
+        <h3>「单位不是 agent，是 fleet」</h3>
+        <p>同一 prompt 派四个 agent 并行（Claude / Codex / Gemini / Grok），25+ agents 常驻，比较结果后取最优。</p>
+        <div class="quote">"the unit isn't the agent, it's the fleet"<span class="src">2026-07-06 首发，2026-11-29 更新</span></div>
+        <p>另一份量化记录来自 blog.bokvi.com 的手机截图：累计 <strong>5,065 agents spawned / 359 PRs created</strong>。</p>
+      </div>
+
+      <div class="case">
+        <div class="case-top"><span class="case-id">A5 · MULTI-DEVICE · HN</span><span class="case-id">🟠 HN 50411694</span></div>
+        <h3>3 台电脑 + 手机，靠一个永不关闭的「母会话」当总控</h3>
+        <div class="quote">"remote in across 3 computers and phone… one master session always kept alive, spin out other full sessions from that"<span class="src">meetingthrower</span></div>
+        <p>模式值得记：<strong>不追求每台设备平等</strong>，而是保留一个主会话，其它会话都从它派生——上下文、凭据、worktree 位置都在一处，不怕某台掉线。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head"><div class="sec-num">§3</div><h2>B 类：把 Orca 当生产线</h2></div>
+    <p class="sec-sub">这一层的共同特征是：<strong>他们在讨论成本与组织结构，而不是功能</strong>。</p>
+
+    <div class="cases">
+      <div class="case cost">
+        <div class="case-top"><span class="case-id">B1 · 112 DAYS · 对照案例</span><span class="case-id">🟢 discussion #681</span></div>
+        <h3>一个跑了 112 天的 5-Agent 内容工厂（<strong>不是 Orca 用户</strong>）</h3>
+        <p>必须说清：这个团队用的是 OpenClaw + cron。他们的经验出现在 Orca 编排提案帖的评论区，属于<strong>同类问题的独立验证</strong>，不能算 Orca 案例——但它是全网时间最长、数字最全的公开记录。</p>
+        <div class="metrics">
+          <span class="metric cool">112 天无人干预</span>
+          <span class="metric warm">$280/月 → $170/月</span>
+          <span class="metric">吞吐 ×3</span>
+        </div>
+        <div class="quote">"Your coordinator needs to be a dictator, not a democrat."<span class="src">jingchang0623-crypto · 2026-04-22 · 「我们让 Agent 投过票，5 个都同意了同一个计划，然后各自执行了 5 种理解」</span></div>
+        <p>三个坑和 Orca 用户撞的是同一个：Coordinator 成了 O(n²) 瓶颈；<strong>所有 Agent 共享一个目录，SEO Agent 删了 Content Agent 刚写的文章</strong>（「Worktree 隔离是救命稻草」）；所有 Agent 都用同一个贵模型。</p>
+      </div>
+
+      <div class="case">
+        <div class="case-top"><span class="case-id">B2 · SINGLE WORKER LONGEVITY</span><span class="case-id">🟢 dperhar/orcestrationmaxxing</span></div>
+        <h3>单个 Worker 跑 6 小时 42 分、344 轮、42 次测试</h3>
+        <p>这是「长跑会撞到什么」的最好标尺。末尾每轮 context 逼近 <strong>500K</strong>，单次 review loop 就能吃掉 2 小时 / 8M tokens。</p>
+        <div class="metrics">
+          <span class="metric warm">6h42m / 344 turns</span>
+          <span class="metric hot">500K context/轮</span>
+          <span class="metric">42 次测试</span>
+          <span class="metric hot">单工单 33 files +1609/-1240</span>
+        </div>
+      </div>
+
+      <div class="case fail">
+        <div class="case-top"><span class="case-id">B3 · COST BLOWUP</span><span class="case-id">🟢 issue #53810</span></div>
+        <h3>Bot Group 1 小时 45 分烧掉 1,446 万 token，撞 429</h3>
+        <p>根因不是「Bot 太贵」，而是<strong>缺两个控件</strong>：房间没有手动 <code>/compact</code>，也不显示成员的 context 大小。叠加 Antigravity ~480k 的自动压缩阈值，成员会话会长时间停在 200k–240k 而不压缩。</p>
+        <div class="metrics">
+          <span class="metric hot">14,463,141 tokens</span>
+          <span class="metric">29 次触发 / 98 次模型调用</span>
+          <span class="metric">单请求 239,103 tokens</span>
+          <span class="metric warm">≈ 8.4 万 token/分钟</span>
+        </div>
+        <p>机制是<strong>全量历史重放</strong>：每次唤醒都把 20 万 token 的上下文重发一遍。即使 98% 走 cache_read，量级依然可怕。</p>
+      </div>
+
+      <div class="case">
+        <div class="case-top"><span class="case-id">B4 · DISCIPLINE AS SKILL</span><span class="case-id">🟢 discussion #29082</span></div>
+        <h3>把编排纪律写成可安装的 Skill</h3>
+        <p>whutlichao 把六条失败模式整理成表，然后做成两个可安装 Skill（英文 + 简中，语义一致）：</p>
+        <p><code>npx skills add whutlichao/orchestra-auto --skill orchestra-auto</code></p>
+        <div class="metrics">
+          <span class="metric">ready ≠ 已开始</span>
+          <span class="metric">按 delivery ID 原子落盘</span>
+          <span class="metric">有界重试 + 熔断</span>
+          <span class="metric hot">at-least-once ≠ exactly-once</span>
+        </div>
+      </div>
+
+      <div class="case">
+        <div class="case-top"><span class="case-id">B5 · CREDENTIAL FARM</span><span class="case-id">🟢 issue #20512</span></div>
+        <h3>一个 host 挂 2 个 Claude Max + 4 个 Codex 账号</h3>
+        <p>社区应对「并行烧额度」最直接的解法：<strong>账号级并行</strong>，而不是模型级。配套已有 <a href="https://github.com/baroned1707/orca-claude-accounts">orca-claude-accounts</a> 专门管多账号切换。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head"><div class="sec-num">§4</div><h2>社区把 Orca 当平台在补什么</h2></div>
+    <p class="sec-sub">读法：<strong>每一个排名靠前的插件，都对应官方的一个缺口</strong>。</p>
+    <div class="cases">
+      <div class="case eco">
+        <div class="case-top"><span class="case-id">C1 · 补「看得见」</span><span class="case-id">🟢 870 个 orca-plugin 仓库</span></div>
+        <h3>前四名里两个是可见性工具</h3>
+        <div class="metrics">
+          <span class="metric">orca-ensemble ★91 · lead+member 共享板</span>
+          <span class="metric">orca-fleet-monitor ★63 · 多机实时性能</span>
+          <span class="metric">orca-review-board ★45 · 待我审查队列</span>
+          <span class="metric">orca-regia ★32 · 派活关系图</span>
+        </div>
+        <p><a href="https://github.com/VukanCekic/orca-council">orca-council</a>（★17）更特别：<strong>盲测多模型委员会</strong>——Claude / Codex / Gemini 各自独立作答，再由一个「盲审主席」裁决。这是把 A2 那条「写代码和评审必须是两家模型」做成了产品。</p>
+        <p><a href="https://github.com/talayolabs/orca-docker">orca-docker</a> 则回应了最大的那个缺口——<strong>worktree 不是沙箱</strong>。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head"><div class="sec-num">§5</div><h2>17 个验证过的失败模式</h2></div>
+    <p class="sec-sub">按「会花你多少时间」排序。全部带 issue 编号，可回溯。</p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>严重度</th><th>现象</th><th>关键数字 / 机制</th><th>出处</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="sev sev-h">致命</td>
+            <td>派活丢失，worker 停在空 prompt</td>
+            <td><span class="num">10 次丢 7 次</span>；根因是 Claude 启动探测与粘贴 preamble 的时序竞态。<strong>1.4.239+ 已修</strong></td>
+            <td class="ref">#22652</td>
+          </tr>
+          <tr>
+            <td class="sev sev-h">致命</td>
+            <td>协调者被自己的通知刷屏，打断人的输入</td>
+            <td><span class="num">80–90%</span> 的回合由自动通知触发；心跳也会唤醒</td>
+            <td class="ref">#24447 · #26767</td>
+          </tr>
+          <tr>
+            <td class="sev sev-h">致命</td>
+            <td>续活后两个 worker 同写一个 worktree</td>
+            <td>「worker ↔ worktree 一对一」不变量被破坏；配套还有<strong>死信 28 小时后复活</strong></td>
+            <td class="ref">#46424 · #50721</td>
+          </tr>
+          <tr>
+            <td class="sev sev-h">致命</td>
+            <td>点 Update 后过夜的 worktree 全没了</td>
+            <td>分支还在 git 里，<strong>Orca 侧元数据丢失</strong></td>
+            <td class="ref">#56504</td>
+          </tr>
+          <tr>
+            <td class="sev sev-h">致命</td>
+            <td>Structured Chats 一开，编排全废</td>
+            <td>agent 在 Structured Chat tab 没有 terminal handle → <code>no_active_sender_terminal</code></td>
+            <td class="ref">#24447</td>
+          </tr>
+          <tr>
+            <td class="sev sev-h">安全</td>
+            <td>SSH 里的 orca CLI 能操纵宿主机全部终端</td>
+            <td>权限边界是「runtime」不是「机器」；<strong>v1.4.224 起 deny-by-default</strong></td>
+            <td class="ref">#23835</td>
+          </tr>
+          <tr>
+            <td class="sev sev-h">安全</td>
+            <td>worktree 被当成沙箱</td>
+            <td>默认预填 <code>--dangerously-skip-permissions</code> / <code>--yolo</code>；隔离检出 ≠ 安全边界</td>
+            <td class="ref">官方 · #29584</td>
+          </tr>
+          <tr>
+            <td class="sev sev-m">成本</td>
+            <td>恢复大会话一口气吃掉 5h 额度的 80%</td>
+            <td>恢复 = 重新灌 context = 全价计费</td>
+            <td class="ref">#40770</td>
+          </tr>
+          <tr>
+            <td class="sev sev-m">成本</td>
+            <td>同一模型，chat tab 比终端贵 1.5–2.9×</td>
+            <td>5h 计量按 entrypoint 加权（<code>sdk-ts</code> vs <code>cli</code>）。<strong>官方已修成 1×</strong></td>
+            <td class="ref">#38224</td>
+          </tr>
+          <tr>
+            <td class="sev sev-m">性能</td>
+            <td>110 个 worktree 后打字明显卡</td>
+            <td>p90 longTask <span class="num">0→139ms</span>，最差 <span class="num">17.3s/分钟</span>；根因是一条 <code>body:has()</code> CSS</td>
+            <td class="ref">#35660</td>
+          </tr>
+          <tr>
+            <td class="sev sev-m">性能</td>
+            <td>长会话 macOS 内存一路涨到吃光</td>
+            <td>重启 3 分钟 37 进程 ≈ 2.8GB；48GB 机器上线到 13–14GB</td>
+            <td class="ref">#45761 · #16038</td>
+          </tr>
+          <tr>
+            <td class="sev sev-m">数据</td>
+            <td>Chat 视图丢了最近 10 天消息</td>
+            <td>session 文件 188MB / 90,531 行 / 27 个 compact_boundary；Chat 有 <span class="num">16MB</span> catch-up 上限</td>
+            <td class="ref">#44319</td>
+          </tr>
+          <tr>
+            <td class="sev sev-m">条款</td>
+            <td>用 Orca 接 Antigravity，Google 账号被停用</td>
+            <td>「第三方 app 请改用 Gemini API key」——订阅条款风险，不是 bug</td>
+            <td class="ref">#56870</td>
+          </tr>
+          <tr>
+            <td class="sev sev-l">体验</td>
+            <td>没人处理的收件箱</td>
+            <td>at-least-once 投递，<strong>不保证 exactly-once effects</strong>；要自己做幂等</td>
+            <td class="ref">#29082</td>
+          </tr>
+          <tr>
+            <td class="sev sev-l">体验</td>
+            <td>编辑器 hover 全是 any</td>
+            <td>单文件 TS worker，无跨文件跳转、无语义诊断 → <strong>它是查看器不是 IDE</strong></td>
+            <td class="ref">#14872</td>
+          </tr>
+          <tr>
+            <td class="sev sev-l">体验</td>
+            <td>想用 Docker 替代 yolo 参数</td>
+            <td>官方未内建，社区有 <a href="https://github.com/talayolabs/orca-docker">orca-docker</a></td>
+            <td class="ref">#13665</td>
+          </tr>
+          <tr>
+            <td class="sev sev-l">环境</td>
+            <td>Windows + AMD 集显，每天 17.6 万僵尸进程</td>
+            <td><code>amdkmdag.sys</code> 泄漏每个退出的进程——<strong>不是 Orca 的 bug</strong></td>
+            <td class="ref">#28293</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head"><div class="sec-num">§6</div><h2>中文互联网：能核实的只有这些</h2></div>
+    <p class="sec-sub">知乎 / V2EX / 少数派 / 小红书本次<strong>未找到可验证的一手案例</strong>。V2EX 有一条对照帖但需登录。</p>
+    <div class="cases">
+      <div class="case">
+        <div class="case-top"><span class="case-id">一手实测</span><span class="case-id">🟢 5 篇</span></div>
+        <h3>值得读的，都是贴了数字的</h3>
+        <div class="metrics">
+          <span class="metric">小普（人人都是产品经理）：识别 44 种 Agent · Bot 17 秒出结果</span>
+          <span class="metric">技术小泽：三 Bot 通知/首响/质检 · 缺飞书企微连接器</span>
+          <span class="metric">青雲：源码级分析 · 缓存命中 97.6–98.9%</span>
+          <span class="metric">Valhalla：静态取证 30/34440 文件 · 不执行代码</span>
+        </div>
+        <div class="quote">「像几个戴着降噪耳机的人拼同一张桌子干活」<span class="src">小普 · 说的是并行 Agent 之间「互不打扰，但共享同一张桌子（仓库）」的本质</span></div>
+      </div>
+
+      <div class="case fail">
+        <div class="case-top"><span class="case-id">唱反调</span><span class="case-id">🟡 也要听</span></div>
+        <h3>三种不同的不满</h3>
+        <p><strong>「太重」</strong>：188MB 安装包，8GB 以下吃力，「等于多花 188MB 去换一个用不上的能力」。<br>
+        <strong>「太复杂」</strong>：B 站 _Moy_：「Orca 的整体完成度明显比 Paseo 更高」，但<strong>对需求低的人过于复杂</strong>。<br>
+        <strong>「只是个启动器」</strong>：掘金一首小清哥：「最后在一线落地的真实用法，居然只是个快捷启动器。」</p>
+        <p>另一条常见误解来自阿里云 JEECG：「单人工具、无团队协作」——这偏了；但「所有 worktree 共享同一个 Git 对象库」是<strong>事实</strong>，好处是磁盘不会线性翻倍。</p>
+      </div>
+
+      <div class="case eco">
+        <div class="case-top"><span class="case-id">噪音样本</span><span class="case-id">🔴 已排除</span></div>
+        <h3>怎么识别 AI 洗稿文</h3>
+        <p>CSDN 某文出现「DAG 调度 / ZeroMQ 消息总线 / Actor 模型 / cgroups v2 沙箱」——<strong>与真实 Orca 架构完全不符</strong>。另有文章把 CLI 写成 <code>--selector</code>（官方是 <code>--element @e3</code>）、<code>--agent claude-code</code>（官方是 <code>claude</code>）。</p>
+        <p>附：<code>orca.dev/docs/zh</code> 返回 <strong>404</strong>（无中文文档站）；<code>orca.org.cn</code> 是<strong>非官方镜像</strong>；但应用内已内置「简体中文 / 繁體中文」。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head"><div class="sec-num">§7</div><h2>12 条可迁移规则</h2></div>
+    <p class="sec-sub">不是我的观点，是上面这些人在各自环境里撞出来的。</p>
+    <div class="rules">
+      <div class="rule"><div class="i">01</div><div class="t"><b>先量再信。</b>同一模型在不同入口的计费能差 1.5–2.9×。任何「贵不贵」的判断都自己跑 baseline。</div></div>
+      <div class="rule"><div class="i">02</div><div class="t"><b>规格写文件，<code>--spec</code> 只传路径。</b>派活丢失时这是唯一可靠的恢复手段。</div></div>
+      <div class="rule"><div class="i">03</div><div class="t"><b><code>ready</code> 不等于开始了。</b>等启动证据，别等回执。</div></div>
+      <div class="rule"><div class="i">04</div><div class="t"><b>心跳不该唤醒协调者。</b>只对 question / escalation / worker_done 唤醒。</div></div>
+      <div class="rule"><div class="i">05</div><div class="t"><b>worker 身份与 worktree 一对一。</b>续活逻辑会破坏这个不变量。</div></div>
+      <div class="rule"><div class="i">06</div><div class="t"><b>有界重试 + 熔断。</b>同一门禁连挂三次就停下问人。</div></div>
+      <div class="rule"><div class="i">07</div><div class="t"><b>巨 diff 先留证再判断。</b>格式化重排会让你 revert 掉真活。</div></div>
+      <div class="rule"><div class="i">08</div><div class="t"><b>写代码和评审用两家模型。</b>同模型审自己会系统性漏同一类错。</div></div>
+      <div class="rule"><div class="i">09</div><div class="t"><b>commit 用本地小模型。</b><code>llama3.2:3b</code> 就够，diff 不出机器。</div></div>
+      <div class="rule"><div class="i">10</div><div class="t"><b>worktree 不是沙箱。</b>要隔离就用 Docker / VM。</div></div>
+      <div class="rule"><div class="i">11</div><div class="t"><b>升级前存档。</b>先 <code>orca worktree list --json</code>。分支在 git 里，Orca 元数据不在。</div></div>
+      <div class="rule"><div class="i">12</div><div class="t"><b>别把 Chat 视图当唯一记录。</b>188MB 的 session 会让它丢掉最近 10 天。</div></div>
+    </div>
+
+    <div class="verdict">
+      <p><b>一句话选型：</b>单人 + 多订阅 + 想并行试 → 目前最顺（Linux 也真的能用）。团队协作 + 要权限治理 → 先解决「worktree ≠ 沙箱」与「默认 yolo 参数」，再谈编排。</p>
+      <p>只要一个更好的终端 → <b>太重了</b>（188MB 安装包 / 2.8GB 常驻 / 8GB 机器吃力）。想把 Agent 当员工排班 → Bot + automations 是最完整形态，但要接受成本放大（29 次触发 = 1,446 万 token）。</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>公开资料汇总与二次核实，不代表 Stably AI 官方立场。<br>🟡🟠🔴 内容请自行复核；🟢 内容均附命令、数字或 issue 编号。</div>
+    <div>采集 2026-12-07 · Orca v1.4.294<br>数据源：GitHub API / issue / discussion / 官方 mdx 文档</div>
+  </div>
+</footer>
+
+</body>
+</html>
