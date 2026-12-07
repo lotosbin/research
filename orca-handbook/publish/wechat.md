@@ -117,4 +117,4 @@ MIT 开源，三平台，用你自己的 Claude / Codex 订阅。
 
 ---
 
-*完整手册（1.2 万字，含 429 条命令分组、14 个坑、术语表）与 20 个可复制实例，见仓库 `docs/09-orca-handbook.md` 与 `docs/10-orca-recipes.md`。*
+*完整手册（18 节、717 行，含 429 条命令分组、16 个坑、术语表）与 20 个可复制实例，见仓库 `docs/09-orca-handbook.md` 与 `docs/10-orca-recipes.md`；速查页见 lotosbin.github.io/research/orca-handbook/。*
