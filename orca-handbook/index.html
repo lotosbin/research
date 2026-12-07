@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orca 使用手册 · 速查</title>
+<meta name="description" content="Orca（Agent 开发环境）中文速查手册：六步链路、worktree 心智模型、429 条 CLI 命令分组、三种并行打法、审查循环与 14 个踩坑。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,500;0,600;1,500&display=swap">
+<style>
+/* 设计计划
+   色彩：冷调灰绿纸面 + 松墨主色 + 赭石（警告）+ 砖红（风险）
+   字体：Plex Serif 标题 / Plex Sans 正文 / Plex Mono 代码
+   布局：单页七段，自上而下：链路 → 心智模型 → 命令速查（分页）→ 并行 → 审查 → 数据 → 坑
+   变量名全部避开宿主保留名（background/foreground/card/accent/chart-*）          */
+:root{
+  --paper:#EEF1EF;
+  --sheet:#F7FAF8;
+  --sheet2:#E3E8E4;
+  --ink:#131A17;
+  --ink-soft:#5B6A63;
+  --rule:#CFD7D1;
+  --rule-soft:#DEE4DF;
+  --teal:#1C6B55;
+  --teal-2:#2F8A6C;
+  --teal-soft:#D3E4DB;
+  --ochre:#8E6416;
+  --ochre-soft:#EFE2C6;
+  --brick:#9E3A2C;
+  --brick-soft:#F0DAD4;
+  --slate:#2F5D7C;
+  --slate-soft:#DBE6EF;
+  --lift:0 1px 2px rgba(19,26,23,.06), 0 8px 24px rgba(19,26,23,.05);
+  --font-display:"IBM Plex Serif","Songti SC","Noto Serif SC",Georgia,serif;
+  --font-body:"IBM Plex Sans","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0D1412; --sheet:#151D1A; --sheet2:#1D2723;
+    --ink:#E5EBE7; --ink-soft:#93A39B; --rule:#2B3733; --rule-soft:#232E2A;
+    --teal:#6FC0A4; --teal-2:#8CD3B9; --teal-soft:#1C3A30;
+    --ochre:#D5A359; --ochre-soft:#3A2E17;
+    --brick:#E3826C; --brick-soft:#3C221D;
+    --slate:#7FB2D4; --slate-soft:#1B2C3A;
+    --lift:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0D1412; --sheet:#151D1A; --sheet2:#1D2723;
+  --ink:#E5EBE7; --ink-soft:#93A39B; --rule:#2B3733; --rule-soft:#232E2A;
+  --teal:#6FC0A4; --teal-2:#8CD3B9; --teal-soft:#1C3A30;
+  --ochre:#D5A359; --ochre-soft:#3A2E17;
+  --brick:#E3826C; --brick-soft:#3C221D;
+  --slate:#7FB2D4; --slate-soft:#1B2C3A;
+  --lift:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:15px;line-height:1.68;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1040px;margin:0 auto;padding:44px 22px 90px}
+
+/* ---------- 顶部 ---------- */
+.eyebrow{
+  font-family:var(--font-mono);font-size:11.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--teal);margin:0 0 12px;
+}
+h1{
+  font-family:var(--font-display);font-weight:600;font-size:clamp(30px,5vw,46px);
+  line-height:1.15;margin:0 0 14px;letter-spacing:-.01em;
+}
+.dek{color:var(--ink-soft);font-size:16px;max-width:70ch;margin:0 0 22px}
+.meta-row{
+  display:flex;flex-wrap:wrap;gap:8px;margin:0 0 34px;
+  font-family:var(--font-mono);font-size:11.5px;
+}
+.pill{
+  border:1px solid var(--rule);border-radius:999px;padding:3px 11px;
+  color:var(--ink-soft);background:var(--sheet);
+}
+.pill strong{color:var(--teal);font-weight:500}
+
+/* ---------- 六步链路 ---------- */
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:0 0 12px}
+.chain-step{
+  flex:1 1 120px;background:var(--sheet);border:1px solid var(--rule);
+  border-radius:9px;padding:11px 13px;position:relative;box-shadow:var(--lift);
+}
+.chain-step .n{
+  font-family:var(--font-mono);font-size:10.5px;color:var(--teal);
+  letter-spacing:.1em;display:block;margin-bottom:3px;
+}
+.chain-step b{font-family:var(--font-mono);font-size:13.5px;font-weight:500;display:block}
+.chain-step span{font-size:11.5px;color:var(--ink-soft);line-height:1.45;display:block;margin-top:2px}
+.chain-note{
+  font-size:12.5px;color:var(--ink-soft);margin:0 0 52px;padding-left:2px;
+}
+.chain-note code{
+  font-family:var(--font-mono);font-size:12px;background:var(--sheet2);
+  padding:1px 5px;border-radius:4px;
+}
+
+/* ---------- 通用段 ---------- */
+section{margin:0 0 58px;scroll-margin-top:20px}
+h2{
+  font-family:var(--font-display);font-weight:600;font-size:23px;
+  margin:0 0 6px;letter-spacing:-.005em;display:flex;align-items:baseline;gap:11px;
+}
+h2 .idx{
+  font-family:var(--font-mono);font-size:11px;color:var(--teal);
+  letter-spacing:.1em;font-weight:400;flex:none;
+}
+.sub{color:var(--ink-soft);font-size:13.5px;margin:0 0 20px;max-width:76ch}
+h3{
+  font-family:var(--font-body);font-weight:600;font-size:14.5px;
+  margin:26px 0 9px;color:var(--ink);
+}
+p{margin:0 0 12px}
+a{color:var(--teal);text-decoration:none;border-bottom:1px solid var(--teal-soft)}
+a:hover{border-bottom-color:var(--teal)}
+
+/* ---------- 卡片网格 ---------- */
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
+.card{
+  background:var(--sheet);border:1px solid var(--rule);border-radius:10px;
+  padding:15px 16px;box-shadow:var(--lift);
+}
+.card h4{
+  margin:0 0 7px;font-size:13.5px;font-weight:600;
+  display:flex;align-items:center;gap:7px;
+}
+.card .tag{
+  font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;
+  text-transform:uppercase;padding:1px 6px;border-radius:4px;
+  border:1px solid currentColor;flex:none;
+}
+.tag.t-official{color:var(--slate);background:var(--slate-soft)}
+.tag.t-community{color:var(--ochre);background:var(--ochre-soft)}
+.tag.t-local{color:var(--teal);background:var(--teal-soft)}
+.card p{font-size:13px;color:var(--ink-soft);margin:0 0 8px;line-height:1.6}
+.card p:last-child{margin-bottom:0}
+.card ul{margin:6px 0 0;padding-left:17px;font-size:13px;color:var(--ink-soft)}
+.card li{margin:0 0 3px}
+
+/* ---------- worktree 图 ---------- */
+.tree{
+  background:var(--sheet);border:1px solid var(--rule);border-radius:10px;
+  padding:20px 22px;box-shadow:var(--lift);overflow-x:auto;
+}
+.tree-row{
+  display:grid;grid-template-columns:150px 1fr;gap:14px;
+  align-items:center;padding:9px 0;border-bottom:1px dashed var(--rule-soft);
+  font-family:var(--font-mono);font-size:12.5px;min-width:520px;
+}
+.tree-row:last-child{border-bottom:0}
+.tree-row .wt{color:var(--teal);font-weight:500}
+.tree-row .rest{color:var(--ink-soft);font-size:12px}
+.tree-row .rest b{color:var(--ink);font-weight:500}
+.tree-head{
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--ink-soft);padding-bottom:7px;
+  border-bottom:1px solid var(--rule);margin-bottom:4px;min-width:520px;
+}
+
+/* ---------- 代码块 ---------- */
+pre{
+  background:var(--sheet2);border:1px solid var(--rule);border-radius:8px;
+  padding:12px 14px;overflow-x:auto;margin:9px 0 13px;
+  font-family:var(--font-mono);font-size:12px;line-height:1.62;color:var(--ink);
+}
+pre .c{color:var(--ink-soft)}
+pre .k{color:var(--teal);font-weight:500}
+pre .s{color:var(--ochre)}
+code{
+  font-family:var(--font-mono);font-size:.9em;background:var(--sheet2);
+  padding:1px 5px;border-radius:4px;
+}
+pre code{background:none;padding:0;font-size:inherit}
+
+/* ---------- 命令分页 ---------- */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.tab{
+  font-family:var(--font-mono);font-size:11.5px;padding:5px 12px;
+  border:1px solid var(--rule);border-radius:999px;background:var(--sheet);
+  color:var(--ink-soft);cursor:pointer;transition:.14s;
+}
+.tab:hover{border-color:var(--teal);color:var(--teal)}
+.tab[aria-selected="true"]{
+  background:var(--teal);border-color:var(--teal);color:var(--paper);font-weight:500;
+}
+.panel[hidden]{display:none}
+.cmd-row{
+  display:grid;grid-template-columns:minmax(240px,1.15fr) 1fr;gap:12px;
+  padding:9px 0;border-bottom:1px dashed var(--rule-soft);align-items:baseline;
+}
+.cmd-row:last-child{border-bottom:0}
+.cmd-row code{
+  background:none;padding:0;font-size:12px;color:var(--teal);word-break:break-word;
+}
+.cmd-row .desc{font-size:12.5px;color:var(--ink-soft)}
+@media (max-width:620px){
+  .cmd-row{grid-template-columns:1fr;gap:2px}
+}
+
+/* ---------- 表 ---------- */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:10px;background:var(--sheet);box-shadow:var(--lift)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:520px}
+th{
+  text-align:left;font-family:var(--font-mono);font-size:10.5px;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);
+  padding:10px 13px;border-bottom:1px solid var(--rule);font-weight:500;
+  background:var(--sheet2);
+}
+td{padding:9px 13px;border-bottom:1px dashed var(--rule-soft);vertical-align:top;color:var(--ink-soft)}
+tr:last-child td{border-bottom:0}
+td strong{color:var(--ink);font-weight:600}
+td code{font-size:11.5px}
+
+/* ---------- 条形图 ---------- */
+.bars{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;box-shadow:var(--lift)}
+.bar-row{
+  display:grid;grid-template-columns:112px 1fr 44px;gap:11px;
+  align-items:center;padding:4px 0;font-size:12px;
+}
+.bar-row .lbl{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-soft);text-align:right}
+.bar-row .track{background:var(--sheet2);border-radius:4px;height:15px;overflow:hidden}
+.bar-row .fill{
+  display:block;height:100%;border-radius:4px;background:var(--teal);
+}
+.bar-row .val{font-family:var(--font-mono);font-size:11.5px;color:var(--ink);text-align:right}
+
+/* ---------- 流程 ---------- */
+.flow{counter-reset:step;display:grid;gap:0}
+.flow-step{
+  display:grid;grid-template-columns:30px 1fr;gap:13px;
+  padding:11px 0;border-bottom:1px dashed var(--rule-soft);
+}
+.flow-step:last-child{border-bottom:0}
+.flow-step::before{
+  counter-increment:step;content:counter(step);
+  font-family:var(--font-mono);font-size:11px;color:var(--paper);
+  background:var(--teal);width:21px;height:21px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;margin-top:2px;
+}
+.flow-step b{display:block;font-size:13.5px;font-weight:600;margin-bottom:2px}
+.flow-step span{font-size:12.5px;color:var(--ink-soft)}
+
+/* ---------- 提示条 ---------- */
+.note{
+  border-left:3px solid var(--teal);background:var(--teal-soft);
+  padding:11px 15px;border-radius:0 7px 7px 0;margin:14px 0;
+  font-size:13px;color:var(--ink);
+}
+.note.warn{border-left-color:var(--ochre);background:var(--ochre-soft)}
+.note.risk{border-left-color:var(--brick);background:var(--brick-soft)}
+.note b{font-weight:600}
+.note code{background:rgba(0,0,0,.07)}
+
+/* ---------- 页脚 ---------- */
+footer{
+  border-top:1px solid var(--rule);padding-top:20px;margin-top:16px;
+  font-size:12px;color:var(--ink-soft);display:flex;flex-wrap:wrap;
+  gap:8px 20px;justify-content:space-between;
+}
+footer a{border-bottom:none}
+
+@media (max-width:600px){
+  .wrap{padding:30px 16px 70px}
+  .chain-step{flex:1 1 100%}
+  .bar-row{grid-template-columns:88px 1fr 36px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Orca · Agent Development Environment</p>
+  <h1>Orca 使用手册 · 速查</h1>
+  <p class="dek">不是又一个 IDE，也不是给某个 Agent 套壳。Orca 把「跑编码 Agent」从「开一个终端」变成「管理一群各自在独立代码检出里干活的 Agent」——worktree、终端、浏览器、远程、CLI、Bot 全在一个 App 里。</p>
+  <div class="meta-row">
+    <span class="pill">版本 <strong>v1.4.291</strong> 实测</span>
+    <span class="pill">官方文档 <strong>72 篇</strong></span>
+    <span class="pill">CLI 命令 <strong>429 条</strong></span>
+    <span class="pill">术语 <strong>MIT 开源</strong></span>
+    <span class="pill">取证 <strong>2026-12-07</strong></span>
+  </div>
+</header>
+
+<section id="chain">
+  <h2><span class="idx">01</span>一句话记住全部</h2>
+  <p class="sub">官方把这套东西压缩成一条链。剩下的所有功能，都是围绕这六步的加速器。记不住别的，先记这条。</p>
+  <div class="chain">
+    <div class="chain-step"><span class="n">STEP 1</span><b>add</b><span>加仓库，Orca 取默认分支作 base ref</span></div>
+    <div class="chain-step"><span class="n">STEP 2</span><b>worktree</b><span>点 + 建独立目录 + 独立分支</span></div>
+    <div class="chain-step"><span class="n">STEP 3</span><b>agent</b><span>选 Agent，或空白终端</span></div>
+    <div class="chain-step"><span class="n">STEP 4</span><b>watch</b><span>侧栏状态点，Cmd-J 跳转</span></div>
+    <div class="chain-step"><span class="n">STEP 5</span><b>diff</b><span>Annotate 行内评论批量回灌</span></div>
+    <div class="chain-step"><span class="n">STEP 6</span><b>ship</b><span>commit → push → PR → 删输家</span></div>
+  </div>
+  <p class="chain-note">官方原话：<code>add → worktree → agent → watch → diff → ship</code> is the whole of Orca.</p>
+</section>
+
+<section id="model">
+  <h2><span class="idx">02</span>心智模型：worktree 是第一公民</h2>
+  <p class="sub">一个 Orca worktree = 一个独立目录 + 一个独立分支 + 一个独立 Agent 终端。四个规则记住就不会踩坑。</p>
+
+  <div class="tree">
+    <div class="tree-head">repo · base ref = origin/main</div>
+    <div class="tree-row"><span class="wt">fix-login</span><span class="rest">branch <b>lotosbin/fix-login</b> · Claude Code · 转圈中</span></div>
+    <div class="tree-row"><span class="wt">add-tests</span><span class="rest">branch <b>lotosbin/add-tests</b> · Codex · 琥珀问号（等你）</span></div>
+    <div class="tree-row"><span class="wt">try-refactor</span><span class="rest">branch <b>lotosbin/try-refactor</b> · Cursor CLI · 绿点（完成）</span></div>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h4>四条硬规则</h4>
+      <ul>
+        <li>删 worktree <strong>连分支一起删</strong>（有确认，git 删不掉可 Force Delete）</li>
+        <li>支持<strong>父子血缘</strong>：<code>--parent-worktree active</code></li>
+        <li>自己 <code>git worktree add</code> 建的算 <strong>external</strong>，需手动 Show</li>
+        <li>base 分支落后可 <strong>Sync</strong>（先存备份分支，Undo 可回退）</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>gitignored 内容怎么带进去</h4>
+      <ul>
+        <li><strong>Worktree Shared Paths</strong> · 全局，clone-copy 或符号链接</li>
+        <li><strong>orca.yaml → sharedDirectories</strong> · 项目级，<em>追加</em>不是替换</li>
+        <li><strong>.worktreeinclude</strong> · <em>复制</em>，适合 .env / .vscode；只支持字面路径</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note warn">
+    <b>worktree 是隔离检出，不是安全沙箱。</b>它隔离文件，<strong>不</strong>隔离端口、数据库、凭据、网络。新启动默认还会预填 <code>--dangerously-skip-permissions</code>（Claude）/<code>--yolo</code>（多数 CLI）——去 Settings → Agents → Agent Permissions 改成 Manual。
+  </div>
+</section>
+
+<section id="cli">
+  <h2><span class="idx">03</span>CLI 速查：429 条命令里最常用的</h2>
+  <p class="sub">这是 Orca 跟「IDE + Agent 面板」最本质的区别：Agent 能自己开 worktree、自己起别的 Agent、自己派活。先拿版本匹配的指南，别跳过。</p>
+  <pre><code><span class="c"># 版本匹配的指南（必做）</span>
+<span class="k">orca</span> skills get orca-cli
+<span class="k">orca</span> skills get orca-cli --reference references/browser.md</code></pre>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true"  data-p="p1">worktree</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p2">agent</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p3">terminal</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p4">browser</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p5">orchestration</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p6">automation</button>
+  </div>
+
+  <div class="panel" id="p1">
+    <div class="cmd-row"><code>orca worktree create --name X --agent codex --prompt "…" --json</code><span class="desc">建 worktree 并起 Agent；创建在后台跑，失败可 Retry</span></div>
+    <div class="cmd-row"><code>--parent-worktree active</code><span class="desc">记录子 worktree 血缘（<code>--no-parent</code> 强制无关）</span></div>
+    <div class="cmd-row"><code>--base-branch &lt;ref&gt; / --branch &lt;name&gt;</code><span class="desc">指定起点分支 / 覆盖默认分支名</span></div>
+    <div class="cmd-row"><code>--issue 123 / --pr 45 / --linear-issue ABC-1</code><span class="desc">建的时候直接关联议题</span></div>
+    <div class="cmd-row"><code>orca worktree set --worktree active --comment "…" --workspace-status in-progress</code><span class="desc"><strong>只改 Orca 元数据</strong>，不动 git；Agent 向人汇报进度的标准协议</span></div>
+    <div class="cmd-row"><code>orca worktree show / ps / rm</code><span class="desc">取详情 / 列全部 / 删除（连分支）</span></div>
+  </div>
+
+  <div class="panel" id="p2" hidden>
+    <div class="cmd-row"><code>orca agent launch --agent codex --worktree id:&lt;repoId&gt;::&lt;path&gt; --prompt "…"</code><span class="desc">在<em>已有</em> worktree 里新起一个 Agent</span></div>
+    <div class="cmd-row"><code>orca agent list --json</code><span class="desc">列所有会话（chat / terminal），带 state 与 lastAssistantMessage</span></div>
+    <div class="cmd-row"><code>orca agent read --id &lt;orcaSessionId&gt; --json</code><span class="desc">读会话条目。<strong>flag 是 --id</strong>，不是 --session-id</span></div>
+    <div class="cmd-row"><code>orca agent send --id &lt;id&gt; --prompt "…" --json</code><span class="desc">发消息，返回 request-id</span></div>
+    <div class="cmd-row"><code>orca agent wait &lt;request-id&gt; --timeout 300</code><span class="desc">等这一轮结束；退出码 0=done / 2=timed_out / 1=其他</span></div>
+    <div class="cmd-row"><code>orca agent installed --json</code><span class="desc">本机装了哪些 Agent，哪个是 default</span></div>
+    <div class="cmd-row"><code>orca agent hooks status|on|off</code><span class="desc">控制把 working/waiting/done 报进 UI 的托管 hooks</span></div>
+  </div>
+
+  <div class="panel" id="p3" hidden>
+    <div class="cmd-row"><code>orca terminal list --json</code><span class="desc">句柄格式 <code>term_&lt;uuid&gt;</code>，带 title 与所属 worktree</span></div>
+    <div class="cmd-row"><code>orca terminal read --terminal term_&lt;uuid&gt; --json</code><span class="desc">读回滚缓冲区</span></div>
+    <div class="cmd-row"><code>orca terminal send --terminal term_&lt;uuid&gt; --text "npm test"</code><span class="desc">向终端写命令</span></div>
+    <div class="cmd-row"><code>orca terminal wait --terminal term_&lt;uuid&gt; --for tui-idle</code><span class="desc">等 TUI 进入空闲——判断 Agent 是否干完的关键</span></div>
+    <div class="cmd-row"><code>orca terminal create / split / rename / close</code><span class="desc">建 / 分割 / 改名 / 关</span></div>
+  </div>
+
+  <div class="panel" id="p4" hidden>
+    <div class="cmd-row"><code>orca tab create --url https://… --json</code><span class="desc">返回 <code>result.browserPageId</code></span></div>
+    <div class="cmd-row"><code>orca snapshot --page &lt;id&gt; --interactive</code><span class="desc">只列控件与链接，带 <code>@e1</code> 式 ref；<code>--delta</code> 拿增量</span></div>
+    <div class="cmd-row"><code>orca click / fill / type / select / check / scroll</code><span class="desc">全部吃 <code>--ref @eN</code></span></div>
+    <div class="cmd-row"><code>orca exec --page &lt;id&gt; --command "read"</code><span class="desc">整页转 Markdown，最省 token 的读法</span></div>
+    <div class="cmd-row"><code>orca screenshot / full-screenshot / pdf</code><span class="desc">截图取证</span></div>
+    <div class="cmd-row"><code>orca fill … --value-stdin</code><span class="desc">填密码必须用这个：<code>--value</code> 会暴露在 argv 里被 ps 看到</span></div>
+  </div>
+
+  <div class="panel" id="p5" hidden>
+    <div class="cmd-row"><code>orca orchestration run-create --objective "…"</code><span class="desc">建编排 Run（命名空间 + 协调者收件箱）</span></div>
+    <div class="cmd-row"><code>orca orchestration task-create --spec … --task-title …</code><span class="desc">建任务</span></div>
+    <div class="cmd-row"><code>orca orchestration worker-start --task &lt;id&gt; --worktree new-child --agent codex</code><span class="desc">起受监督的 worker</span></div>
+    <div class="cmd-row"><code>orca orchestration send --type worker_done --outcome succeeded --task-id … --dispatch-id … --body-file f.md</code><span class="desc">Worker <strong>必须</strong>发这个；<code>failed</code> 只表示没做完</span></div>
+    <div class="cmd-row"><code>orca orchestration ask --question … --options …</code><span class="desc">Worker 向协调者提问，读答案 <code>jq -r .result.answer</code></span></div>
+    <div class="cmd-row"><code>orca orchestration check --wait --types worker_done,escalation,question</code><span class="desc">常驻等消息；可抑制「抢焦点」的被动注入</span></div>
+  </div>
+
+  <div class="panel" id="p6" hidden>
+    <div class="cmd-row"><code>orca automations create --name … --trigger weekdays --time 09:00 --prompt … --provider codex --repo id:…</code><span class="desc">定时任务；RRULE 只支持 HOURLY/DAILY/WEEKLY + BYDAY/BYHOUR/BYMINUTE</span></div>
+    <div class="cmd-row"><code>--precheck "cmd" --precheck-timeout 60</code><span class="desc">退出码非 0 跳过本轮，不白烧额度</span></div>
+    <div class="cmd-row"><code>--disabled</code><span class="desc">先建不启用，验证 prompt 后再开</span></div>
+    <div class="cmd-row"><code>--reuse-session</code><span class="desc">复用上次终端</span></div>
+    <div class="cmd-row"><code>orca automations run &lt;id&gt; / runs / cancel-run</code><span class="desc">手动触发 / 看历史 / 取消</span></div>
+  </div>
+
+  <h3>选择器语法（到处都用）</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>写法</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td><code>active</code> / <code>current</code></td><td>当前 shell 所在的 Orca worktree</td></tr>
+        <tr><td><code>id:&lt;repoId&gt;::&lt;绝对路径&gt;</code></td><td>精确指定，<strong>脚本里推荐这种</strong></td></tr>
+        <tr><td><code>name:</code> / <code>path:</code> / <code>branch:</code></td><td>按名称 / 路径 / 分支</td></tr>
+        <tr><td><code>issue:&lt;n&gt;</code> / <code>identity:</code> / <code>folder:</code></td><td>按议题 / 身份键 / 文件夹工作区</td></tr>
+        <tr><td><code>--host local</code> / <code>--host ssh:&lt;id&gt;</code> / <code>--environment &lt;name&gt;</code></td><td>选机器</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="parallel">
+  <h2><span class="idx">04</span>三种并行打法</h2>
+  <p class="sub">并行不是目的，「不让任何一件事等前一件」才是。三种打法按投入递增。</p>
+  <div class="grid g3">
+    <div class="card">
+      <h4>竞速 <span class="tag t-official">官方</span></h4>
+      <p>同一 prompt，三个 Agent，三个分支，挑赢家。</p>
+      <p><strong>为什么有效</strong>：不同 Agent 犯不同的错。三个都同意的地方大概率对；分歧处就是你真正没想清的部分。</p>
+      <p><strong>成本</strong>：三份 node_modules，三倍额度。</p>
+    </div>
+    <div class="card">
+      <h4>三条线 <span class="tag t-community">社区</span></h4>
+      <p>修 bug + 依赖迁移 + 一个「可能直接丢弃」的探索，互不阻塞。</p>
+      <p>谁 ready 就读 diff → push → PR → 删 worktree。</p>
+      <p><strong>原话</strong>：「Code doesn't come out of any single session faster, but nothing waits for the previous one to finish anymore.」</p>
+    </div>
+    <div class="card">
+      <h4>编排 <span class="tag t-official">实验性</span></h4>
+      <p>主 Agent 拆任务，派给多个 worker，自己整合验收。</p>
+      <p>Run / Task / Dispatch / Message / Decision gate 五个概念。</p>
+      <p><strong>坑</strong>：worker 起出空 task、协调者被消息注入抢焦点——见手册第 7.5 节。</p>
+    </div>
+  </div>
+</section>
+
+<section id="review">
+  <h2><span class="idx">05</span>审查循环：Annotate AI Diff</h2>
+  <p class="sub">这是 Orca 最被低估的功能。用对了，它是「一轮思考、一轮修订」；用错了，Agent 会被你折腾得来回摆动。</p>
+  <div class="flow">
+    <div class="flow-step"><div><b>读每个 hunk，问三句</b><span>这个改动必要吗？最小吗？跟文件其它部分一致吗？</span></div></div>
+    <div class="flow-step"><div><b>悬浮行 → gutter 出现 +</b><span>拖选相邻行，或 Shift 扩选做多行评论；光标在行上按 <code>c</code> 也能开</span></div></div>
+    <div class="flow-step"><div><b>写完整句子</b><span>支持 markdown。别写「这里不对」，写「这个 padding 太挤，跟上面对齐」</span></div></div>
+    <div class="flow-step"><div><b>整个 diff 过完，一次 Send to agent</b><span>Orca 把所有评论组成<strong>单个带行号锚点的 prompt</strong></span></div></div>
+    <div class="flow-step"><div><b>看它改</b><span>状态点转黄 = 等你，绿 = 干活</span></div></div>
+    <div class="flow-step"><div><b>评论仍钉在原处，直接验收</b><span>Resolve 掉已修的；<strong>未解决的会进入下一次 Send 的批次</strong></span></div></div>
+    <div class="flow-step"><div><b>干净了再 commit</b><span>重复直到零评论</span></div></div>
+  </div>
+  <div class="note risk">
+    <b>反模式：逐条发送。</b>逐条会让 Agent 来回摆动，命中率明显更低。批量才是这个功能的设计意图。
+  </div>
+  <p class="sub" style="margin-top:14px"><b>Send Review Notes to Agent 默认没有快捷键</b>——去 Settings → Shortcuts 绑一个（编辑器聚焦时也生效）。性价比最高的一个自定义。</p>
+</section>
+
+<section id="data">
+  <h2><span class="idx">06</span>命令面：429 条都花在哪</h2>
+  <p class="sub"><code>orca agent-context --json</code> 返回的 schema v1 清单（本机 v1.4.291 实测，447 KB）。编排与集成类命令占了近三分之一——这不是一个「IDE 的 CLI」，是一个可编程的运行时。</p>
+  <div class="bars">
+    <div class="bar-row"><span class="lbl">orchestration</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="val">32</span></div>
+    <div class="bar-row"><span class="lbl">plugin</span><span class="track"><span class="fill" style="width:94%"></span></span><span class="val">30</span></div>
+    <div class="bar-row"><span class="lbl">linear</span><span class="track"><span class="fill" style="width:94%"></span></span><span class="val">30</span></div>
+    <div class="bar-row"><span class="lbl">bot</span><span class="track"><span class="fill" style="width:75%"></span></span><span class="val">24</span></div>
+    <div class="bar-row"><span class="lbl">jira</span><span class="track"><span class="fill" style="width:66%"></span></span><span class="val">21</span></div>
+    <div class="bar-row"><span class="lbl">computer</span><span class="track"><span class="fill" style="width:50%"></span></span><span class="val">16</span></div>
+    <div class="bar-row"><span class="lbl">emulator</span><span class="track"><span class="fill" style="width:50%"></span></span><span class="val">16</span></div>
+    <div class="bar-row"><span class="lbl">tab</span><span class="track"><span class="fill" style="width:44%"></span></span><span class="val">14</span></div>
+    <div class="bar-row"><span class="lbl">agent</span><span class="track"><span class="fill" style="width:38%"></span></span><span class="val">12</span></div>
+    <div class="bar-row"><span class="lbl">terminal</span><span class="track"><span class="fill" style="width:34%"></span></span><span class="val">11</span></div>
+    <div class="bar-row"><span class="lbl">environment</span><span class="track"><span class="fill" style="width:34%"></span></span><span class="val">11</span></div>
+    <div class="bar-row"><span class="lbl">automations</span><span class="track"><span class="fill" style="width:31%"></span></span><span class="val">10</span></div>
+  </div>
+</section>
+
+<section id="pitfalls">
+  <h2><span class="idx">07</span>16 个坑，按踩到概率排序</h2>
+  <p class="sub">全部来自本机实测或官方 issue。前四条属于「一上手就会遇到」。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>坑</th><th>原因</th><th>正确做法</th></tr></thead>
+      <tbody>
+        <tr><td><strong>逐条发 diff 评论</strong></td><td>Agent 来回摆动</td><td>攒完一批，一次 Send to agent</td></tr>
+        <tr><td><strong><code>agent read --session-id</code> 报错</strong></td><td>该命令 flag 是 <code>--id</code></td><td>用 <code>--id</code>；报错会返回 validFlags，照抄</td></tr>
+        <tr><td><strong><code>worktree current</code> 返回空壳</strong></td><td>顶层 <code>id</code> 是命令响应 id</td><td>用 <code>worktree show</code> 或 <code>worktree ps</code></td></tr>
+        <tr><td><strong><code>brew install orca</code></strong></td><td>装到 Plotly 的同名软件</td><td><code>brew install --cask stablyai/orca/orca</code></td></tr>
+        <tr><td>Linux 上敲 <code>orca</code> 没反应</td><td>GNOME 屏幕阅读器占了 /usr/bin/orca</td><td>用 <code>orca-ide</code></td></tr>
+        <tr><td>长活挂 Chat 模式</td><td>计费口径约 1.5×，恢复长会话可能吃掉 80% 额度</td><td>长活切终端 tab</td></tr>
+        <tr><td>两个 Agent 挤一个 worktree</td><td>互相覆盖文件</td><td>一 worktree 一 Agent</td></tr>
+        <tr><td>任务书没写基准 ref</td><td>子 worktree 看不到父级未合并提交</td><td>第一行写清 base / branch / 必须先 merge</td></tr>
+        <tr><td>跑长任务时点更新</td><td>有报告过夜编排的 worktree 全没了</td><td>长任务期间锁版本</td></tr>
+        <tr><td>拿 worktree 当安全边界</td><td>不隔离端口/数据库/凭据/网络</td><td>默认 Manual 权限；真隔离用 VM/容器</td></tr>
+        <tr><td>留着几十个已合并 worktree</td><td>拖慢跳转面板、白占磁盘</td><td>合并即删，一键连分支删</td></tr>
+        <tr><td>指望内置编辑器做重度重构</td><td>Monaco 没有 LSP</td><td>「Open in」丢给 Cursor / Zed / VS Code</td></tr>
+        <tr><td>填密码用 <code>--value</code></td><td>进 argv，被 ps 看到</td><td><code>--value-stdin</code></td></tr>
+        <tr><td><code>worktree rm</code> 加了 <code>active</code></td><td>删除必须给明确的 workspace</td><td>用 <code>id:&lt;repoId&gt;::&lt;path&gt;</code></td></tr>
+        <tr><td><code>worktree rm</code> 报 node_modules 删不掉</td><td>setup hooks 装了依赖，有未跟踪文件</td><td>确认无误后加 <code>--force</code></td></tr>
+        <tr><td>Orca 驱动 Google Antigravity</td><td>有账号被以违反 ToS 停用</td><td>改用 Gemini API key</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note" style="margin-top:16px">
+    <b>一句话总结社区共识：</b>它让并行<strong>变便宜</strong>，但没让并行<strong>免费</strong>。真正的瓶颈是 review，不是并行——五个 Agent 产出五个 diff，总得有人读。
+  </div>
+</section>
+
+<footer>
+  <span>Orca 使用手册 · 速查 ｜ 对应 Orca v1.4.291 ｜ 取证 2026-12-07</span>
+  <span><a href="https://orca.dev">orca.dev</a> · <a href="https://github.com/stablyai/orca">GitHub</a> · MIT</span>
+</footer>
+
+</div>
+<script>
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.panel'));
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){
+      tabs.forEach(function(x){ x.setAttribute('aria-selected','false'); });
+      t.setAttribute('aria-selected','true');
+      panels.forEach(function(p){ p.hidden = (p.id !== t.dataset.p); });
+    });
+  });
+})();
+</script>
+</body>
+</html>
