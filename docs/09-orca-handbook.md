@@ -1,9 +1,9 @@
 # Orca 使用手册：从装好到跑通多 Agent 并行
 
-> 手册版本：2026-12-07 ｜ 对应 Orca **v1.4.291**（本机实测版本）｜ 官网最新 v1.4.293
+> 手册版本：2026-12-07 ｜ 写作时对应 **v1.4.291**，当日已升至 **v1.4.294**（本机实测）
 > 对象：[orca.dev](https://orca.dev/)（Stably AI 出品，MIT 开源，背靠 Y Combinator）
-> 方法：官方 72 篇文档（`https://orca.dev/docs`，正文源 `docs/site/content/docs/**/*.mdx`）+ 本机真机实测（macOS，Orca CLI v1.4.291，DeepSeek Harness / Claude Code 已装）
-> 配套：[实例集 recipes](./10-orca-recipes.md) ｜ 速查页 HTML（`orca-handbook/index.html`）｜ [前期调研](./08-orca-agent-ide.md)
+> 方法：官方 72 篇文档（`https://orca.dev/docs`，正文源 `docs/site/content/docs/**/*.mdx`）+ 本机真机实测（macOS，Orca CLI，DeepSeek Harness / Claude Code 已装）
+> 配套：[实例集 recipes](./10-orca-recipes.md) ｜ [真实案例集](./11-orca-real-cases.md) ｜ 速查页 HTML（`orca-handbook/index.html`）｜ [前期调研](./08-orca-agent-ide.md)
 
 ---
 

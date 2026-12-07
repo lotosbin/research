@@ -16,7 +16,9 @@
 - [Orca 调研：借 Agent IDE 实现百倍交付效率](./docs/08-orca-agent-ide.md)（Agent 开发环境 · 并行 worktree + Coordinator 编排）
 - [Orca 使用手册：从装好到跑通多 Agent 并行](./docs/09-orca-handbook.md)（72 篇官方文档 + 本机实测 · 429 条 CLI 命令速查 · 14 个坑）
 - [Orca 使用实例集：20 个可复制的打法](./docs/10-orca-recipes.md)（官方 5 篇 recipe + 10 个社区案例 + 6 段本机实测命令序列）
+- [Orca 全网真实使用案例集](./docs/11-orca-real-cases.md)（11,431 个 issue + 20 篇中英文实测 + 870 个社区插件 · 17 个验证过的失败模式 · 每条带证据等级与 URL）
 - [Orca 速查页](https://lotosbin.github.io/research/orca-handbook/)（单页 HTML · 六步链路 / 命令分页 / 审查循环 / 踩坑表）
+- [Orca 真实案例地图](https://lotosbin.github.io/research/orca-cases/)（单页 HTML · A/B/C 三类案例 / 失败模式表 / 12 条可迁移规则）
 
 ## 相关 Issue
 
@@ -32,3 +34,5 @@
 - [小红书卖手机壁纸 · 100 位模拟用户反馈](https://lotosbin.github.io/research/xhs-wallpaper/report.html)
 - [AI 信息差生意 · 变现可行性拆解](https://lotosbin.github.io/research/ai-info-gap/report.html)
 - [黎曼猜想是怎么被「证明」的 · 概念依赖图](https://lotosbin.github.io/research/riemann-graph/index.html)
+- [Orca 使用手册 · 速查](https://lotosbin.github.io/research/orca-handbook/)
+- [Orca 真实使用案例地图](https://lotosbin.github.io/research/orca-cases/)
