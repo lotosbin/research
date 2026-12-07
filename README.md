@@ -14,6 +14,9 @@
 - [AI 信息差生意 · 变现可行性拆解](./ai-info-gap/report.html)（可视化报告）
 - [黎曼猜想是怎么被「证明」的：69 个概念依赖图与 9 步导读](./riemann-graph/index.html)（AI 参与的形式化证明 · 事实核查）
 - [Orca 调研：借 Agent IDE 实现百倍交付效率](./docs/08-orca-agent-ide.md)（Agent 开发环境 · 并行 worktree + Coordinator 编排）
+- [Orca 使用手册：从装好到跑通多 Agent 并行](./docs/09-orca-handbook.md)（72 篇官方文档 + 本机实测 · 429 条 CLI 命令速查 · 14 个坑）
+- [Orca 使用实例集：20 个可复制的打法](./docs/10-orca-recipes.md)（官方 5 篇 recipe + 10 个社区案例 + 6 段本机实测命令序列）
+- [Orca 速查页](https://lotosbin.github.io/research/orca-handbook/)（单页 HTML · 六步链路 / 命令分页 / 审查循环 / 踩坑表）
 
 ## 相关 Issue
 
