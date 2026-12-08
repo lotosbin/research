@@ -1,0 +1,2268 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anthropic 公布的六个数学证明：逐个深研 | LOTOSBIN / RESEARCH</title>
+<meta name="description" content="对 anthropics/formal-math 仓库中六个 Lean 4 形式化数学证明项目（zeta23、3sum-apsp、eth、vp-vnp、lattices、isp-hilbert-spaces）的逐个深研：精确陈述、证明思路、形式化工程、信任边界与风险。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#faf8f4; --surface:#fff; --ink:#161514; --muted:#6f6a63; --faint:#9a938a;
+  --line:#e8e2d9; --line2:#f0ece5;
+  --accent:#d8422c; --accent-soft:#fdeee9; --accent-line:#f3cfc7;
+  --risk:#a8321f; --risk-soft:#fbeae6; --warn:#9a6b16; --warn-soft:#fbf2df;
+  --ok:#2f6b4f; --ok-soft:#e8f2ec; --cool:#2c5f8a; --cool-soft:#e9f0f6;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;
+  --serif:"Latin Modern Math","STIX Two Math","Cambria Math","Times New Roman",Times,serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:16px;line-height:1.78;-webkit-font-smoothing:antialiased;
+  overflow-wrap:break-word}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+
+/* ---------- top nav ---------- */
+nav.top{position:sticky;top:0;z-index:50;background:rgba(250,248,244,.93);
+  backdrop-filter:saturate(1.6) blur(10px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:18px;height:52px;overflow-x:auto;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+nav.top .wrap::-webkit-scrollbar{display:none}
+nav.top .brand{font-size:12px;letter-spacing:.2em;color:var(--accent);font-weight:700;white-space:nowrap}
+nav.top a.n{font-size:13.5px;color:var(--muted);text-decoration:none;white-space:nowrap;padding:2px 0;border-bottom:1px solid transparent}
+nav.top a.n:hover{color:var(--accent);border-bottom-color:var(--accent-line)}
+
+/* ---------- header ---------- */
+header{padding:76px 0 40px}
+.eyebrow{font-size:12.5px;letter-spacing:.22em;color:var(--accent);font-weight:650}
+h1{font-size:clamp(27px,4.2vw,42px);letter-spacing:-.022em;font-weight:760;line-height:1.22;margin:15px 0 14px}
+.lede{color:var(--muted);font-size:16.5px;max-width:720px}
+.byline{margin-top:22px;font-size:13px;color:var(--faint);display:flex;flex-wrap:wrap;gap:8px 18px}
+.byline span{display:inline-flex;align-items:center;gap:6px}
+
+/* ---------- sections ---------- */
+section{padding:40px 0;border-top:1px solid var(--line)}
+section>section{padding-top:36px}
+h2{font-size:13px;letter-spacing:.2em;color:var(--faint);font-weight:650;margin-bottom:20px;text-transform:uppercase}
+h3{font-size:24px;font-weight:730;letter-spacing:-.015em;margin:0 0 6px;line-height:1.35}
+h3 .anchor{color:var(--faint);font-weight:400;font-size:.7em;vertical-align:middle;margin-left:8px;text-decoration:none}
+h3 .anchor:hover{color:var(--accent)}
+h4{font-size:18px;font-weight:700;margin:30px 0 10px;letter-spacing:-.01em}
+h5{font-size:15.5px;font-weight:700;margin:22px 0 8px;color:#2b2825}
+p{margin:0 0 14px}
+ul,ol{margin:0 0 16px;padding-left:24px}
+li{margin:0 0 7px}
+li>ul,li>ol{margin:8px 0 4px}
+strong{font-weight:700}
+em{font-style:italic}
+a{color:var(--accent)}
+hr{border:0;border-top:1px solid var(--line2);margin:30px 0}
+
+/* ---------- project block ---------- */
+.proj{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:0;margin:0 0 34px;overflow:hidden}
+.proj>header{padding:26px 28px 20px;background:linear-gradient(180deg,#fffdfa,#fff);border-bottom:1px solid var(--line2)}
+.proj .ptitle{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+.proj .ptitle .idx{font-family:var(--mono);font-size:12px;color:#fff;background:var(--ink);
+  border-radius:6px;padding:3px 8px;letter-spacing:.06em}
+.proj .ptitle .slug{font-family:var(--mono);font-size:13px;color:var(--muted);background:#f4f1ec;
+  border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.proj h3{font-size:22px;margin:0 0 8px}
+.proj .pdesc{color:var(--muted);font-size:14.5px;margin:0}
+.proj .body{padding:24px 28px 30px}
+.proj .body>*:last-child{margin-bottom:0}
+
+/* ---------- trust level badges ---------- */
+.badge{display:inline-block;font-size:11.5px;font-weight:650;letter-spacing:.02em;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.badge.h{background:var(--ok-soft);color:var(--ok);border:1px solid #cfe3d8}
+.badge.m{background:var(--warn-soft);color:var(--warn);border:1px solid #eddcb4}
+.badge.l{background:var(--risk-soft);color:var(--risk);border:1px solid #f0cdc4}
+.badge.n{background:var(--cool-soft);color:var(--cool);border:1px solid #cbdde9}
+.badge.x{background:#f2efea;color:var(--muted);border:1px solid var(--line)}
+
+/* ---------- callouts ---------- */
+.callout{border-radius:14px;padding:16px 18px;margin:0 0 18px;border:1px solid;font-size:14.6px;line-height:1.72}
+.callout .ct{font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:7px}
+.callout p:last-child,.callout ul:last-child,.callout ol:last-child{margin-bottom:0}
+.co-key{background:var(--accent-soft);border-color:var(--accent-line)}.co-key .ct{color:var(--accent)}
+.co-risk{background:var(--risk-soft);border-color:#f0cdc4}.co-risk .ct{color:var(--risk)}
+.co-warn{background:var(--warn-soft);border-color:#eddcb4}.co-warn .ct{color:var(--warn)}
+.co-ok{background:var(--ok-soft);border-color:#cfe3d8}.co-ok .ct{color:var(--ok)}
+.co-note{background:#f6f3ee;border-color:var(--line)}.co-note .ct{color:var(--faint)}
+.co-cool{background:var(--cool-soft);border-color:#cbdde9}.co-cool .ct{color:var(--cool)}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 22px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:15px 16px}
+.kpi .v{font-size:25px;font-weight:760;line-height:1.12;letter-spacing:-.02em}
+.kpi .v small{font-size:13px;color:var(--muted);font-weight:600}
+.kpi .k{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
+.kpis.k3{grid-template-columns:repeat(3,1fr)}
+.kpis.k2{grid-template-columns:repeat(2,1fr)}
+
+/* ---------- tables ---------- */
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 20px;border:1px solid var(--line);border-radius:14px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.62}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line2);vertical-align:top}
+th{background:#f7f4ef;font-weight:680;font-size:12.5px;letter-spacing:.04em;color:#4a453f;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td code,th code{font-size:12.5px}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw{font-size:12.5px;color:var(--faint);margin:-12px 0 20px;padding-left:2px}
+
+/* ---------- code ---------- */
+code{font-family:var(--mono);font-size:.88em;background:#f4f1ec;border:1px solid var(--line);
+  overflow-wrap:anywhere;word-break:break-word;
+  border-radius:5px;padding:1px 5px;color:#3a352f}
+pre{background:#1e1c1a;color:#e8e2d9;border-radius:12px;padding:16px 18px;overflow-x:auto;
+  font-family:var(--mono);font-size:12.6px;line-height:1.62;margin:0 0 18px;white-space:pre}
+pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit}
+pre .cm{color:#8f8880}
+pre .kw{color:#f0a08c}
+pre .ty{color:#9fd0c4}
+pre .st{color:#d8c48f}
+
+/* ---------- quote ---------- */
+blockquote{border-left:3px solid var(--line);padding:2px 0 2px 16px;color:var(--muted);
+  margin:0 0 18px;font-size:14.8px}
+blockquote p:last-child{margin-bottom:0}
+blockquote cite{display:block;margin-top:6px;font-size:12.5px;color:var(--faint);font-style:normal}
+
+/* ---------- math ---------- */
+.math{font-family:var(--serif);font-size:1.02em;white-space:nowrap}
+.math i{font-style:italic}
+.display{font-family:var(--serif);font-size:1.06em;text-align:center;margin:0 0 20px;
+  padding:14px 12px;background:#f7f4ef;border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+.display i{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;margin:0 .15em}
+.frac .num{border-bottom:1px solid currentColor;padding:0 .25em}
+.frac .den{padding:0 .25em}
+.rad{border-top:1px solid currentColor;padding-top:.06em}
+.ov{border-top:1px solid currentColor}
+.op{font-style:normal;padding-right:.12em}
+.op.txt{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-size:.94em}
+.bb{font-family:var(--serif);font-style:normal}
+sup,sub{font-size:.72em;line-height:0}
+
+/* ---------- toc ---------- */
+.toc{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin:0 0 8px}
+.toc h4{margin:0 0 12px;font-size:12px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase;font-weight:650}
+.toc ol{list-style:none;padding:0;margin:0;columns:2;column-gap:30px}
+.toc li{margin:0 0 7px;font-size:14.4px;break-inside:avoid}
+.toc a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent}
+.toc a:hover{color:var(--accent);border-bottom-color:var(--accent-line)}
+.toc a .nn{font-family:var(--mono);font-size:11.5px;color:var(--faint);margin-right:8px}
+
+/* ---------- meta lists ---------- */
+.kv{margin:0 0 18px;font-size:14.6px}
+.kv .row{display:grid;grid-template-columns:170px 1fr;gap:14px;padding:9px 0;border-bottom:1px solid var(--line2)}
+.kv .row:last-child{border-bottom:0}
+.kv .row .kk{color:var(--muted);font-weight:600}
+.kv .row .vv{margin:0}
+
+/* ---------- misc ---------- */
+.source{font-size:12.5px;color:var(--faint);margin:-10px 0 20px}
+.source b{color:var(--muted);font-weight:650}
+.pillrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.pill{font-size:12.5px;background:#f4f1ec;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:#4a453f}
+.foot-note{font-size:13.2px;color:var(--muted);background:#f6f3ee;border:1px solid var(--line);
+  border-radius:12px;padding:13px 16px;margin:0 0 18px}
+footer{padding:44px 0 70px;color:var(--faint);font-size:12.8px;border-top:1px solid var(--line)}
+footer a{color:var(--muted)}
+
+@media(max-width:760px){
+  .kpis,.kpis.k3,.kpis.k2{grid-template-columns:repeat(2,1fr)}
+  .kv .row .vv,.proj .body p,.proj .body li,.callout p{overflow-wrap:anywhere}
+  .toc ol{columns:1}
+  .kv .row{grid-template-columns:1fr;gap:2px}
+  .proj .body,.proj>header{padding-left:18px;padding-right:18px}
+  body{font-size:15.4px}
+  .wrap{padding:0 18px}
+}
+@media(max-width:420px){
+  .kpis{grid-template-columns:1fr}
+}
+
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <span class="brand">LOTOSBIN / RESEARCH</span>
+    <a class="n" href="#summary">结论</a>
+    <a class="n" href="#method">方法</a>
+    <a class="n" href="#overview">全景</a>
+    <a class="n" href="#mechanism">验证机制</a>
+    <a class="n" href="#zeta23">zeta23</a>
+    <a class="n" href="#three-sum">3sum-apsp</a>
+    <a class="n" href="#eth">eth</a>
+    <a class="n" href="#vp-vnp">vp-vnp</a>
+    <a class="n" href="#lattices">lattices</a>
+    <a class="n" href="#isp">isp</a>
+    <a class="n" href="#compare">横向对比</a>
+    <a class="n" href="#audit">第三方审计</a>
+    <a class="n" href="#openai">OpenAI 对照</a>
+    <a class="n" href="#palomar">Palomar</a>
+    <a class="n" href="#conclusion">结论</a>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">ANTHROPIC FORMAL MATH · 六个证明逐个深研</div>
+    <h1>Anthropic 公布的六个数学证明，逐个拆开看</h1>
+    <p class="lede">
+      2026 年 8 月到 12 月，Anthropic 在 <code>anthropics/formal-math</code> 公开仓库里陆续放出六个 Lean 4 形式化数学证明：黎曼 zeta 函数零点的临界线定理、3SUM 与 APSP 的次平方/次三次界、<strong>反驳 ETH 的 3-SAT 算法</strong>、<strong>每个域上的 VP ≠ VNP</strong>、四篇格问题与格密码论文、以及<strong>不变子空间问题的否定回答</strong>。
+      本报告对六者逐个做静态深研：精确陈述、证明思路、形式化工程、机器检查到底保证了什么、以及最关键的——<strong>它没有保证什么</strong>。
+    </p>
+    <div class="byline">
+      <span>研究对象：<code>github.com/anthropics/formal-math</code></span>
+      <span>快照：2026-12-02 上游 main（6,584 文件 / 93 MB）</span>
+      <span>方法：静态阅读 + 静态审计，未本地编译</span>
+      <span>本机时间：2026-12-08</span>
+    </div>
+  </div>
+</header>
+
+<section id="summary">
+  <div class="wrap">
+    <h2>01 / 结论先行</h2>
+
+    <div class="callout co-key">
+      <span class="ct">一句话</span>
+      <p>六个项目都是<strong>真的 Lean 4 形式化</strong>——有可信陈述层、有 `sorry` 占位、有不依赖任何自定义公理的证明、有 Comparator 与独立内核 nanoda 的重放；<strong>但它们全都把同一件事留在了机器之外：陈述是否等于论文（或论文作者）想说的那句话</strong>。这一句在六个 README 里被作者自己明写出来。</p>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="v">6</div><div class="k">公开的 Lean 4 形式化项目</div></div>
+      <div class="kpi"><div class="v">555</div><div class="k">条被 Comparator 名册列出的定理陈述</div></div>
+      <div class="kpi"><div class="v">1,329,080</div><div class="k">行 Lean 代码（6,480 个 .lean 文件）</div></div>
+      <div class="kpi"><div class="v">0</div><div class="k">条 `axiom` 声明（全仓库 grep）</div></div>
+    </div>
+
+    <h3>六个项目，按可信度从高到低</h3>
+    <p>「可信度」在这里只指一件事：<em>形式化陈述与原始论文陈述之间的语义对齐，有多少独立于 AI 的第三方把关</em>。数学正确性不在此列——那需要逐篇独立复核，本文没有做到。</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>项目</th><th>数学主张</th><th>谁写</th><th>谁审</th><th>机器检查的陈述数</th><th>信任档</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td><td><code>zeta23</code></td>
+            <td>ζ 的 2/3 以上零点是单零且在临界线上；Montgomery–Taylor 窗口；Dirichlet 字符版</td>
+            <td>人类数学家写数学，<strong>Claude 写全部 Lean</strong></td>
+            <td>论文作者 Alpöge / Furman 审阅并背书（<code>author-verified</code>）</td>
+            <td>17（+ξ′ 6 条不提交）</td>
+            <td><span class="badge h">高</span></td>
+          </tr>
+          <tr>
+            <td>2</td><td><code>3sum-apsp</code></td>
+            <td>3SUM $O(n^{1.9992})$、(min,+) 乘积与 APSP $O(n^{2.99942})$</td>
+            <td>Alman–Vassilevska Williams 写论文，<strong>Lean 作者未在 README 署名</strong></td>
+            <td>论文作者审阅（<code>docs/REMARKS.md</code> 逐条列差异）</td>
+            <td>5 + 132</td>
+            <td><span class="badge h">高</span></td>
+          </tr>
+          <tr>
+            <td>3</td><td><code>eth</code></td>
+            <td><strong>存在 $2^{o(n)}$ 时间算法计数 k-CNF 满足赋值 → ETH 为假</strong></td>
+            <td>AI 模型发现并写论文与形式化</td>
+            <td>无人审阅；论文「to appear」</td>
+            <td>2（headline）+ 索引数百条</td>
+            <td><span class="badge l">低</span></td>
+          </tr>
+          <tr>
+            <td>4</td><td><code>vp-vnp</code></td>
+            <td><strong>每个域上 VP ≠ VNP，且 VNP ⊄ VP 的闭包</strong>（不解决 P vs NP）</td>
+            <td>AI 模型写论文与形式化</td>
+            <td><strong>无任何人类数学家检查过证明</strong></td>
+            <td>5</td>
+            <td><span class="badge l">低</span></td>
+          </tr>
+          <tr>
+            <td>5</td><td><code>lattices</code></td>
+            <td>四篇格问题/格密码论文的主定理（含积分格与模格的拟多项式量子算法）</td>
+            <td>AI 模型发现并写论文与形式化</td>
+            <td>无人审阅；<strong>不走 Palomar</strong>，仅人工 CI</td>
+            <td>385</td>
+            <td><span class="badge m">中</span></td>
+          </tr>
+          <tr>
+            <td>6</td><td><code>isp-hilbert-spaces</code></td>
+            <td><strong>$\ell^2$ 上存在有界算子，其闭不变子空间只有 $\{0\}$ 与 $\ell^2$ → 不变子空间问题否定回答</strong></td>
+            <td>AI 模型发现并写论文与形式化</td>
+            <td>Anthropic 研究员读过并确认论文论证</td>
+            <td>3</td>
+            <td><span class="badge m">中</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tw">信任档：<span class="badge h">高</span> = 人类作者审阅并背书；<span class="badge m">中</span> = 仅机构内部审阅或人工触发校验；<span class="badge l">低</span> = 明确无人检查，或作者自陈「无人类数学家检查过」。</p>
+
+    <h3>三条贯穿全局的判断</h3>
+
+    <div class="callout co-warn">
+      <span class="ct">判断一 · 形式化的可信度不等于结论的可信度</span>
+      <p>Lean 内核检查的是「<code>Solution.lean</code> 证明的东西，类型恰好是 <code>Challenge.lean</code> 声明的东西」。Comparator 检查的是这两层是否一致。两者都<strong>不涉及论文</strong>。六个项目里五个在 README 里明确写了这一点，例如 eth 的原话：</p>
+      <blockquote><p>“Lean checks the proofs, but no machine checks that this file says what the paper says.”</p><cite>eth/README.md:22</cite></blockquote>
+      <p>vp-vnp 说得更直接：“no human mathematician has checked the proof.”（vp-vnp/README.md:5）</p>
+    </div>
+
+    <div class="callout co-risk">
+      <span class="ct">判断二 · 三个「颠覆性」结论都落在最没有外部把关的那一档</span>
+      <p>ETH 被反驳、VP ≠ VNP、Hilbert 空间上的不变子空间问题被否定——这三件事如果成立，都会改写相应领域的教科书。三者恰好都是「AI 发现、AI 写、AI 比对、无外部审阅」（eth、vp-vnp）或「仅机构内部确认」（isp）。<strong>这不构成对它们的反驳</strong>——机器检查确实做了一件人类几代人都没做到的事——但它精确地标出了<strong>证据链最薄的位置</strong>：不是证明的每一步，而是「要证明的到底是不是那件事」。</p>
+    </div>
+
+    <div class="callout co-cool">
+      <span class="ct">判断三 · 生态已经开始替它做独立复核</span>
+      <p>发布后两个月，第三方已经在 GitHub issue 与 Palomar 注册库里留下可查的独立工作：把 eth 的核心代数恒等式在全部 4,384 个参数配置下枚举验证；把 vp-vnp 的 323 个模块中 319 个移植到 Lean 4.34.1 重新编译；证明 vp-vnp 的 <code>Statement.Separation</code> 与 OpenAI 的 <code>vp_ne_vnp</code> 等价；在 lattices 里把时间界从 $2^{c·rank^8·(\log n)^2}$ 收紧到 $2^{c·rank^4·(\log n)^2}$。这些<strong>比任何 README 都更能说明这些成果的实际状态</strong>——它们正在被当作可研究的材料，而不是结论。</p>
+    </div>
+
+    <div class="foot-note">
+      <strong>本报告的边界。</strong>全部结论基于对 2026-12-02 上游快照的<strong>静态阅读与静态审计</strong>（grep 统计、`scripts/layers.py --check` 实跑、逐文件比对）。<strong>本机没有执行 <code>lake build</code>、没有跑 Comparator、没有跑 nanoda</strong>，因此本报告<strong>不声称</strong>这些证明在本地通过了机器检查；所有关于「机器检查通过」的表述都是<strong>转述上游 README / AUDIT.md / CI 记录</strong>。数学正确性本身（常数、构造、推导）本文没有独立复核，只在必要处指出具体可查的疑点。
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <h2>02 / 方法与素材</h2>
+
+    <h3>素材从哪来</h3>
+    <p>所有事实来自一手来源：<code>github.com/anthropics/formal-math</code> 的 <code>main</code> 分支。仓库创建于 2026-08-06，最后一次 push 是 2026-12-02，Apache-2.0 许可，公开时约 2,239 stars / 284 forks。</p>
+
+    <p>本地快照用脚本抓取（<code>scripts/fetch_sources.py</code> → <code>fetch_missing.py</code> → <code>fetch_rest.py</code>），最终 <strong>6,584 个文件 / 93 MB</strong>，逐路径与上游 git tree 比对 size 一致，仅仓库级 <code>.github/</code> 的 7 个文件按设计跳过。7 篇 PDF 用 <code>pypdf</code> 抽成同名 <code>.txt</code> 以便检索。</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>项目</th><th class="num">.lean 文件</th><th class="num">行数</th><th>Lean 工具链</th><th>Mathlib</th><th>论文</th></tr></thead>
+        <tbody>
+          <tr><td><code>zeta23</code></td><td class="num">326</td><td class="num">103,032</td><td>v4.33.0-rc2</td><td><code>51e6992e</code></td><td>arXiv:2608.13637</td></tr>
+          <tr><td><code>3sum-apsp</code></td><td class="num">434</td><td class="num">102,310</td><td>v4.33.1</td><td><code>0df444a3</code></td><td>arXiv:2610.06783</td></tr>
+          <tr><td><code>eth</code></td><td class="num">1,052</td><td class="num">152,420</td><td>v4.33.1</td><td><code>0df444a3</code></td><td>49 页 preprint</td></tr>
+          <tr><td><code>vp-vnp</code></td><td class="num">324</td><td class="num">72,932</td><td>v4.33.1</td><td><code>0df444a3</code></td><td>70 页 preprint</td></tr>
+          <tr><td><code>lattices</code></td><td class="num">4,328</td><td class="num">894,633</td><td>v4.34.1</td><td><code>d13f23b7</code></td><td>283/114/95/49 页 ×4</td></tr>
+          <tr><td><code>isp-hilbert-spaces</code></td><td class="num">16</td><td class="num">3,753</td><td>v4.34.1</td><td><code>d13f23b7</code></td><td>5 页 preprint</td></tr>
+          <tr style="background:#f7f4ef"><td><strong>合计</strong></td><td class="num"><strong>6,480</strong></td><td class="num"><strong>1,329,080</strong></td><td colspan="4"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>本地做了什么、没做什么</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>做了</th><th>没做（因而本报告不做相应断言）</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <ul>
+                <li>全仓 <code>sorry</code> / <code>axiom</code> / <code>admit</code> 的 grep 静态审计，逐路径定位</li>
+                <li>六个 README、AUDIT.md、formalization.yaml、DEVIATIONS.md、docs/ 全文精读</li>
+                <li>论文 PDF 抽取全文，按论文编号定位定理与差异</li>
+                <li>逐条读取各项目的 <code>Statement.lean</code> / <code>Challenge.lean</code> / <code>Solution.lean</code> / comparator 配置</li>
+                <li>实跑 <code>3sum-apsp/scripts/layers.py --check</code>（退出码 0，无分层违规）</li>
+                <li>GitHub API 查 CI runs 的 job 结论、issue 与 PR 全文</li>
+                <li>Palomar 注册库 API 检索核实登记状态</li>
+              </ul>
+            </td>
+            <td>
+              <ul>
+                <li><strong>没有执行 <code>lake build</code></strong>（六个项目合计需数小时、数十 GB 依赖）</li>
+                <li>没有跑 Comparator、没有跑 nanoda、没有跑 con-leche / con-ron</li>
+                <li>没有独立复核任何一篇论文的数学推导（常数、构造、归纳步）</li>
+                <li>没有复现 <code>zeta23</code> 的区间算术外部证书</li>
+                <li>没有尝试推翻任何一条结论——本文的目标是<strong>刻画证据链</strong>，不是重做研究</li>
+              </ul>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>一条贯穿全文的标注约定</h3>
+    <p>每个单点分析里，凡引自原文（README、论文、Lean 源码、issue）的内容标 <strong>(a)</strong> 原文出处，凡形式化里的 Lean 陈述标 <strong>(b)</strong> 文件:行号，凡我的推断标 <strong>(c)</strong>。本报告正文统一采用「引用块 + 文件路径」的写法，不再逐句加标记，以免阅读负担掩盖内容。</p>
+
+    <div class="callout co-note">
+      <span class="ct">关于数字</span>
+      <p>本报告出现的每一个规模数字（文件数、行数、<code>sorry</code> 计数、<code>axiom</code> 计数、Comparator 名册条数）都是<strong>本地对 2026-12-02 快照实测</strong>的结果，不是转述上游。注意早期抓取曾因超时截断（<code>lattices</code> 一度缺 3,982 个文件），所有数字已用 <code>git trees</code> 递归 API 补齐后重测。</p>
+    </div>
+  </div>
+</section>
+
+<section id="overview">
+  <div class="wrap">
+    <h2>03 / 全景：仓库怎么长出来的</h2>
+
+    <h3>时间线</h3>
+    <p>六个项目在四个月内依次合入 <code>main</code>，每一个都是一个独立的 Lake 工程（自己的 <code>lakefile.toml</code>、<code>lean-toolchain</code>、<code>lake-manifest.json</code>），按 Palomar 模板布局。</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>日期</th><th>项目</th><th>合并 PR</th><th>那一刻它主张了什么</th></tr></thead>
+        <tbody>
+          <tr><td class="num">2026-08-06</td><td colspan="3">仓库创建</td></tr>
+          <tr><td class="num">2026-08-28</td><td><code>zeta23</code></td><td>#24 <code>rfurman</code></td><td>ζ 的 2/3 零点在临界线上（按 Palomar 模板布局）</td></tr>
+          <tr><td class="num">2026-10-06</td><td><code>3sum-apsp</code></td><td>#28 <code>ecprice-ant</code></td><td>3SUM $O(n^{1.9992})$、APSP $O(n^{2.99942})$</td></tr>
+          <tr><td class="num">2026-10-27</td><td><code>eth</code></td><td>#31 <code>ecprice-ant</code></td><td>ETH 被反驳</td></tr>
+          <tr><td class="num">2026-11-23</td><td><code>vp-vnp</code></td><td>#51 <code>steinke-ant</code></td><td>每个域上 VP ≠ VNP</td></tr>
+          <tr><td class="num">2026-11-30</td><td><code>lattices</code></td><td>#66 <code>zygi-anthropic</code></td><td>四篇格论文主定理</td></tr>
+          <tr><td class="num">2026-12-02</td><td><code>isp-hilbert-spaces</code></td><td>#72 <code>aaronlevin</code></td><td>不变子空间问题的否定回答</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tw">日期取自 GitHub commits 的 Atom feed（均为合并到 <code>main</code> 的记录）。</p>
+
+    <div class="callout co-warn">
+      <span class="ct">顺序不是随机的</span>
+      <p>前两个（zeta23、3sum-apsp）是<strong>已有论文的形式化</strong>——数学是人类的；后四个（eth、vp-vnp、lattices、isp）是<strong>AI 端到端产出的新结果</strong>——论文与证明都是 AI 写的。仓库的分界线正在这里。形式化难度本身并未随时间上升（isp 只有 3,753 行），上升的是<strong>主张的原创性与颠覆性</strong>。</p>
+    </div>
+
+    <h3>CI 实际跑过什么</h3>
+    <p>仓库的 CI 用矩阵跑每个项目。通过标准是：<code>lake build</code> 成功且 <code>sorry</code> 只出现在可信陈述文件；Palomar 验收检查（Comparator + 与工具链匹配的 lean4export + 独立 nanoda 内核 + landrun 沙箱）对每个声明的 comparator 配置打印 <code>Your solution is okay!</code>。</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Run</th><th>时间</th><th>结论</th><th>实际做了什么</th></tr></thead>
+        <tbody>
+          <tr><td><code>46938503872</code></td><td>2026-12-02 18:19</td><td><span class="badge h">success</span></td><td>isp verify job，18:20:02 → 18:28:06</td></tr>
+          <tr><td><code>46534464019</code></td><td>2026-11-30 23:12</td><td><span class="badge h">success</span></td><td>lattices 四个 job 全绿：build → 次日 01:48、comparator-paper1 → 01:44、comparator-papers2to4 → 00:54、comparator-machine → 23:22</td></tr>
+          <tr><td><code>45272623486</code></td><td>2026-11-23 21:43</td><td><span class="badge h">success</span></td><td>vp-vnp verify，21:44 → 22:05</td></tr>
+          <tr><td><code>46530557673</code></td><td>2026-11-30 22:47</td><td><span class="badge m">skipped</span></td><td><strong>verify job 名字是未展开的 <code>verify (${{ matrix.name }})</code>，结论 skipped——等于没验</strong></td></tr>
+          <tr><td><code>46010706002</code></td><td>2026-11-27 13:51</td><td><span class="badge m">skipped</span></td><td>同上，verify job 未展开，skipped</td></tr>
+          <tr><td>多个 PR run</td><td>—</td><td><span class="badge l">action_required</span></td><td>需人工批准才跑；2026-12-02 18:17 的 isp PR run 是 cancelled</td></tr>
+          <tr><td>#27 / #22 / #21 / #10 / #9</td><td>2026-08-30、2026-10-08 等</td><td><span class="badge l">failure</span></td><td>失败记录，多为 PR 上的 CI 配置与工具链不匹配</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tw">数据来自 GitHub Actions API，逐条查过 jobs 的 conclusion。</p>
+
+    <div class="callout co-note">
+      <span class="ct">怎么读这张表</span>
+      <p>三个主线 push 的 verify job 都真的绿了——这是硬证据。但<strong>大量 PR run 处于 <code>action_required</code></strong>（未获批准，压根没跑），加上两次矩阵表达式未展开导致的 <code>skipped</code>，说明<strong>「CI 全绿」这句话在这份 CI 上要打折读</strong>：能确认的只是那几个具体 run，而不是「每次改动都被验证过」。</p>
+    </div>
+
+    <h3>静态审计：<code>sorry</code> 与 <code>axiom</code></h3>
+    <p>用 grep 对全仓做静态统计，结果如下（<code>sorry</code> 含 <code>:= by sorry</code>、<code>admit</code> 与 <code>sorryAx</code> 形态）：</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>项目</th><th class="num"><code>sorry</code> 出现</th><th>位置</th><th class="num"><code>axiom</code> 声明</th></tr></thead>
+        <tbody>
+          <tr><td><code>zeta23</code></td><td class="num">29</td><td><code>Challenge.lean</code> 17 + <code>Challenge/XiPrime.lean</code> 6 + 6 处注释示例</td><td class="num">0</td></tr>
+          <tr><td><code>3sum-apsp</code></td><td class="num">137</td><td>全部在 <code>Challenge/EndStatement.lean</code>(5) 与 <code>Challenge/PaperStatements.lean</code>(132)</td><td class="num">0</td></tr>
+          <tr><td><code>eth</code></td><td class="num">3</td><td><code>Challenge.lean</code> 的 2 处 + 1 处提及</td><td class="num">0</td></tr>
+          <tr><td><code>vp-vnp</code></td><td class="num">6</td><td>全部在 <code>Challenge.lean</code>（对应 5 个定理）</td><td class="num">0</td></tr>
+          <tr><td><code>lattices</code></td><td class="num">385</td><td>全部在 <code>Challenge/</code>：<code>Paper1.lean</code>(185)、<code>Papers2to4.lean</code>(137)、<code>Machine.lean</code>(63)</td><td class="num">0</td></tr>
+          <tr><td><code>isp-hilbert-spaces</code></td><td class="num">4</td><td><code>Challenge.lean</code> 的 3 处 <code>:= by sorry</code> + 1 处 docstring 提及</td><td class="num">0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout co-ok">
+      <span class="ct">读法</span>
+      <p><strong><code>sorry</code> 出现的每一处都在「可信陈述层」里</strong>——那正是设计如此：<code>Challenge.lean</code> 就是要用 <code>sorry</code> 占位、等着 <code>Solution.lean</code> 去填的。<code>sorry</code> 的<strong>位置</strong>比它的<strong>数量</strong>更有信息量：只要它不越出 Challenge 文件，说明「库本身无洞」。<code>axiom</code> 声明全仓为 0，grep 的三处命中全是注释里的示例代码与散文句——这是很强的一条：<strong>没有任何项目偷偷引入自定义公理</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section id="mechanism">
+  <div class="wrap">
+    <h2>04 / 验证机制：这套东西到底在检查什么</h2>
+
+    <p>六个项目共用同一套「三层 + 一独立内核」的验证架构。要读懂任何一个项目，先要理解这个架构。</p>
+
+    <h3>四层结构</h3>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>层</th><th>文件</th><th>信任状态</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>陈述层</strong></td>
+            <td><code>Statement.lean</code> / <code>Challenge.lean</code></td>
+            <td><span class="badge h">可信</span></td>
+            <td>只 <code>import Mathlib</code>，只含定义与定理陈述（<code>:= by sorry</code>），<strong>不 import 任何被证明的库</strong>。这是「问题的正式表述」。</td>
+          </tr>
+          <tr>
+            <td><strong>证明层</strong></td>
+            <td><code>Solution.lean</code> + 库目录（<code>Zeta23/</code>、<code>proof/</code>、<code>Paper/</code>、<code>Minimal/</code>…）</td>
+            <td><span class="badge l">不可信</span></td>
+            <td>给出真正的证明，可以随便写——<strong>它的可信度要靠 Comparator 换来的</strong>。</td>
+          </tr>
+          <tr>
+            <td><strong>比对器</strong></td>
+            <td><code>comparator*.json</code></td>
+            <td><span class="badge n">工具</span></td>
+            <td>检查「Solution 证的东西的类型，恰好是 Challenge 声明的东西的类型」，并限制只许用 Lean 的三条标准公理。</td>
+          </tr>
+          <tr>
+            <td><strong>独立内核</strong></td>
+            <td><code>nanoda</code>（Rust 写的 Lean 内核）</td>
+            <td><span class="badge n">工具</span></td>
+            <td>用<strong>另一套独立实现</strong>的的内核重放证明，排除 Lean 内核自身的 bug。配 landrun 沙箱防逃逸。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>被允许的公理</h3>
+    <p>六个项目的 comparator 配置里，允许的公理集合完全一致：</p>
+    <div class="display"><code>propext</code>&nbsp;&nbsp;&nbsp;<code>Classical.choice</code>&nbsp;&nbsp;&nbsp;<code>Quot.sound</code></div>
+    <p>这是 Lean 4 的三条标准公理（外延性、选择公理、商 soundness），不是任何项目自加的。<strong>这一点非常关键</strong>：它意味着「证明里没有偷偷假设结论」，也意味着<strong>没有引入任何非标准的假设</strong>——比如「假设 RH 成立」这种偷懒做法在这个架构里是做不到的。</p>
+
+    <div class="callout co-key">
+      <span class="ct">唯一被反复强调的边界</span>
+      <p>六份 README 里都有一段结构相同的话，大意是：</p>
+      <blockquote>
+        <p>“Lean checks the proofs, but no machine checks that this file says what the paper says.”</p>
+        <cite>eth/README.md:22 · vp-vnp/README.md:15 · isp/README.md（同类表述）</cite>
+      </blockquote>
+      <p>所以每次遇到「形式化证明了某定理」的说法，正确的读法是：<strong>有一个形式化的命题 P，且 P 被机器证明了；至于 P 与论文的命题 Q 是不是同一句话，不在机器的管辖范围内。</strong></p>
+    </div>
+
+    <h3>zeta23 的额外一层：Palomar 与「一行主题一个配置」</h3>
+    <p>只有 <code>zeta23</code> 做了完整的 Palomar 提交准备，这使它的可信度结构最清楚，也暴露了整个架构最微妙的一个角。</p>
+
+    <ul>
+      <li><strong><code>formalization.yaml</code></strong>：<code>review.status: author-verified</code>，<code>review.note</code> 写明论文由人类解析数论专家审阅并背书、该专家还独立产出了主结果的浓缩证明；<code>review.scope</code> 同时诚实标注「journal peer review 尚未进行」。</li>
+      <li><strong>可陈述层是<em>字符级内联</em>的</strong>：<code>ChallengeDeps.lean</code>（15 个纯 Mathlib 定义）被<strong>逐字符</strong>内联进 <code>Challenge.lean</code>，确保可信层不依赖库里的任何东西——只要这个文件本身是 Mathlib 的合法程序，可信层就自动自洽。</li>
+      <li><strong>入场的门槛是写死的</strong>：一条陈述只有在它委托的 <code>Zeta23</code> 定理 <code>sorry</code>-free、且 <code>#print axioms</code> 输出恰好是那三条标准公理时，才允许进入 challenge 文件。</li>
+      <li><strong>提交给 Palomar 的是 <code>comparator.json</code>（17 条）</strong>；<code>comparator-xiprime.json</code>（ξ′ 主题 6 条）<strong>不提交</strong>。</li>
+    </ul>
+
+    <h4>AUDIT.md 里的硬数据</h4>
+    <p><code>zeta23/AUDIT.md</code>（277 行）是六个项目里唯一的审计文档，它给出了最具体的信息：</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>项目</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr><td><code>lake build</code></td><td>成功，9,016 jobs（含 Mathlib 依赖闭包）</td></tr>
+          <tr><td><code>sorry</code> 警告</td><td>只来自可信陈述文件（<code>Challenge.lean</code>:17 与 <code>Challenge/XiPrime.lean</code>:6）</td></tr>
+          <tr><td><code>axiom</code> 声明</td><td>0 个</td></tr>
+          <tr><td><code>#print axioms</code></td><td>23 行输出全部为 <code>[propext, Classical.choice, Quot.sound]</code>（PairCeiling 两个刻意例外：<code>LawN256_check</code> 只有 <code>[propext]</code>，<code>LawN256_edge</code> 无公理）</td></tr>
+          <tr><td>Comparator（早期 revision）</td><td><code>config.json</code> 220s、<code>config-multiplicity.json</code> 209s、<code>config-xiprime.json</code> 214s——<strong>但当时 landrun 是 pass-through 桩、<code>enable_nanoda</code> 为 false</strong></td></tr>
+          <tr><td>Comparator（后续 revision）</td><td>真 landrun 沙箱 + nanoda 开启：<code>config.json</code> 299s、<code>config-xiprime.json</code> 301s</td></tr>
+          <tr><td>独立复现</td><td>有第二方在另一台机器上独立重跑通过</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <blockquote>
+      <p>“A fully sandboxed run with nanoda enabled, on an era-matched comparator build, remains the authoritative check.”</p>
+      <cite>zeta23/AUDIT.md</cite>
+    </blockquote>
+
+    <div class="callout co-warn">
+      <span class="ct">注意「revision 早于工具就绪」这件事</span>
+      <p>AUDIT.md 诚实地记录了：最早那轮 Comparator 通过时，<strong>沙箱是桩、nanoda 是关的</strong>——也就是说「第一次跑绿」并不意味着「在真沙箱 + 独立内核下跑绿」。作者把后一轮列为权威检查。这种写法值得肯定，也提醒读者：<strong>读一个「验证通过」的声明时，要问清楚那次验证用的是哪个工具版本</strong>。</p>
+    </div>
+
+    <h3>唯一一处「信任完全落在机器之外」的地方</h3>
+    <p><code>zeta23</code> 的 <code>PairCeiling</code> 模块有一处显示假设 <code>EnclOK</code>：256 个整数区间包络，来自 <strong>Lean 之外</strong>的区间算术，证书的 sha256 是 <code>cc3de9917db4d14d844630a4e97dda8387fd6e257e52b6967f430b8914584eb8</code>。区间之后的一切（包括 255 条形如 $|256\,S(j) - j| \le 3\times10^{-40}$ 的不等式、$|D(1)| \le 0.82395317$、以及所有边界项的符号）都由 <code>decide</code> 在内核里检查。</p>
+
+    <p>第三方 issue #14（<code>wozniczko-wq</code>，2026-08-20）把这个问题挑得很准，值得原文引用其判断：</p>
+    <blockquote>
+      <p>“I am not suggesting the enclosures are wrong, and the paper discloses the limitation. The gap is between the disclosure and a third party's ability to act on it.”</p>
+      <cite>anthropics/formal-math#14</cite>
+    </blockquote>
+    <p>他的具体反驳是：仓库根<strong>没有</strong>区间算术的脚本、工具或数据文件，README 只给证书摘要不给路径，AUDIT.md 也没说明审计者该跑什么。而 <code>NumericCert.lean</code> 自己写明：区间算术在 Lean 之外、「are a displayed hypothesis」。</p>
+
+    <div class="callout co-risk">
+      <span class="ct">这条缺口的性质</span>
+      <p>它<strong>不是</strong>「形式化里藏了个假设」——假设是显式写出来的，位置清楚。<strong>它是「这个假设的证书没有随仓库分发」</strong>，所以第三方无法独立验证它。一个显式但不可核查的假设，与一个隐藏的假设相比，差别很大，但差别有限。</p>
+    </div>
+  </div>
+</section>
+
+<section id="zeta23">
+  <div class="wrap">
+    <h2>05 / 项目一：zeta23<span class="h2sub">ζ 的 2/3 零点在临界线上</span></h2>
+
+    <div class="proj">
+      <header>
+        <div class="ptitle"><span class="idx">01</span><span class="name">zeta23</span><span class="slug">arXiv:2608.13637</span></div>
+        <div class="pillrow">
+          <span class="badge h">人类写数学</span>
+          <span class="badge h">专家背书</span>
+          <span class="badge h">真的提交了 Palomar</span>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">Levent Alpöge 与 Ralph Furman 的论文《More than two thirds of the zeros of the Riemann zeta function are simple and on the critical line》，由 Claude 写成 <strong>103,032 行</strong> Lean 4 / Mathlib 形式化，人类专家审阅背书。</p>
+
+        <h3>它到底证了什么</h3>
+        <p>先把符号定死（README「What is proved」给出的定义，<code>ChallengeDeps.lean</code> 里 15 个定义就是全部，无一多余）：</p>
+        <ul>
+          <li><span class="math">N(T₁,T₂)</span> —— ζ 在 <span class="math">0 &lt; Re ρ &lt; 1</span>、<span class="math">T₁ &lt; Im ρ ≤ T₂</span> 内的零点个数，<strong>计重数</strong>；</li>
+          <li><span class="math">N₀*(T₁,T₂)</span> —— 临界线 <span class="math">Re ρ = 1/2</span> 上<strong>不同</strong>零点个数；</li>
+          <li><span class="math">N₀ˢ</span> —— 在线上且<strong>单重</strong>的零点个数；</li>
+          <li><span class="math">N_d</span> —— <strong>不同</strong>零点总数（不限在线上）。</li>
+        </ul>
+        <p>所有计数函数直接由 Mathlib 的 <code>riemannZeta</code>、<code>analyticOrderAt</code>（重数）、<code>DirichletCharacter.LFunction</code> 定义。<span class="math">liminf</span> 被形式化成 ε-形式：<span class="math">∀ ε &gt; 0, ∃ T₀, ∀ T ≥ T₀, (c − ε)·N(T) ≤ X(T)</span>。</p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>仓库编号</th><th>陈述</th><th>Lean 名（<code>Challenge.lean</code>）</th></tr></thead>
+            <tbody>
+              <tr><td><strong>A</strong></td><td>至少 2/3 的零点在临界线上（dyadic 与累计两种形式）</td><td><code>two_thirds_on_critical_line</code>(<code>_cumulative</code>)</td></tr>
+              <tr><td><strong>B</strong></td><td>至少 2/3 的零点<strong>单重且在线上</strong></td><td><code>two_thirds_simple_on_critical_line</code>(<code>_cumulative</code>)</td></tr>
+              <tr><td><strong>C</strong></td><td>至少 <strong>5/6</strong> 的零点<strong>不同</strong></td><td><code>five_sixths_distinct</code>(<code>_cumulative</code>)</td></tr>
+              <tr><td><strong>D</strong></td><td>最优（Montgomery–Taylor）窗口：<span class="math">2 − 1/c₁* = 0.67250…</span>；不同零点 <span class="math">(3 − 1/c₁*)/2 = 0.83625…</span></td><td><code>montgomery_taylor_on_critical_line</code> 等 5 条</td></tr>
+              <tr><td><strong>E</strong></td><td>对每个 <span class="math">q &gt; 1</span> 的 primitive Dirichlet 特征 χ，A–D 对 <span class="math">L(s,χ)</span> 的对应版本</td><td><code>dirichlet_*</code> 系列</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tw">A–E 是仓库自己的编号；arXiv 版里 B/C 对应论文定理 A(i)/A(ii)，D 是随附的 Montgomery–Taylor 窗口改进，E 是论文定理 B，A 是论文附录 A 的旁证。<code>formalization.yaml</code> 的 <code>alignment.statements</code> 逐条记录了对应关系。</p>
+
+        <div class="callout co-key">
+          <span class="ct">「强方向」在哪</span>
+          <p>每个不等式<strong>左侧</strong>的 <span class="math">N(T₁,T₂)</span> 计重数，<strong>右侧</strong>的 <span class="math">N₀*</span>、<span class="math">N₀ˢ</span>、<span class="math">N_d</span> 计不同点。这是更难的方向——「2/3 的零点在线上」如果左边也数不同点，就弱得多。重数在这条不等式里是最难缠的东西，因为一个重零点可以在线上但不单重，于是它满足 A 却不满足 B。</p>
+        </div>
+
+        <h3>怎么证的</h3>
+        <p>历史上 Montgomery（1973）证明了「<em>猜想</em> ζ 的绝大多数零点在临界线上」，这个猜想至今未证。这篇论文做的事是<strong>无条件</strong>地给出量化比例。</p>
+        <p>核心装置是一个<strong>秩–迹不等式</strong>（§3，<code>Zeta23/LinAlg/</code>，namespace <code>RHLinalg</code>）：von Neumann 迹不等式、Sylvester 惯性定律的两个方向、Weyl 界，把「零点侧」的计数问题转化为<strong>有限维线性代数</strong>的迹/秩约束，使证书可以被有限地验证。</p>
+        <p>证明分两个侧面：</p>
+        <ul>
+          <li><strong>零点侧</strong>（<code>Zeta23/ZeroSide/</code>、<code>Tail/</code>）——块结构与尾部界（论文 §2、§6）；</li>
+          <li><strong>素数侧</strong>（<code>Zeta23/PrimeSideA/</code>、<code>PrimeSideB/</code>、<code>Poisson.lean</code>、<code>Taper/</code>）——Gram 矩阵的迹（论文 §4–5）；</li>
+          <li><strong>装配</strong>（<code>Zeta23/Assembly/</code>、<code>Main.lean</code>）——证书的装配（论文 §6）。</li>
+        </ul>
+        <p>关键在于：<strong>所需的全部解析输入都在仓库里被证明</strong>，README 明说 “Nothing is assumed”。逐项列出：</p>
+        <div class="kv">
+          <div class="row"><span class="kk">Weil 显式公式</span><span class="vv"><code>Zeta23/WeilEF/</code>、<code>ExplicitFormula*</code>（轮廓积分、Landau 引理、零点和的极限；ζ 与 primitive L 函数各一套）</span></div>
+          <div class="row"><span class="kk">Riemann–von Mangoldt</span><span class="vv"><code>Zeta23/RvM/</code>（幅角原理、经 Jensen 的 Backlund 界、局部零点计数）</span></div>
+          <div class="row"><span class="kk">Γ′/Γ 竖线估计</span><span class="vv"><code>Zeta23/GammaFacts/</code>、<code>Zeta23/Analytic/</code>（Stirling 型）</span></div>
+          <div class="row"><span class="kk">Chebyshev–Mertens</span><span class="vv"><code>Zeta23/Chebyshev.lean</code>、<code>Zeta23/FromPNTPlus/</code></span></div>
+          <div class="row"><span class="kk">Montgomery–Vaughan</span><span class="vv"><code>Zeta23/MV/</code>（广义 Hilbert 不等式）</span></div>
+        </div>
+
+        <h3>一个被记录在案的偏离</h3>
+        <p>定理 C 的 5/6，仓库是用 §3 的秩–迹不等式取参数 <span class="math">c = 3</span> 得到的（<code>Zeta23.ZeroSide.ZeroBlockData.mult_three</code>，<code>Zeta23/ZeroSide/Mult.lean</code>）；论文正文是从 Proposition 4.5(iii) 取 <code>c = 2</code> 得到的。两条路线得到同一个常数，但<strong>这不是逐字翻译</strong>。README 与 <code>formalization.yaml</code> 的 <code>fidelity.divergences</code> 都主动记了这一条。</p>
+
+        <h3>可信度分层：这是全仓最讲究的设计</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>文件</th><th>角色</th><th>可信？</th></tr></thead>
+            <tbody>
+              <tr><td><code>ChallengeDeps.lean</code></td><td>15 个 Mathlib-only 定义（计数函数与常数 <span class="math">c₁*</span>），<strong>字符级内联</strong>进 <code>Challenge.lean</code></td><td><span class="badge h">是</span> 需人读 15 个定义</td></tr>
+              <tr><td><code>Challenge.lean</code></td><td>17 条定理陈述，<code>:= by sorry</code>，只 import Mathlib</td><td><span class="badge h">是</span> 需人读</td></tr>
+              <tr><td><code>Solution.lean</code></td><td>同样 17 条，委托 <code>Zeta23</code> 库给出证明</td><td><span class="badge l">否</span> 由 Comparator 检查</td></tr>
+              <tr><td><code>comparator.json</code></td><td>17 条 + 三个允许公理——<strong>这就是提交 Palomar 的配置</strong></td><td><span class="badge n">配置</span></td></tr>
+              <tr><td><code>Challenge/XiPrime.lean</code> 等</td><td>第二主题 6 条（ξ′ 的零点），<code>comparator-xiprime.json</code></td><td><span class="badge m">不提交 Palomar</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>「字符级内联」不是修辞：<code>ChallengeDeps</code> 的定义被<strong>逐字符</strong>复制进 <code>Challenge.lean</code>，确保可信层除了 Mathlib 之外不依赖任何东西。<code>Challenge.lean</code> 的入场门槛是写死的：一条陈述只有在它委托的 <code>Zeta23</code> 定理 <code>sorry</code>-free、且 <code>#print axioms</code> 恰好输出三条标准公理时，才允许进入。</p>
+
+        <blockquote>
+          <p>“Nothing under <code>Zeta23/</code> needs to be read to know <em>what</em> is proved.”</p>
+          <cite>zeta23/README.md</cite>
+        </blockquote>
+
+        <h3>两个额外主题（都不提交 Palomar）</h3>
+        <div class="kv">
+          <div class="row"><span class="kk">ξ′ 的零点</span><span class="vv">无条件地，(T, 2T] 内 ξ′ 的零点至少 <strong>0.85838</strong> 单重且在临界线上、至少 <strong>0.92919</strong> 不同（flat 窗口；quartic 窗口 0.86864 / 0.93432）。另证：ξ′ 的所有零点都在开临界带内；Re s ≥ 1 上 Re ξ′/ξ &gt; 0。<code>Zeta23.XiPrime.xiDeriv_simple_on_line</code>（<code>Zeta23/XiPrime/Final.lean</code>）</span></div>
+          <div class="row"><span class="kk">bandwidth-one ceiling</span><span class="vv">任何 bandwidth-one 证书最多证到单零比例 <strong>0.6818287 + 2.55·10⁻⁶·(|r′(1)| + ∫|r″|)</strong>；稳定性不等式 <code>Zeta23.PairCeiling.ceiling_stability</code>（<code>Zeta23/PairCeiling/Stability.lean</code>，两次分部积分）</span></div>
+          <div class="row"><span class="kk">Lemma R 是紧的</span><span class="vv"><span class="math">2c·tr(P+Q) − ‖P+Q‖²_F = Σ_j k_c(m_j) + c²·b</span>，即该不等式只用这些量无法再改进（<code>Zeta23.ZeroSide.TightMult.lemmaR_tight</code>）</span></div>
+        </div>
+
+        <h3>唯一的机器信任缺口：<code>EnclOK</code></h3>
+        <p>bandwidth-one ceiling 的全部定理里，<strong>唯一显示的假设</strong>是 <code>EnclOK</code>：law 的 form factor <span class="math">S(j)</span>（<span class="math">j = 1…256</span>）落在 <code>LawN256.lean</code> 记录的 256 个整数区间内。这些区间是<strong>在 Lean 之外</strong>用区间算术、从精确有理证书算出的，证书 sha256 为 <code>cc3de9917db4d14d844630a4e97dda8387fd6e257e52b6967f430b8914584eb8</code>。</p>
+        <p>区间之后的一切确实在内核里：255 条 near-CUE 行不等式 <span class="math">|256·S(j) − j| ≤ 3×10⁻⁴⁰</span>（<span class="math">0 &lt; j &lt; 256</span>）、边界界 <span class="math">|D(1)| ≤ 0.82395317</span>、边项符号，全部由 <code>decide</code> 检查；解析不等式在 Lean 里证明。<strong>但入口的那个包络不在内核里。</strong></p>
+
+        <div class="callout co-risk">
+          <span class="ct">issue #14 说得比我说得准</span>
+          <blockquote>
+            <p>“I am not suggesting the enclosures are wrong, and the paper discloses the limitation. The gap is between the disclosure and a third party's ability to act on it.”</p>
+            <cite>anthropics/formal-math#14 · wozniczko-wq · 2026-08-20</cite>
+          </blockquote>
+          <p>具体事实是：仓库根<strong>只有</strong> <code>Zeta23/</code>、<code>comparator/</code> 与配置，<strong>没有</strong>区间算术的脚本、工具或数据文件；README 只给证书摘要不给路径；<code>NumericCert.lean</code> 自己写明区间算术在 Lean 之外、“are a displayed hypothesis”。issue #8 是同一件事的另一面：有人直接索要那个 <code>cert_N256_blk_b128m.json</code> 证书文件。</p>
+        </div>
+
+        <h3>审计账本：AUDIT.md 里那些不太好读的数字</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>检查</th><th>结果</th></tr></thead>
+            <tbody>
+              <tr><td><code>lake build</code></td><td>成功，9,016 jobs（含 Mathlib 依赖闭包）</td></tr>
+              <tr><td><code>axiom</code> 声明</td><td>0 个</td></tr>
+              <tr><td><code>#print axioms</code></td><td>23 行全部 <code>[propext, Classical.choice, Quot.sound]</code>；PairCeiling 两个刻意例外（<code>LawN256_check</code> 只有 <code>[propext]</code>，<code>LawN256_edge</code> 无公理）</td></tr>
+              <tr><td>Comparator 早期 revision</td><td>220s / 209s / 214s——<strong>但 landrun 是 pass-through 桩、<code>enable_nanoda</code> 为 false</strong></td></tr>
+              <tr><td>Comparator 后续 revision</td><td>真沙箱 + nanoda：<code>config.json</code> 299s、<code>config-xiprime.json</code> 301s</td></tr>
+              <tr><td>独立复现</td><td>第二方在另一台机器上重跑通过（暖 Mathlib 缓存、混合年代 comparator、假 landrun、nanoda 关、Lean 默认内核重放）</td></tr>
+              <tr><td>负例测试</td><td>comparator 测试套件 11 个项目全跑通，含全部负例（陈述不匹配、非法公理、类型不匹配、olean 篡改）都被正确拒绝</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <blockquote>
+          <p>“A fully sandboxed run with nanoda enabled, on an era-matched comparator build, remains the authoritative check.”</p>
+          <cite>zeta23/AUDIT.md</cite>
+        </blockquote>
+
+        <h3>归属：谁写了什么</h3>
+        <p>README 的原文是这句话，六个项目里只有它写得这么清楚：</p>
+        <blockquote>
+          <p>“all Lean code in this repository — <code>Zeta23/LinAlg/</code> included — was written by Claude (Anthropic)”</p>
+          <cite>zeta23/README.md · Provenance and attribution</cite>
+        </blockquote>
+        <p>论文作者 Levent Alpöge 与 Ralph Furman 写了被形式化的数学、指导了形式化、审阅了输出，<strong>没有手写任何 Lean</strong>；Eric Easley 统筹 Lean 工作。<code>Zeta23/FromPNTPlus/</code> 移植自 <a href="https://github.com/AlexKontorovich/PrimeNumberTheoremAnd">PrimeNumberTheoremAnd</a>（Apache 2.0，带归属头与上游 commit）。</p>
+
+        <h3>我的判断</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">326</div><div class="k">.lean 文件</div></div>
+          <div class="kpi"><div class="v">103,032</div><div class="k">行</div></div>
+          <div class="kpi"><div class="v">23</div><div class="k">条机器检查的陈述</div></div>
+        </div>
+        <p>这是六个项目里<strong>证据链最完整</strong>的一个：人类数学家写数学 → 人类专家独立审阅并另写一份浓缩证明 → AI 写形式化 → 双内核重放 → 有第三方在别的机器上复现 → 审计文档公开记录了工具链曾不完善的那一轮。</p>
+        <p>剩下的风险只有三条，且都不是「证明错了」：<strong>(1)</strong> <code>EnclOK</code> 的外部证书没有随仓库分发；<strong>(2)</strong> 定理 C 的常数走了一条与论文不同的路线；<strong>(3)</strong> 论文尚未经过期刊同行评审。前两条都被作者自己写在 README 与 <code>formalization.yaml</code> 里——<strong>一份知道自己哪里不完美的审计，比一份声称完美的审计可信得多</strong>。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="three-sum">
+  <div class="wrap">
+    <h2>06 / 项目二：3sum-apsp<span class="h2sub">3SUM 与 APSP 的千分级改进</span></h2>
+
+    <div class="proj">
+      <header>
+        <div class="ptitle"><span class="idx">02</span><span class="name">3sum-apsp</span><span class="slug">arXiv:2610.06783</span></div>
+        <div class="pillrow">
+          <span class="badge h">人类写数学</span>
+          <span class="badge m">AI 作者未在 README 明文</span>
+          <span class="badge m">README 未记录 Comparator 实跑</span>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">Josh Alman 与 Virginia Vassilevska Williams 的《Truly Subquadratic 3SUM and Truly Subcubic APSP via Triangles in Sparse Lopsided Graphs》，<strong>102,310 行</strong> Lean 形式化，全部落在「论文的算法真的能在一个明确的 word RAM 上跑出来」这件事上。</p>
+
+        <h3>五条 headline，指数只动了千分之几</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>问题</th><th>时间界</th><th>Lean 声明</th></tr></thead>
+            <tbody>
+              <tr><td>Exact Triangle</td><td><span class="math">O(n^{3 − ε_T})</span>，<span class="math">ε_T = 0.0017</span></td><td><code>endStatement_theorem_19</code></td></tr>
+              <tr><td>3SUM</td><td><span class="math">O(n^{1.9992})</span></td><td><code>endStatement_theorem_22_3SUM</code></td></tr>
+              <tr><td>(min,+)-product</td><td><span class="math">O(n^{2.99942})</span></td><td><code>endStatement_theorem_22_MinPlus</code></td></tr>
+              <tr><td>APSP</td><td><span class="math">O(n^{2.99942})</span></td><td><code>endStatement_theorem_22_APSP</code></td></tr>
+              <tr><td>Zero-Weight k-Clique（<span class="math">k ≥ 3</span>）</td><td><span class="math">O(n^{k − 0.0017⌊k/3⌋})</span></td><td><code>endStatement_corollary_39_zeroWeight</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>这五条<strong>全部集中在一个 139 行、零 import、零证明的文件里</strong>（<code>EndStatement.lean</code>）。这是「可信陈述层」的教科书式做法：要判断这五条说了什么，只需要读这一个文件。</p>
+
+        <h3>为什么只能改进千分之几</h3>
+        <p>核心是「稀疏不对称图上的三角形」：一个无权无向三部图，两部 A、B 各 <span class="math">n</span> 个顶点，中间部 M <strong>至多 D 个顶点</strong>。因为中间部薄，判定经过 M 的三角形就是一个<strong>薄矩阵乘积</strong>（<span class="math">N×D</span> 乘 <span class="math">D×N</span>），而薄乘积有次立方算法。</p>
+        <p>但收益被 <span class="math">D^{1/18}</span> 这个因子卡死了：<span class="math">D ≈ n^ε</span> 且 ε 必须取极小（<span class="math">D = n^{1/18}</span> 量级），节省的指数约与 <span class="math">ε/18</span> 同阶，递归与分块的开销又吃掉大部分，于是只剩千分级。这个「为什么这么小」的因果链，比「改进了」这个事实本身更值得记住。</p>
+
+        <h3>形式化的主战场：把「程序」落到机器上</h3>
+        <p>这个项目在六个里最特殊——它的形式化工作量不在数学，而在<strong>把算法真正编译到一台机器上数步数</strong>。</p>
+        <div class="kv">
+          <div class="row"><span class="kk">机器模型</span><span class="vv">9 类指令：<code>one</code>/<code>add</code>/<code>sub</code>/<code>mul</code>/<code>load</code>/<code>store</code>/<code>bltz</code>/<code>accept</code>/<code>reject</code>。内存以整数（含负数）为地址、存 W 位 word；<strong>没有除法、没有移位、没有位运算、除 1 外没有其他常数</strong></span></div>
+          <div class="row"><span class="kk">分数幂怎么办</span><span class="vv">Lean 核心没有分数幂，<code>BigO</code> 写成两边取 <code>r.den</code> 次幂：<span class="math">T(n)^{den} ≤ K·n^{num}</span>。例：<span class="math">1.9992 = 2499/1250</span> 即 <span class="math">T(n)^{1250} ≤ K·n^{2499}</span></span></div>
+          <div class="row"><span class="kk">「所有实例」怎么写</span><span class="vv">量词顺序 <span class="math">∀κ ∃P b T</span>：先对输入数值的指数 κ 全称，再存在<strong>一个</strong>程序、一个字长阈值、一个时间界，然后对每个规模 n（含 n=0）的每个实例、每个 <span class="math">W ≥ b(⌊log₂n⌋+1)</span> 位字长都必须在 T(n) 步内正确停机</span></div>
+          <div class="row"><span class="kk">小程序语言</span><span class="vv"><code>Light</code>：整数变量、内存、加减乘、比较、if/while、过程调用与递归。每执行一个操作计 1 步，受 <code>word</code>/<code>space</code>/<code>depth</code> 三重限制，<strong>越界的那次运行根本不存在</strong></span></div>
+          <div class="row"><span class="kk">编译器定理</span><span class="vv"><code>compileProgram_correct</code>（<code>Lang/Compiler/WholeProgram.lean:224</code>）：Light 程序 c 步的运行编译成 <span class="math">ramSteps P dec c = startCost + stepsPerStep·c</span> 步的机器运行，<strong>两个系数只依赖程序文本</strong></span></div>
+        </div>
+        <p>累计 <code>Programs/</code> 层 <strong>191 文件 / 52,645 行</strong>——超过全项目的一半。这个分布本身就说明了这个项目的性质：<strong>数学在论文里，工程在 Lean 里</strong>。</p>
+
+        <h3>验证文档写得极诚实</h3>
+        <p><code>docs/VERIFYING.md</code> 开篇一句话：</p>
+        <blockquote><p>“You need not trust it: Lean checks every theorem that is mentioned here, and the statements of <code>EndStatement.lean</code> and <code>PaperStatements.lean</code> speak of the word RAM only, not of the notions below.”</p></blockquote>
+        <p>里面最漂亮的设计是时间记账：</p>
+        <blockquote><p>“<strong>Time is handed on, not added up.</strong>”</p></blockquote>
+        <p>规则要求单条语句成本至多 T，并把 T 减去该成本后留给其余部分——所以<strong>证明里不写任何单条语句的步数计数</strong>。调用规则只给调用者被调者的 contract，于是调用者的证明不依赖被调者的函数体。</p>
+        <p><code>docs/REMARKS.md</code>（76 KB）有一节直接叫「What is not proved」，列出 12 类未证条目。最要紧的是这三条：</p>
+        <ul>
+          <li><strong>真实输入不是整数</strong>：Theorem 35 与 Theorem 2 的真实输入一半是 real RAM 上的 Las Vegas 算法，Corollary 38 与 Lemma 37 的输入是实数。「机器只有整数字、无随机比特，故这些运行时间在任何机器上都未被证明」。</li>
+          <li><strong>三个条件引理只是演绎</strong>：它们是库里的引理而非陈述，只检查论文从一条运行时间句子到下一条的演绎，「三条都不证明任何运行时间，也都不是论文的定理」。</li>
+          <li><strong>矩阵乘法的指数 ω、α、μ 与矩形指数未定义</strong>，论文凡用到其界处一律写成显式假设或数字。Corollary 40 的「三猜想之一失败」意思是：把矩形指数换成任意实数、只要求满足所列下界，则程序达到比猜想更小的指数；<strong>「真实指数满足这些下界」未被证明</strong>。</li>
+        </ul>
+        <p>另有 <span class="math">n^{1/18} &lt; n^{0.12}</span> 区间的三角形问题（论文说 "for every ε &lt; 0.1204"）未证：到 <span class="math">n^{1/18}</span> 为止是 Corollary 16，超出则 Theorem 25 与 Corollary 32 只对方阵陈述。</p>
+
+        <div class="callout co-warn">
+          <span class="ct">README 里那句话很刺眼</span>
+          <p>原文：“<strong>This README records no run of the tool.</strong>” 也就是说这份文档<strong>没有记录任何一次 Comparator 的实际运行</strong>。而 <code>scripts/check.sh</code>（约 10 分钟、8 核）跑 <code>generate.py --check</code>、<code>index.py --check --names</code>、<code>layers.py --check</code>、<code>lake build</code>，并且明确写着：“It fails on an error and on a warning outside <code>Challenge/</code>. <strong>It does not run Comparator.</strong>”</p>
+          <p>读者因此只能信任作者对工具行为的描述，无法从文档里确认「Comparator 真的跑通过」。这不是说没跑过，而是说<strong>这条证据没有留下</strong>。</p>
+        </div>
+
+        <h3>归属上的一个空白</h3>
+        <p>六个项目里，其余五个的 README 都直接写了 Claude / AI models。这个没写：</p>
+        <blockquote><p>“This formalization accompanies the paper <em>Truly Subquadratic 3SUM and Truly Subcubic APSP via Triangles in Sparse Lopsided Graphs</em> <strong>by Josh Alman and Virginia Vassilevska Williams</strong>.”</p><cite>3sum-apsp/README.md</cite></blockquote>
+        <p>父仓库的项目表对它的标注也只是「(Alman–Vassilevska Williams, arXiv:2610.06783)」，不像兄弟条目那样写「(Claude, …)」。硬证据只有归属头：<code>NOTICE</code> 写 “Copyright 2026 Anthropic, PBC”，全部 <code>.lean</code> 文件头写 “Copyright (c) 2026 Anthropic, PBC”。</p>
+        <p><strong>所以「论文由人类数学家撰写、Lean 形式化由 Anthropic 发布」是确证的；「Lean 代码由 Claude 写出」这一点在 3sum-apsp 的文档里没有明文</strong>——与 zeta23 那句直白的「all Lean code … was written by Claude」形成对照。这一条我标为「未核实」，而不是「已证伪」。</p>
+
+        <h3>我的判断</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">434</div><div class="k">.lean 文件</div></div>
+          <div class="kpi"><div class="v">102,310</div><div class="k">行</div></div>
+          <div class="kpi"><div class="v">137</div><div class="k">条机器检查的陈述</div></div>
+        </div>
+        <p>这是六个里<strong>文档密度最高</strong>的一个：<code>docs/</code> 六个文件加起来约 360 KB，专门用来回答「哪条陈述对应论文哪一条、哪里不一样」。而它也是唯一一个<strong>把「我没证什么」写成 12 条清单</strong>的项目——「三个条件引理都不证明任何运行时间」这种句子，作者完全可以选择不写。</p>
+        <p>它的可信度短板有两个，都属「证据缺失」而非「证据矛盾」：Comparator 实跑没有记录；Claude 的作者身份没有明文。加上 <code>REMARKS</code> 自己承认有 12 类未证条目，正确读法是：<strong>这五条 headline 是真的在 word RAM 上被证明了，但论文里更细的一批运行时间主张只有一部分被搬进机器。</strong></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="eth">
+  <div class="wrap">
+    <h2>07 / 项目三：eth<span class="h2sub">「指数时间假设是错的」</span></h2>
+
+    <div class="proj">
+      <header>
+        <div class="ptitle"><span class="idx">03</span><span class="name">eth</span><span class="slug">A 2^o(n) Time Algorithm for 3-SAT · 49 页</span></div>
+        <div class="pillrow">
+          <span class="badge h">AI 发现 + AI 形式化</span>
+          <span class="badge m">无人类数学家检查</span>
+          <span class="badge l">结论会推翻 800+ 篇论文的地基</span>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">论文主张：存在确定性算法，在 <span class="math">2^{o(n)}</span> 时间内解 3-SAT——不止判定，而且是更难的问题 #3-SAT（数满足赋值的个数）。若成立，指数时间假设 ETH 与 SETH 都假。<strong>152,420 行</strong> Lean 形式化。</p>
+
+        <div class="callout co-risk">
+          <span class="ct">先把话说清楚：这条主张的分量</span>
+          <p>ETH 是细粒度复杂性理论的<strong>地基</strong>。据论文自己的说法，有 800 多篇论文的下界只在 ETH（或蕴含 ETH 的假设）成立的前提下才成立。这条主张若成立，它们全部失效。这是六个项目里<strong>后果最大</strong>的一条——也是本篇报告要格外小心处理的一条。</p>
+        </div>
+
+        <h3>它到底证了什么</h3>
+        <p>形式化的两个命题在 <code>MainResults.lean</code>（182 行，只 <code>import Mathlib</code>，<strong>没有定理、没有证明</strong>，全是定义）。</p>
+
+        <p><strong>命题一：<code>MainTheorem</code>（计数版）</strong></p>
+        <div class="display">∃ M C, ∀ k n φ, 1 ≤ k → IsKCNF k φ → 2 ≤ |φ| → 4 ≤ n → AllOccur φ → CountsWithin M k φ (timeMin C k |φ| n)</div>
+        <p>翻译成中文：存在<strong>一台</strong>确定性多栈图灵机 <span class="math">M</span>（Mathlib 的 <code>Turing.FinTM2</code>）与<strong>一个自然数常数</strong> <span class="math">C</span>，二者<strong>都在 k 与公式之前选定</strong>，使得对任意 <span class="math">k ≥ 1</span>、<span class="math">n ≥ 4</span>、任意公式 φ，只要每条子句至多 k 个字面量、无重复子句、至少 2 条子句、每个变量都出现，则 <span class="math">M</span> 从编码输入出发，在</p>
+        <div class="display">\Big\lfloor 2^{\,C\cdot\min\left\{\frac{km}{\sqrt{\log m}},\ \frac{k^2 n\log\log n}{\sqrt{\log n}}\right\}} \Big\rfloor</div>
+        <p>步内停机，输出 φ 的满足赋值个数（<span class="math">n+1</span> 位，低位在前）。</p>
+        <ul>
+          <li>输入编码：<span class="math">1^k\,0\,1^n\,0</span> 后接每条子句 k 个槽位，每槽 <span class="math">⌊\log_2(2n)⌋+1</span> 位（空位写 0、<span class="math">¬x_i</span> 写 <span class="math">2i+1</span>、<span class="math">x_i</span> 写 <span class="math">2i+2</span>）。</li>
+          <li><strong><span class="math">C</span> 是个 <code>ℕ</code>，且证明不给它的值</strong>。论文原话：「Lean names the absolute constant of the O(·): one number C, whose value the proof does not give」。</li>
+          <li>时间界向下取整，<strong>不再加任何项</strong>——这是「纯 2 的幂」的强形式，因为 <span class="math">C</span> 吸收一切常数因子。</li>
+        </ul>
+
+        <p><strong>命题二：<code>ETHIsFalse</code></strong></p>
+        <p>定义链很干净：<code>InTime k δ</code>（存在机器在 <span class="math">⌊c·2^{δn}⌋</span> 步内决定 k-SAT）→ <span class="math">s_k := \inf\{δ ≥ 0 : InTime(k,δ)\}</span> → <code>ETH := 0 &lt; s 3</code> → <code>ETHIsFalse := ¬ ETH</code>。因 <span class="math">s_3 ≥ 0</span>，等价于 <span class="math">s_3 = 0</span>：<strong>对每个 <span class="math">δ &gt; 0</span> 都存在一台机器在 <span class="math">2^{δn}</span> 步内决定 3-SAT</strong>。</p>
+        <p>这里有个细节值得注意：<span class="math">s_3</span> 是用 <strong>Mathlib 图灵机的步数</strong>定义的，作者在注释里说明「按通常意义算法的 <span class="math">s_3</span> 不大于这里定义的 <span class="math">s_3</span>」，所以这里的 <span class="math">s_3 = 0</span> 能推出通常意义的结论。这个方向是对的——但这一步是<strong>散文，不在内核里</strong>。</p>
+
+        <h3>怎么证的：一条能把人看懂的摘要</h3>
+        <p>作者自己给了一段「可被 AI 模型直接消化的浓缩描述」，README 原文照录，我原样引用——这是理解整篇论文最快的入口：</p>
+        <blockquote>
+          <p>“The exponential time hypothesis is false!</p>
+          <p>Let <span class="math">2^{e(K)·K²λ}·poly(λ)</span> be the time to contract tensor networks on <span class="math">K_K</span> with λ bits per edge and arbitrary node tensors. Then <span class="math">e(9K^{16}) ≤ 0.9·e(K) + O(1/K)</span>. Put the nodes on a grid: the two diagonals of each rectangle form a swap. Per bit, <span class="math">SWAP = I − 2·singlet</span>; grouping by the number of singlets gives <span class="math">λ+1</span> operators with (row rank)·(column rank) ≤ <span class="math">12^λ</span>. For each choice of operators, merge each row or each column into one node, whichever is cheaper, and regroup these into <span class="math">K</span> balanced classes.</p>
+          <p>Prove it.”</p>
+          <cite>eth/README.md · 作者给模型的提示原文</cite>
+        </blockquote>
+        <p>并附带一句限定：「What it rederives is only that 3-SAT can be decided in time <span class="math">O(2^{δn})</span> for every <span class="math">δ &gt; 0</span>, not the sharper bounds at the top of this page.」</p>
+
+        <h4>展开成六步</h4>
+        <div class="kv">
+          <div class="row"><span class="kk">0 · 变成张量网络</span><span class="vv">用<strong>保计数</strong>的稀疏化引理归约到 <span class="math">m = O(n)</span>；把 CNF 看成图，子句是节点、边是共享变量的相等测试，每条边 t 位。整篇论文要算的是闭合张量网络的收缩值 <span class="math">Z = Σ_z ∏_a W_a(z_a) ∏_{a,b} Ψ_{a,b}</span></span></div>
+          <div class="row"><span class="kk">1 · 切割与「costs c bits」</span><span class="vv">若 <span class="math">F(z_a,z_b) = Σ_{θ∈\{0,1\}^c} f(z_a,θ)f′(z_b,θ)</span> 则称它 costs c bits，等价于矩阵秩 ≤ <span class="math">2^c</span>。切割交换求和顺序把问题一分为二递归——<strong>但朴素分治不够</strong>：对随机 CNF 这类稀疏 expander，任何平衡二切都有 <span class="math">Ω(n)</span> 位跨切，任何固定切割树的算法都是 <span class="math">2^{Ω(n)}</span></span></div>
+          <div class="row"><span class="kk">2 · 层级与 <span class="math">K_ℓ</span></span><span class="vv"><span class="math">K₀ = 64</span>，<span class="math">K_ℓ = 9·K_{ℓ−1}^{16}</span>；<span class="math">g = 3K⁸</span>、<span class="math">K_ℓ = g²</span>、<span class="math">t = ⌈λ/3⌉</span>。level 0 暴力枚举 <span class="math">T₀(S) ≤ 2^S poly(λ)</span>，故 <span class="math">e₀ = 1</span></span></div>
+          <div class="row"><span class="kk">3 · 网格 + 八平方恒等式</span><span class="vv">把 <span class="math">g²</span> 个节点摆到 g×g 网格。每个矩形的两条对角线 <strong>就是一个 swap</strong>。用八平方恒等式（Degen 1818 / Graves 1843，八元数范数乘性的等价形式，对全部 4096 种 12-bit 设置可验）把相等测试换成可取负值的整函数，每个矩形可选「行合并」（3 位）或「列合并」（6 位），<strong>总量恒为 11t 而非 12t</strong> → <span class="math">ρ = 11/12</span></span></div>
+          <div class="row"><span class="kk">4 · 一层递归</span><span class="vv"><span class="math">T_ℓ(S) ≤ \frac{(t+1)g⁴}{4}·2^{5S/K_{ℓ−1}}·poly(λ)·T_{ℓ−1}(S′)</span>，<span class="math">S′ ≤ (11/12 + 2/K_{ℓ−1})S</span>；节点数从 <span class="math">K_ℓ</span> 降回 <span class="math">K_{ℓ−1}</span></span></div>
+          <div class="row"><span class="kk">5 · 指数递推到 0</span><span class="vv"><span class="math">e_ℓ = (11/12 + 2/K_{ℓ−1})e_{ℓ−1} + 5/K_{ℓ−1}</span>，得 <span class="math">e_ℓ ≤ 1.12·(11/12)^ℓ</span>。<strong><span class="math">K_ℓ</span> 双指数增长而 <span class="math">e_ℓ</span> 几何衰减，故 <span class="math">e(K) → 0</span></strong>——这是整个证明的心脏</span></div>
+        </div>
+
+        <div class="callout co-key">
+          <span class="ct">一个反直觉的细节</span>
+          <p><span class="math">e₁ = 11/12 + 7/64 ≈ 1.03 &gt; e₀ = 1</span>。<strong>第一层递归反而变慢了</strong>，因为 <span class="math">K₀ = 64</span> 太小。直到 level 2 起（<span class="math">K₁ = 9·2^{96}</span>）指数才真正下降。这个「先变差再变好」的曲线是整篇论文最容易被误读的地方——它不是单调改进，而是<strong>渐近地趋于 0，代价是天文数字的常数</strong>。</p>
+        </div>
+
+        <h3>代价：这个算法在任何机器上都跑不起来</h3>
+        <p>论文自己给了量化，毫不掩饰：对 <span class="math">m = 5n</span> 的公式，所证界要优于穷举 <span class="math">2^n</span> 需要 <span class="math">n &gt; 10^{10000}</span>；只看 n 的界需要 <span class="math">n &gt; 10^{108}</span>。原话：「Our result is purely asymptotic … our result says nothing about solving formulas in practice.」</p>
+        <p>所以这条结果的性质是：<strong>一个纯渐近的、常数大到不可想象的、但逻辑上足以推翻整个细粒度下界体系的结论</strong>。它的价值与它的可疑程度成正比。</p>
+
+        <h3>形式化的特殊难点：三套独立的成本模型</h3>
+        <p>这个项目的形式化工作量在六个里排第二（152,420 行），而难点不在数学，在<strong>「一次操作算几步」这件事必须被证明</strong>。</p>
+        <p><code>proof/README.md</code> 说明了架构：<code>MainResults.lean</code> import 整个 Mathlib，其上的文件编译慢且吃内存，所以证明站在 <code>statements/</code> 的窄 import 陈述文件上。<strong>§3/§5/§6 与 Algorithm 1 在 <code>Paper</code> 与 <code>Eight</code> 里各开发了一次</strong>，另有 <code>Exits</code>（逐行在 step machine 上跑 Algorithm 1）、<code>Printed</code>（从 Definition 4 出发，一次表查询算一个操作，加多项式内存界）、<code>Given</code>（把 Definition 2 条款 (iii) 读作网络的一个性质）三条独立路径。而最关键的一句是：<strong>Main Theorem 的证明不使用 Lemma 1 / Proposition 3 / Theorem 2 的 Lean 陈述</strong>——它是从更底层重新走一遍的。</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>子目录</th><th>内容</th><th class="num">文件</th><th class="num">行</th></tr></thead>
+            <tbody>
+              <tr><td><code>rates/</code></td><td>附录 A、B：递推、pieces、八平方的算子构造</td><td class="num">369</td><td class="num">55,854</td></tr>
+              <tr><td><code>consequences/</code></td><td>§7：由算法推出电路下界等后果</td><td class="num">151</td><td class="num">20,155</td></tr>
+              <tr><td><code>variables/</code></td><td>附录 D：n 的界、稀疏化后计数</td><td class="num">124</td><td class="num">18,493</td></tr>
+              <tr><td><code>machines/</code></td><td>成本模型：StepMachines、ToTuring、Wrap、Tower</td><td class="num">118</td><td class="num">17,988</td></tr>
+              <tr><td><code>networks/</code></td><td>§3–§5：张量网络、八平方、方差</td><td class="num">114</td><td class="num">15,473</td></tr>
+              <tr><td><code>sparsification/</code></td><td>附录 C</td><td class="num">75</td><td class="num">8,207</td></tr>
+              <tr><td><code>threesat/</code></td><td>§6、§8</td><td class="num">45</td><td class="num">6,115</td></tr>
+              <tr><td><code>statements/</code></td><td>仅定义与命题，窄 import</td><td class="num">32</td><td class="num">4,195</td></tr>
+              <tr><td><code>maintheorem/</code></td><td>MinOfBounds、MainRoute、CountedRoute</td><td class="num">18</td><td class="num">2,329</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>在 Mathlib 之上从零搭起来的概念包括：<strong>step machine</strong>（状态 + 起点 + 一步函数 + 输出，「X 次操作」读作 X 步，一步可以是任意 Lean 函数，故必须配 <code>PolyTimeSteps</code> 才有意义）、<strong>pad</strong>（每个指数循环按 pad 长度截断，使程序对「输入+pad」是多项式时间的）、<strong>certificate</strong>、<strong>solver</strong>、<strong>schedule of levels</strong>、<strong>tensor network 的值</strong>、<strong>pieces</strong>、<strong>query machine / tower machine / two machines / wrap</strong>。</p>
+
+        <h3>最该被追问的三件事</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>问题</th><th>证据状态</th></tr></thead>
+            <tbody>
+              <tr><td>Lean 的 <code>MainTheorem</code> 等于论文 Theorem 1 吗？</td><td><span class="badge l">只有 AI 比对</span> 论文原话：「AI models, not a mechanical check, compared the Lean proof with the printed one」；README：「Lean checks the proofs, but no machine checks that this file says what the paper says」</td></tr>
+              <tr><td>word RAM / 随机访问机上也能跑这么快吗？</td><td><span class="badge m">内核之外</span> 形式化建立在 Mathlib 多栈 TM（<code>FinTM2</code>）上，到标准 word-RAM 的模拟归约是<strong>非形式散文桥接</strong></td></tr>
+              <tr><td>谁来独立复现？</td><td><span class="badge x">没有</span> Hexagon 标注 "to appear"，无同行评审、无独立复现、模型型号未披露</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>第三方 issue #50（<code>3453-315h</code>，2026-11-18）做了一件很有价值的事：对 commit <code>16a5ce4</code> 分四阶段独立审计。<strong>前两阶段 PASS</strong>——<code>lake build</code> 9,768 jobs、两条定理只依赖三公理、只有 <code>Challenge.lean</code> 两处故意 <code>sorry</code>；单比特 un-crossing 分解 <span class="math">X_1(x,y,u,v) = I_1(x,y,u,v) − s(x,y)s(u,v)</span> 与多比特对角展开在<strong>全部 4,384 个参数配置</strong>（λ ∈ {1,2,3}）上与直接枚举零差异。<strong>第三阶段确认了边界</strong>：成本模型到 word-RAM 的桥接不在内核里。<strong>第四阶段做了一个横向对比</strong>：与 OpenAI 并发的 <code>openai/math/378.md</code> 相比，Anthropic 在 Lean 里更锐（<span class="math">n\log\log n/\sqrt{\log n}</span> 对 OpenAI 的 <span class="math">(\log\log n)^2</span> 指数）、对所有 <span class="math">k ≥ 1</span> 用一台机器保证一致性，且显式证明了被否定的命题 <code>ETHIsFalse</code>。</p>
+        <p>还有 issue #36（<code>TSavo</code>，2026-10-28）：他写了一个桥定理把 OpenAI 的 ETH 声明接到 <code>MainResults.ETHIsFalse</code>（代码在 <code>TSavo/eth-bridge</code>，内核已检查），但自己说明：「I haven't verified that <code>MainResults.lean</code> means ETH」。<strong>连写桥的人都说自己没验证那座桥。</strong></p>
+
+        <h3>我的判断</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">1,052</div><div class="k">.lean 文件</div></div>
+          <div class="kpi"><div class="v">152,420</div><div class="k">行</div></div>
+          <div class="kpi"><div class="v">2</div><div class="k">条机器检查的陈述</div></div>
+        </div>
+        <p>这是六个里<strong>投入产出比最悬殊</strong>的一个：152,420 行 Lean，撑起<strong>两条</strong>陈述。但这个悬殊本身是合理的——它要形式化的是一个全新的成本模型和一整套算法，而不是复用已有数学。</p>
+        <p>真正需要警惕的不是「Lean 里有没有洞」（<code>sorry</code> 只有 <code>Challenge.lean</code> 那两处，<code>axiom</code> 为 0，这一点很硬），而是<strong>这条主张的外部状态</strong>：一条会推翻 800+ 篇论文地基的结果，目前的人类把关度是零。三位独立审计者做的事情都很有价值（内核重放、恒等式枚举、边界确认），但<strong>没有一个人声称自己检查了「这条定理是不是真的」</strong>。</p>
+        <p>我的结论是：<strong>形式化质量高，结论状态未知。</strong>这两件事必须分开说。如果哪天有人类专家逐条核对了论文的数学与 Lean 陈述的对应关系，这条结果的分量会被重新评估；在那之前，它是一条「被机器验证了证明、但没被任何人验证了意义」的主张。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="vp-vnp">
+  <div class="wrap">
+    <h2>08 / 项目四：vp-vnp<span class="h2sub">VP ≠ VNP，在每个域上</span></h2>
+
+    <div class="proj">
+      <header>
+        <div class="ptitle"><span class="idx">04</span><span class="name">vp-vnp</span><span class="slug">VP ≠ VNP over every field · 70 页</span></div>
+        <div class="pillrow">
+          <span class="badge h">AI 发现 + AI 形式化</span>
+          <span class="badge l">「没有人类数学家检查过这个证明」</span>
+          <span class="badge m">不解决 P vs NP</span>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">论文主张：对每个域，Hamiltonian cycle 多项式的电路、以及特征 ≠ 2 时 permanent 的电路，对所有足够大的 m 都需要多于 <span class="math">m^{c(\log m)^{1/3}}</span> 个门；近似电路同样成立。因此 VP 是 VNP 的真子集，且 VNP 不包含于 VP 的闭包。<strong>72,932 行</strong> Lean 形式化。</p>
+
+        <h3>它到底证了什么</h3>
+        <p><code>Statement.lean</code>（98 行，唯一 import 是 Mathlib）。核心定义都很短：</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Lean 名</th><th>内容</th></tr></thead>
+            <tbody>
+              <tr><td><code>Computes f s</code></td><td>f 有至多 s 个门的算术电路：存在序列 <code>l : ℕ → MvPolynomial V R</code>，每个 <code>l k</code> 是变量、常数、或两个更早项的和/积，某个 <code>k &lt; s</code> 使 <code>l k = f</code>。<strong>变量与常数都算门</strong></td></tr>
+              <tr><td><code>perm F m</code></td><td><span class="math">\sum_{\sigma} \prod_i X_{(\sigma i, i)}</span> —— 通用 m×m 矩阵的 permanent</td></tr>
+              <tr><td><code>hc F m</code></td><td>所有<strong>单循环</strong>置换之和 —— Hamiltonian cycle 多项式</td></tr>
+              <tr><td><code>Beyond c m s</code></td><td><span class="math">m^{c\cdot\log_2(m)^{1/3}} &lt; s</span> —— 门数严格多于这个量</td></tr>
+              <tr><td><code>Approximates f s</code></td><td>在形式 Laurent 级数 <span class="math">k((\varepsilon))</span> 上存在电路算 <span class="math">q = f + \varepsilon g</span></td></tr>
+              <tr><td><code>VP</code> / <code>VNP</code> / <code>VPBar</code></td><td>变量数、次数、电路规模都以 n 的多项式为界；VNP 是在 r(n) 个比特上求和；VPBar 是 VP 的形式级数闭包</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p><strong>主定理的量词结构值得逐字看</strong>：</p>
+        <pre><code class="language-lean">def MainTheorem : Prop :=
+  ∃ c : ℝ, 0 &lt; c ∧ ∀ p : ℕ, ∃ m₀ : ℕ, ∀ (F : Type u) [Field F] [CharP F p], ∀ m ≥ m₀, ∀ s : ℕ,
+    (Computes (hc F m) s → Beyond c m s) ∧ (p ≠ 2 → Computes (perm F m) s → Beyond c m s)</code></pre>
+        <p>注意 <span class="math">m₀</span> 是<strong>按特征 p 逐个取</strong>，不是对全体域统一取一个。原因是收缩情形的常数依赖整数 <span class="math">μ</span>，而 <span class="math">μ</span> 随 p 变化且证明不给具体值。<span class="math">c</span> 则是<strong>绝对常数</strong>，与域、特征无关——形式化里取 <span class="math">c = 1/1600²</span>。</p>
+        <p>特征 2 那条分支的前提为假（<span class="math">p ≠ 2</span> 不成立），permanent 那条界<strong>自动平凡成立</strong>（Lean 实现里取 <code>m₀ = 0</code>）。这不是漏洞，而是对应论文的说明：特征 2 下 permanent 等于 determinant，而 determinant 有多项式规模电路，定理本就不适用于该情形。</p>
+
+        <div class="callout co-key">
+          <span class="ct">为什么这个下界足以分离 VP 与 VNP</span>
+          <p>下界写作 <span class="math">m^{c(\log m)^{1/3}}</span>，等价于 <span class="math">2^{c(\log m)^{4/3}}</span>（<code>Paper/Rate.lean:515</code> 的 <code>thm_main_form</code> 精确证明了该恒等式）。它是 <strong>quasipolynomial</strong>——超多项式，但远小于任何指数；而 permanent / HC 目前最好上界是指数级 <span class="math">2^{O(m)}</span>。VP 要求电路规模多项式有界，超多项式下界直接说明它们不在 VP 里。而 PERM 与 HC 属于 VNP（前者由 Ryser 公式，后者是 VNP-完全）——于是真包含。</p>
+        </div>
+
+        <h3>怎么证的：两种情形 + 一个共享工具</h3>
+        <p>论文把证明分成 <strong>flat case</strong> 与 <strong>contracting case</strong>，由 Theorem 2.2（<code>thm_alt</code>）保证<strong>对每个域至少一个成立</strong>。而这里有一个非常诚实的承认：</p>
+        <blockquote>
+          <p>“We do not know which of the two hypotheses holds, even over R, nor do we show that the two are mutually exclusive.”</p>
+          <cite>vp-vnp paper.txt:277</cite>
+        </blockquote>
+        <p>换句话说，<strong>证明是「二选一」式的：不知道哪条路通，但两条路都能到终点</strong>。这是这个证明结构上最特别的地方。</p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>情形</th><th>路线</th><th>得到的指数</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>平坦</strong></td>
+                <td>构造「完全网络」多项式 <span class="math">f_{k,ℓ}</span>（对完全图每条边分配 ℓ 位串再求和）；把 PERM 的电路代入得到同规模的 <span class="math">f_{k,ℓ}</span> 电路（<code>lem_fkl_perm</code>，这是平坦情形唯一用到 permanent 的地方）；用欧氏配置与 <span class="math">k^{3/2}</span> 量级的下界得 <span class="math">log L ≥ ℓk^{3/2}/16</span>，取 <span class="math">k = r², ℓ = 100r</span> 使 <span class="math">log L</span> 达 <span class="math">r⁴ = (\log m)^{4/3}</span> 量级</td>
+                <td>显式常数 <span class="math">2^{(\log m)^{4/3}/1600²}</span></td>
+              </tr>
+              <tr>
+                <td><strong>收缩</strong></td>
+                <td>「Here the argument is indirect.」Steps 1–3 先不用电路与 permanent 证明：任意带权非确定程序的计算可切成短片段并被快速程序列出；Step 4 是切割定理；Step 5 假设 PERM 有 <span class="math">v^a</span> 门电路，代入得到 Φ 的电路，再看电路内部得到「accelerator」，最后<strong>用对角化论证否定其存在</strong>（取 <span class="math">V = 1 + V</span> 矛盾）</td>
+                <td><span class="math">2^{c(\log m)^2/\log\log m}</span>（更强）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>几个机制性的细节：</p>
+        <ul>
+          <li><strong>permanent 只进入两处</strong>：平坦情形的 <code>lem_fkl_perm</code>，收缩情形的 <code>cor_clauses</code> / <code>lem_circuit</code>，都通过 Valiant 完全性的 clause-sum 代入。其余部分与 permanent 无关。</li>
+          <li><strong>电路也只在两处被「看内部」</strong>：<code>lem_balanced</code>（平坦，分解各门的多项式）与 <code>lem_lowdeg</code>（收缩，求低次部分）。</li>
+          <li><strong>绕开了秩方法</strong>：论文明确说「Rank methods cannot give strong lower bounds for the rank of tensors」，改用 Strassen 渐近谱的变体（spectral points）。而<strong>所用的谱点不显式，仅由佐恩引理保证存在</strong>。</li>
+          <li><strong>收缩情形只用「低次」这一个多项式性质</strong>，论证以对角化收尾——这使它对代数自然证明障碍有某种免疫，但论文没把这句话说满。</li>
+        </ul>
+
+        <h3>它不解决 P vs NP——这一点必须说清楚</h3>
+        <blockquote>
+          <p>“Algebraic circuits must work for all inputs in the field and its extensions – not just 0 and 1 – thus our superpolynomial bound does not apply to Boolean circuits.”</p>
+          <p>“We show that VP ≠ VNP over all fields, but the P vs NP problem remains open.”</p>
+          <cite>vp-vnp paper.txt:11, 30</cite>
+        </blockquote>
+        <p>算术电路要对域里<strong>所有</strong>元素及扩域正确，Boolean 电路只需对 0/1 正确。已知方向是「VP = VNP 会推出 P/poly = NP/poly」，<strong>反向蕴含未知</strong>。所以这条结果既不能被读作「P ≠ NP 的证明」，也不能被读作对 P vs NP 有任何直接结论。</p>
+
+        <h3>验证状态：三个环节，机器只管第一个</h3>
+        <p>这是全篇最需要冷静的一段。README 的原文是：</p>
+        <blockquote>
+          <p>“The result was discovered by an internal research Claude model. This folder holds the paper and its Lean 4 formalization. Both were written by AI models, and <strong>no human mathematician has checked the proof</strong>.”</p>
+          <cite>vp-vnp/README.md:5</cite>
+        </blockquote>
+        <p>论文 Appendix Q.1 说得更细：</p>
+        <blockquote>
+          <p>“Whether the statements say what is meant was judged only by AI readers. No human mathematician has checked the development, the statement file or the proofs.”</p>
+        </blockquote>
+
+        <div class="kv">
+          <div class="row"><span class="kk">① Lean 内核保证</span><span class="vv"><code>Solution.lean</code> 的 5 个定理确实推出了 <code>Statement.lean</code> 里写明的 <code>MainTheorem</code> / <code>MainTheoremApprox</code> / <code>Separation</code> / <code>SeparationClosure</code> / <code>permanent_over_real</code>，且经 Comparator + nanoda 双内核复检。<strong>这一环节风险低</strong>：<code>sorry</code> 只有 <code>Challenge.lean</code> 的 6 处，<code>axiom</code> 为 0</span></div>
+          <div class="row"><span class="kk">② 陈述忠实性</span><span class="vv"><span class="badge l">没有保证</span> <code>Statement.lean</code> 是否准确翻译了 Theorem M.3 / N.5 / Corollary M.4 / L.1，<strong>只有 AI 读者判断</strong>。若陈述被形式化成弱于论文主张的东西（比如某个量词顺序、某个边界条件被弱化），Lean 依然会成功</span></div>
+          <div class="row"><span class="kk">③ 数学正确性</span><span class="vv"><span class="badge l">没有保证</span> 论文本身的数学（两种情形假设的合理性、二选一引理、对角化）没有任何人类数学家检查</span></div>
+        </div>
+
+        <div class="callout co-risk">
+          <span class="ct">这三个环节必须分开读</span>
+          <p>形式化<strong>不降低</strong>「定理本身是错的」或「论文证明有根本漏洞」的风险。它做的事情是：把「证明有漏洞」和「陈述被弱化」这两类风险从内核验证里<strong>剥离出去</strong>，让内核只对第一类负责。于是完整表述只能是：<strong>若 <code>Statement.lean</code> 忠实于论文、且论文的数学正确，则论文的定理成立。</strong>那句「若」的形式化，不提供任何人类背书。</p>
+        </div>
+
+        <h3>第三方做了什么</h3>
+        <p>这个项目收到的最有价值的第三方工作，不是审计，而是<strong>跨仓库的交叉验证</strong>：</p>
+        <ul>
+          <li><strong>issue #64</strong>（<code>szeider</code>，2026-11-29）：把 vp-vnp（commit <code>11b6c7e</code>）323 个模块中的 319 个移植到 OpenAI 的版本（Lean 4.34.1 / Mathlib <code>d13f23b</code>），与 <code>openai/math</code>（commit <code>3344da5</code>）一起编译。移植改动 17 个文件 43 行（只是 <code>coeff d p</code> → <code>p.coeff d</code> 这类 API 变化），得到 <code>flat_every_field (K : Type) [Field K] : Paper.Flat K</code> 与 <code>perm_all_every_field</code>（<strong>没有 m₀ 阈值</strong>），Hamiltonian cycle 同样成立，逼近电路同样成立；只依赖三公理；Lean 4.35.0-rc2 下 con-ron 与 NanoDa 接受（20,364 与 21,619 个声明）。<strong>但他明确写了限制</strong>：没读两侧的 Lean 证明、没跑第二内核、收缩假设是否成立仍开放；且按他的计算，permanent 界超过平凡的 <span class="math">m²</span> 要等到 <span class="math">\log_2 m &gt; (2·1600²)^3 ≈ 1.34\times10^{20}</span>。</li>
+          <li><strong>issue #63</strong>（<code>barangaroo</code>）：在 Lean 4.33.1 + Mathlib <code>0df444a</code> 上证明 <code>Statement.Separation</code> 等价于 OpenAI 的 <code>vp_ne_vnp</code>（<code>openai/math</code> 的 <code>lean/ComparatorChallenges/VPVNP.lean</code>），只依赖三公理，Lean 4.35.0-rc2 上 con-ron 与 NanoDa 接受，附 Zenodo DOI。</li>
+          <li><strong>issue #57</strong>（<code>nousentllc</code>，2026-11-26）：<strong>提出具体的技术反驳</strong>——说 Lemma K.3（pp.56–57）的形式化子句构造会从结束标记后的位置带来额外因子（三行二元例子：显示构造给 A，子句构造给 <span class="math">A(1+X_{2,0}+X_{2,1}+X_{2,#})</span>，一位词 0 的规范码上都是 1，但开启第二行第二结束标记后有理数上分别为 1 与 2）；另说 Proposition I.1(p.50) 无支持的生成器查表可让源接受游程系数为零。</li>
+          <li><strong>issue #55</strong>（<code>iamvolshi</code>）：指出这是<strong>普遍性断言</strong>，不解决逐实例记录的情形。</li>
+          <li><strong>issue #71</strong>（<code>senft-research</code>）：批评只发布单个 commit，没有推理过程可供分块审阅。</li>
+        </ul>
+
+        <h3>70 页，真正的证明在附录</h3>
+        <p>论文正文只有导览作用（原话「This section describes the proof informally」），Appendix A–L 是实数情形的完整证明，M 推广到所有域与 HC，N 推广到近似电路，O 是 CAT(0) 空间预备，P 是术语表，Q 是 Lean 开发说明。README 直接说：「The full proof is its appendix.」</p>
+
+        <h3>我的判断</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">324</div><div class="k">.lean 文件</div></div>
+          <div class="kpi"><div class="v">72,932</div><div class="k">行</div></div>
+          <div class="kpi"><div class="v">5</div><div class="k">条机器检查的陈述</div></div>
+        </div>
+        <p>六个项目里，<strong>这条主张的「人类把关」状态是最明确地被否认的</strong>：不是「尚未检查」，而是文档主动写「没有人类数学家检查过这个证明」。这种写法值得尊重——它把风险位置标得极准。</p>
+        <p>它的可信度短板不在形式化（<code>sorry</code> 全在 <code>Challenge.lean</code>、<code>axiom</code> 为 0、双内核），而在三件事：<strong>(1)</strong> 陈述忠实性只有 AI 判断；<strong>(2)</strong> 两种情形假设哪个成立<strong>未知</strong>，且没证明互斥；<strong>(3)</strong> 有一个具体的、尚未被回应到令人满意的技术反驳（issue #57 的因子问题）。第 (3) 条尤其值得跟——如果它成立，影响的是收缩情形的一个引理，而不是整个结论，但这类局部反驳正是形式化「证明对了、陈述弱了」之外最难自动排除的东西。</p>
+        <p>另一方面，这个项目的<strong>外部生态证据是六个里最强的</strong>：两个独立的第三方仓库在另一套工具链上重证了等价或更强的陈述，都通过了双内核。这不能替代数学审阅，但它说明<strong>形式化本身是可移植、可重放的</strong>——这恰恰是「AI 写的证明」最需要的性质。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="lattices">
+  <div class="wrap">
+    <h2>09 / 项目五：lattices<span class="h2sub">四篇格密码论文，385 条机器检查的定理</span></h2>
+
+    <div class="proj">
+      <header>
+        <div class="ptitle"><span class="idx">05</span><span class="name">lattices</span><span class="slug">Quasi-polynomial quantum algorithms for lattice problems · 4 篇 / 541 页</span></div>
+        <div class="pillrow">
+          <span class="badge h">AI 发现 + AI 形式化</span>
+          <span class="badge m">385 条定理 · 全项目最大</span>
+          <span class="badge x">不提交 Palomar</span>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">四篇论文，541 页，主张：在任意秩的积分格上采样离散高斯（宽度低至 <span class="math">O(\sqrt{m})</span>），由它得到一系列「星系级」的拟多项式量子算法——包括对幂次分圆环上的模格以维数的线性因子逼近 SVP/SIVP/CVP，并给出 search SVP → LWE、SIVP ↔ LWE 的量子归约。<strong>894,633 行</strong> Lean 形式化，<strong>385 条</strong>机器检查的定理。</p>
+
+        <div class="callout co-note">
+          <span class="ct">先解释「galactic」这个词</span>
+          <p>它<strong>不是</strong>比拟多项式更大的一档复杂度类，而是工程性称呼。论文 1 第 13 页原文：「The algorithms are galactic, that is, asymptotically fast but too slow for inputs of realistic size; in particular, they are not practical for the parameter sets of cryptographic standards.」同页举例：秩 <span class="math">m=1024</span>、对偶范数界 <span class="math">12m</span> 时，Theorem 5.2 的电路每次执行要准备约 <span class="math">2^{840}</span> 份 class state。</p>
+        </div>
+
+        <h3>四篇论文各自做了什么</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>论文</th><th>核心结果</th><th class="num">页</th><th class="num">主 / 进一步陈述</th></tr></thead>
+            <tbody>
+              <tr><td>1 · Quasi-polynomial quantum algorithms</td><td>任意秩积分格对偶上的离散高斯采样（宽度可低至 <span class="math">O(\sqrt m)</span>）；求 <span class="math">\mathbb{Z}^m</span> 任意旋转的正交归一基；把格分解为不可分解正交直和项；幂次分圆环上模格的 SVP/SIVP/CVP 线性因子逼近；解随机 Module-LWE 与 NTRU 最密秩一子模</td><td class="num">283</td><td class="num">81 / 104</td></tr>
+              <tr><td>2 · Search SVP → SIS / LWE</td><td>把 Ajtai 与 Regev 迭代<strong>延伸到平滑参数以下</strong>的宽度；回答 Lyubashevsky–Micciancio 关于能否把密码学建立在 search SVP/CVP 最坏情形难度上的提问</td><td class="num">114</td><td class="num">24 / 35</td></tr>
+              <tr><td>3 · 对偶攻击的逆命题</td><td>给定区分 <span class="math">τ</span> 宽高斯噪声与均匀分布的电路，量子算法找到范数 <span class="math">\tilde O(\sqrt n)/τ</span> 的非零对偶向量；把 SIVP → LWE 归约的因子从 <span class="math">1/α</span> 降到 <span class="math">α^{-1/2}</span> 乘多项式因子</td><td class="num">95</td><td class="num">19 / 35</td></tr>
+              <tr><td>4 · GapSVP → decision LWE</td><td>两条<strong>经典</strong>自适应归约，因子 <span class="math">\tilde O(knα^{-1/k})</span>；改进已发表的经典 <span class="math">\tilde O(n^2)</span>（Peikert）与量子 <span class="math">\tilde O(n^{1.5})</span>（Regev）</td><td class="num">49</td><td class="num">8 / 16</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>它到底证了什么：一条陈述逐字看</h3>
+        <p>README 直接给了 <code>ModuleLWETheorem</code> 的 Lean 源码（源文在 <code>PaperDefs/P01/Cases.lean:494-499</code>）：</p>
+        <pre><code class="language-lean">def ModuleLWETheorem : Prop :=
+  ∃ program : QuantumProgram, ∃ c : ℕ, ∀ rank ≥ (1 : ℕ),
+    ∀ᶠ n : ℕ in largePowersOfTwo, ∀ noise ≥ 1,
+    ∀ q ∈ Set.Icc (11 * rank * noise ^ 2 * n) (2 ^ n),
+      ForAllButFraction (2 ^ (-(n : ℝ) / (240 * rank)))
+        fun A : Fin rank → Fin rank → Fin n → Fin q =>
+          program.SolvesEveryInstance (moduleLWE A noise) (told := [n, rank, rank])
+            (time := 2 ^ (c * rank ^ 8 * n.log2 ^ 2))</code></pre>
+        <p>逐句拆开：</p>
+        <ul>
+          <li><code>∃ program, ∃ c</code>：程序与常数<strong>在一切尺寸、输入之前选定</strong>——这是 README 反复强调的「programs are chosen before sizes and inputs」。</li>
+          <li><code>∀ᶠ n in largePowersOfTwo</code>：<strong>不是「对所有 n」，而是「对一切充分大的 2 的幂」</strong>。<code>largePowersOfTwo</code> 定义于 <code>Cases.lean:86</code>，是 <code>Filter.atTop.map (2 ^ ·)</code>。这个量词形式值得留意——它是过滤子语义，不是全称。</li>
+          <li><code>q ∈ Icc (11·rank·noise²·n) (2ⁿ)</code>：模数下界多项式量、上界指数量。</li>
+          <li><code>ForAllButFraction (2^(-n/(240·rank)))</code>：<strong>除至多这个比例</strong>的实例外都成立，比例随 n 指数衰减（可忽略）。</li>
+          <li><code>SolvesEveryInstance</code>：每个实例上以 ≥ 2/3 概率在时限内求出 secret。</li>
+          <li><code>time := 2^(c·rank⁸·n.log2²)</code>：对每个<strong>固定 rank</strong> 是关于 n 的拟多项式；但 <span class="math">rank⁸</span> 在指数上，故对 rank 的依赖极差。这正是「galactic」的量化来源。</li>
+        </ul>
+
+        <h3>规模：为什么它比另外五个加起来还大</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>目录</th><th>作用</th><th class="num">文件</th><th class="num">行</th></tr></thead>
+            <tbody>
+              <tr><td><code>CryptoDefs/</code></td><td>量子 word RAM 机器、资源、问题定义</td><td class="num">7</td><td class="num">1,035</td></tr>
+              <tr><td><code>ConsistencyDefs/</code></td><td>图灵机、电路、复杂度类</td><td class="num">6</td><td class="num">367</td></tr>
+              <tr><td><code>PaperDefs/</code></td><td>132 条主定理</td><td class="num">17</td><td class="num">6,717</td></tr>
+              <tr><td><code>PaperDetails/</code></td><td>190 条进一步陈述</td><td class="num">169</td><td class="num">13,892</td></tr>
+              <tr><td><code>Challenge/</code></td><td>每条陈述一条 <code>theorem</code> + <code>sorry</code></td><td class="num">3</td><td class="num">1,217</td></tr>
+              <tr><td><code>Solution/</code></td><td>import 证明，自身不加东西</td><td class="num">3</td><td class="num">84</td></tr>
+              <tr><td><code>proof/</code></td><td>Crypto / CryptoConsistency / QLStatement / QL / CryptoMeta / QLMeta</td><td class="num">4,118</td><td class="num">870,854</td></tr>
+              <tr><td><code>scripts/</code></td><td><code>PrintAxioms.lean</code></td><td class="num">1</td><td class="num">406</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>陈述层只有 22,000 行，<strong>证明层 870,854 行，占 97%</strong>。<code>proof/</code> 内部再分：<code>QL/</code> 3,187 文件 / 751,671 行、<code>QLStatement/</code> 564 / 65,679、<code>Crypto/</code> 246 / 38,816、<code>CryptoConsistency/</code> 105 / 12,713、<code>QLMeta/</code> 7 / 901、<code>CryptoMeta/</code> 3 / 956。</p>
+
+        <div class="callout co-key">
+          <span class="ct">规模为什么这么大：一个设计选择</span>
+          <p>README 第 20 行：「They assume no conjecture and no published theorem: the cited results that the proofs use are <strong>formalized as well, with their proofs</strong>.」被引结果不当黑箱假设，而是<strong>连同证明一起形式化</strong>。这显著降低了「借来的引理有误」这一常见风险——但也意味着 <code>proof/QL/Cited/</code> 与 <code>proof/QLStatement/Cited/</code> 承担了巨额额外工作量。这大概是 lattices 规模远超其他五个项目的主要原因。</p>
+        </div>
+
+        <h3>385 条定理是怎么数出来的</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">132</div><div class="k">主定理（PaperDefs/）</div></div>
+          <div class="kpi"><div class="v">190</div><div class="k">进一步陈述（PaperDetails/）</div></div>
+          <div class="kpi"><div class="v">63</div><div class="k">机器定理（Challenge/Machine.lean）</div></div>
+        </div>
+        <p>合计 385。交叉验证：三份 Comparator 配置的 <code>theorem_names</code> 分别为 <strong>63 / 185 / 137</strong>，63+185+137 = 385，且 185+137 = 322 = 132+190——两套账对得上。</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Comparator 配置</th><th class="num">陈述数</th><th class="num">耗时</th><th>备注</th></tr></thead>
+            <tbody>
+              <tr><td><code>comparator-machine.json</code></td><td class="num">63</td><td class="num">约 5 分钟</td><td>机器定义标准 P / BPP / PSPACE / BQP 等</td></tr>
+              <tr><td><code>comparator-paper1.json</code></td><td class="num">185</td><td class="num">约 60 分钟</td><td>论文 1（最大的一份）</td></tr>
+              <tr><td><code>comparator-papers2to4.json</code></td><td class="num">137</td><td class="num">约 40 分钟</td><td>论文 2/3/4 合并</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>三份配置都是 <code>permitted_axioms = ["propext","Quot.sound","Classical.choice"]</code>、<code>enable_nanoda = true</code>，峰值内存最高 <strong>14 GB</strong>。构建本身：<code>lake build</code> 约<strong>一个多小时</strong>、<strong>12 核</strong>、<strong>12 GB 内存</strong>、<strong>21 GB 磁盘</strong>。</p>
+
+        <h3>信任缺口：一句话，但很关键</h3>
+        <blockquote>
+          <p>“<strong>What a reader has to trust:</strong> the statements and the definitions that they use (CryptoDefs/, PaperDefs/, PaperDetails/, ConsistencyDefs/, Mathlib), Challenge/, the configuration files, and the checkers … That the statements say what the papers say is for the reader to judge; <strong>AI readers have compared them with the text</strong>.”</p>
+          <cite>lattices/README.md:60</cite>
+        </blockquote>
+        <p>这句话把四个项目共有的缺口说得最坦白：<strong>陈述层（约 22,000 行定义与命题）是读者必须信任的部分，而它与论文文字是否一致，由 AI 读者比对过，不是内核保证的。</strong>内核只保证「<code>Solution/</code> 证明了 <code>Challenge/</code> 里写下的那些命题，且只依赖三公理」。</p>
+        <p>而这个项目<strong>没有走 Palomar 自动接受流程</strong>——父仓库 README 第 14 行原文：「<code>lattices/</code> is not submitted to Palomar for now. It has no <code>formalization.yaml</code>, and CI verifies it only in a manual run (<code>workflow_dispatch</code>, projects = <code>lattices</code>), at tool pins of its own (<code>.github/pins/lattices.env</code>).」本快照确认：根目录<strong>无</strong> <code>formalization.yaml</code>、<strong>无</strong> <code>.github/</code>，<strong>有</strong> <code>lean-toolchain</code>（v4.34.1）。</p>
+        <p>这意味着它的机器检查权威性<strong>门槛与其他提交 Palomar 的项目不同</strong>：验证由人工 <code>workflow_dispatch</code> 触发，工具版本 pin 在自己的一份文件里，读者需自行评估。CI 实跑记录显示：run <code>46534464019</code>（2026-11-30 23:12 workflow_dispatch）的四个 job 全绿——build 跑到次日 01:48、comparator-paper1 到 01:44、comparator-papers2to4 到 00:54、comparator-machine 到 23:22。</p>
+
+        <h3>作者自己列的偏离，共七节</h3>
+        <p><code>docs/departures.md</code>（44 行）把陈述与论文的差异逐条列出，这是六项目里最系统的「自曝」文档之一：</p>
+        <div class="kv">
+          <div class="row"><span class="kk">时间</span><span class="vv">陈述按 <code>CryptoDefs/</code> 的机器<strong>步数</strong>计数，而论文 1 按<strong>位运算与门</strong>计数；论文 1 的显式指数在陈述里改写为步数（故某些界差对数因子）</span></div>
+          <div class="row"><span class="kk">算法</span><span class="vv"><code>PaperDefs/</code> 只陈述「存在具有印刷性质与界的程序」；「显式程序遵循印刷算法」写在 <code>proof/QLStatement/</code>，指它<strong>按顺序记录印刷值、做印刷调用与随机选择，其间的工作未被固定</strong>——不是逐条代码等价</span></div>
+          <div class="row"><span class="kk">被引子程序</span><span class="vv">论文引用了任务却没给算法的场合（Hermite 标准形、多项式根、从随机比特采样），改用<strong>作者自研方法</strong>；[RSD24] 的逆向 Minkowski 定理改由 [LRR26] 的证明得到</span></div>
+          <div class="row"><span class="kk">门集 / 输入 / 常数</span><span class="vv">程序跑在 X、H、S、T、CNOT、Toffoli 上；实数以有理数或有限位小数表示；每条陈述有各自常数，「充分大」在显式程序里有明确值（<strong>有些非常大</strong>）</span></div>
+          <div class="row"><span class="kk">未形式化</span><span class="vv">论文 1 的 Remark 25.20（开放问题）、论文 4 的 Remark 6.4（heuristic）、证明纲要与文献比较</span></div>
+        </div>
+        <p>其中「<strong>自研子程序替代</strong>」这一条最值得留意：它意味着证明路径可能与论文原证明不同。也就是说，即使论文某处论证有问题，形式化也可能因为走了另一条路而依然通过——反过来，形式化通过也不代表论文那一行推导是对的。</p>
+        <p>另有一条必须强调的：<strong>这些算法对 ML-KEM / ML-DSA 的实际参数不可用</strong>（README 第 40 行：「The results are asymptotic, and the algorithms are not practical for the parameter sets of ML-KEM and ML-DSA.」）。<code>MLKEMLike.*</code>、<code>MLDSALike.*</code> 只说明对<strong>把标准参数族外推到极大 n</strong> 的渐近族存在量子攻击。不要让这条结果被误读成「实用格密码被攻破」。</p>
+
+        <h3>第三方：一个把上界收紧 4 个数量级的 issue</h3>
+        <p>issue <strong>#70</strong>（<code>ad3002</code> / Aleksey Komissarov，2026-12-01）是这个项目收到的最实质的第三方贡献。他指出 lattices（commit <code>487d559</code>）里 <code>PaperDefs/P01/Cases.lean</code> 的 <code>ModuleSISTheorem</code>（:461）与 <code>ModuleLWETheorem</code>（:495）时间上界 <span class="math">2^{c\cdot rank^8\cdot n\log_2^2 n}</span> 可以收紧到 <span class="math">2^{c\cdot rank^4\cdot n\log_2^2 n}</span>——<strong>把 rank 的指数从 8 降到 4</strong>。</p>
+        <p>追踪路径很清楚：沿 <code>QL/Minimal/ModuleSIS.lean</code> → <code>QL/Minimal/ToldDegree.lean:50</code>（<code>levelAll_shape_le</code>），<code>Theorem_Da</code> / <code>shape_pow</code> 的预算指数是 <span class="math">(s^2 a + s^4)^2</span>（<code>QL/P01/Oracle/GivenSolver.lean:29</code>），在 <code>levelAll_pow_le</code> 里先被松弛成 <span class="math">s^2 a + s^4 ≤ 2s^4 a</span> 再平方。用 <span class="math">(s^2a+s^4)^2 ≤ 2(s^4a^2 + s^8)</span> 可以直接编译通过。</p>
+        <p>他给出的五条收紧陈述在 <code>PaperDefs/P01/Rank4Compression.lean</code>：<code>QL.Minimal.moduleLWE_rank4</code>、<code>moduleLWE_from_threshold</code>、<code>moduleLWE_separated</code>、<code>moduleSIS_separated</code>、<code>moduleSIS_rank4</code>（后者把已证上界从 <span class="math">2^{O(\log^6 n)}</span> 降到 <span class="math">2^{O(\log^4 n)}</span>）。Comparator 在默认 Lean 4.34.1 内核与 nanoda 下接受 <code>comparator-rank4.json</code>（输出 <code>Your solution is okay!</code>）。他另附 <code>proof/QL/Minimal/AlgebraicAudit.lean</code> 的 9 条定理审计 Part 3，指出 dimV 松弛导致 <span class="math">(\log \dim V)^2</span> 代理膨胀 16×/9×/64÷9×，残留的 <span class="math">+O(rank^8)</span> 来自 <code>QL/P01/Boot/Slack.lean:164</code>（<code>small_le</code>，Lemma 16.7）。</p>
+        <p>这类贡献的意义不在「改进了一个常数」，而在于它<strong>证明了这个形式化是可被外部数学家真正进入的</strong>：他能定位到具体引理、指出具体松弛、写出可编译的替代，并在双内核下通过。</p>
+
+        <h3>我的判断</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">4,328</div><div class="k">.lean 文件</div></div>
+          <div class="kpi"><div class="v">894,633</div><div class="k">行</div></div>
+          <div class="kpi"><div class="v">385</div><div class="k">条机器检查的陈述</div></div>
+        </div>
+        <p>这是<strong>工程量最大、也是「形式化作为工程」最成熟</strong>的一个项目：陈述层/证明层分离干净、三份 Comparator 配置分工明确、<code>docs/departures.md</code> 逐条自曝偏离、<code>docs/INDEX.md</code>（196,998 字节）把每个编号条目映射到 Lean 位置。被引结果连证明一起形式化，这在四个 AI 项目里是唯一做到的。</p>
+        <p>它的短板有三条，都不在「证错了」而在<strong>「验的边界」</strong>：<strong>(1)</strong> 不提交 Palomar，验证靠人工触发，工具版本 pin 在项目自己的一份文件里，可复现门槛与其他项目不同；<strong>(2)</strong> 陈述忠实性由 AI 读者比对（README 自己写明的）；<strong>(3)</strong> 论文中被引而没给算法的子程序改用自研方法，故形式化证明的<strong>路径</strong>与论文原证明不完全同构。</p>
+        <p>还有一个容易被忽略的判断：这四篇论文的结论虽然听起来「威胁格密码」，但<strong>所有算法都是 galactic 的</strong>——<span class="math">2^{840}</span> 份 class state 这种量级，对任何现实参数都不可用。这也是为什么 Anthropic 在 README 里主动写了那句「not practical for the parameter sets of ML-KEM and ML-DSA」。这条结果的价值在理论（把一长串归约的因子改进并形式化），不在实践。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="isp">
+  <div class="wrap">
+    <h2>10 / 项目六：isp-hilbert-spaces<span class="h2sub">不变子空间问题，答否</span></h2>
+
+    <div class="proj">
+      <header>
+        <div class="ptitle"><span class="idx">06</span><span class="name">isp-hilbert-spaces</span><span class="slug">A counterexample to the invariant subspace problem on ℓ² · 5 页</span></div>
+        <div class="pillrow">
+          <span class="badge h">AI 发现 + AI 形式化</span>
+          <span class="badge m">Anthropic 研究员读了并确认论证</span>
+          <span class="badge l">5 页论文 · 3,753 行 Lean</span>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">论文主张：<span class="math">\ell^2(\mathbb{N},\mathbb{C})</span> 上存在一个有界线性算子 <span class="math">T</span>，<span class="math">\|T\| \le 1</span>，使得 <span class="math">\ell^2</span> 的每一个闭不变子空间只能是 <span class="math">\{0\}</span> 或整个空间。若成立，<strong>不变子空间问题在 Hilbert 空间上得到否定回答</strong>——一个开放了几十年的问题。<strong>3,753 行</strong> Lean 形式化。</p>
+
+        <div class="callout co-key">
+          <span class="ct">为什么这是六个里最值得先读的一个</span>
+          <p><strong>5 页论文 ↔ 3,753 行 Lean ↔ 116 行差异清单。</strong>一个人认真读一遍论文 §3–§5、扫一遍 Lean 的四处关键证明、读一遍 <code>DEVIATIONS.md</code>，可以在数小时内形成自己的判断。其余五个项目的复核成本都高出一到两个数量级（<code>lattices</code> 是 894,633 行）。<strong>如果一个否定百年难题的证明值得被独立核验，那它必须是这个。</strong></p>
+        </div>
+
+        <h3>它到底证了什么</h3>
+        <p>三个命题全在 <code>Statement.lean</code>（38 行，只 <code>import Mathlib</code>）。空间定义是 <code>abbrev L2 : Type := ↥(lp (fun _ : ℕ => ℂ) 2)</code>。</p>
+
+        <p><strong>一、<code>OnL2</code>（论文 Theorem 1.1）</strong></p>
+        <pre><code class="language-lean">def OnL2 : Prop := ∃ T : L2 →L[ℂ] L2, ∀ M : Submodule ℂ L2,
+    IsClosed (M : Set L2) → (∀ x ∈ M, T x ∈ M) → M = ⊥ ∨ M = ⊤</code></pre>
+        <p>存在一个有界线性算子 <span class="math">T</span>，使 <span class="math">\ell^2</span> 的<strong>每一个</strong>闭子空间：只要被 <span class="math">T</span> 映进自身，就只能是 <span class="math">\bot</span> 或 <span class="math">\top</span>。</p>
+
+        <p><strong>二、<code>ISP</code>（问题的通常形式）</strong></p>
+        <pre><code class="language-lean">def ISP : Prop := ∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  [TopologicalSpace.SeparableSpace H], ¬ FiniteDimensional ℂ H → ∀ T : H →L[ℂ] H,
+  ∃ M : Submodule ℂ H, IsClosed (M : Set H) ∧ M ≠ ⊥ ∧ M ≠ ⊤ ∧ ∀ x ∈ M, T x ∈ M</code></pre>
+        <p>对<strong>每一个</strong>完备、可分、无限维的复 Hilbert 空间 <span class="math">H</span> 与<strong>每一个</strong>有界算子 <span class="math">T</span>，都存在非平凡的闭不变子空间。三条前提与论文 Page 1 的定义逐字对应。</p>
+
+        <p><strong>三、<code>HilbertSpaceForm</code>（存在形式）</strong></p>
+        <p>存在某个完备可分无限维复 Hilbert 空间 <span class="math">H</span> 与某个 <span class="math">T</span>，使每个闭不变子空间只能是 <span class="math">\bot</span> 或 <span class="math">\top</span>。这与 <code>ISP</code> 是<strong>量词对偶</strong>：<code>ISP</code> 是「∀H ∀T ∃M」，<code>HilbertSpaceForm</code> 是「∃H ∃T ∀M」。所以 <code>¬ISP</code> 在逻辑上<strong>强于</strong> <code>HilbertSpaceForm</code>。</p>
+
+        <p>三者之间的推导只有 8 行（<code>Solution.lean:22-29</code>）：</p>
+        <pre><code class="language-lean">theorem not_ISP : ¬ ISP := by
+  intro h
+  obtain ⟨T, hT⟩ := IspMinimal.exists_no_invariant_subspace
+  have := IspMinimal.ℓ2_separable
+  obtain ⟨M, h1, h2, h3, h4⟩ := h L2 IspMinimal.ℓ2_not_finiteDimensional T
+  rcases hT M h1 h4 with h | h
+  · exact h2 h
+  · exact h3 h</code></pre>
+        <p>假设 <code>ISP</code> 成立，把它喂给 <span class="math">H := L2</span> 与这个 <span class="math">T</span>，得到一个非平凡的闭不变 <span class="math">M</span>；而 <code>onL2</code> 说这个 <span class="math">T</span> 的每个闭不变子空间都只能是 <span class="math">\bot</span> 或 <span class="math">\top</span>。矛盾。<strong>唯一用到 ℓ² 特殊性的地方是它的完备性、可分性、无限维性</strong>——后两条在 <code>Minimal/Main.lean:45-66</code> 现证，只花 22 行（可分性用 <code>lp.single</code> 张成的稠密子空间，无限维用无限标准正交系）。</p>
+
+        <h3>怎么证的：四层</h3>
+        <p>整个证明是：<strong>§2 建代数装置 → §3 一步放大引理 → §4 迭代成无穷塔并取极限 → §5 假设有不变子空间，用 Fibers / Splitting / Limit 导矛盾</strong>。</p>
+
+        <div class="kv">
+          <div class="row"><span class="kk">§2 · Block</span><span class="vv">一个 <strong>block</strong> 是有限维空间 <span class="math">K</span>（<span class="math">\dim = d</span>）上的算子 <span class="math">t</span>，满足 <span class="math">t^d = 0</span> 且带<strong>循环向量</strong> <span class="math">e</span>（<span class="math">e, te, \dots, t^{d-1}e</span> 是基，不必正交）。于是 <span class="math">\mathrm{ran}\,t^k = \mathrm{span}\{t^j e : j \ge k\}</span> 维数恰为 <span class="math">d-k</span>，且等于 <span class="math">\ker t^{d-k}</span>。关键事实：任何非零 <span class="math">v</span> 可写成 <span class="math">t^k p(t)e</span>（<span class="math">p(0) \ne 0</span>），故 <span class="math">v \in \mathrm{ran}\,t^m \iff m \le k</span>，且 <span class="math">\mathbb{C}[t]v = \mathrm{ran}\,t^k</span></span></div>
+          <div class="row"><span class="kk">§2 · 估计 (1)</span><span class="vv">令 <span class="math">I(t) = t^2\mathbb{C}[t]</span>、<span class="math">I_1(t)</span> 是它的单位球；在 <span class="math">I(t)</span> 上定义范数 <span class="math">A \mapsto \sum (i+1)|c_i|</span>，取 <span class="math">L(t)</span> 为其在 <span class="math">I_1(t)</span> 上的最大值与 1 的较大者。对压缩算子 <span class="math">X,Y</span> 有 <span class="math">\|X^k - Y^k\| \le k\|X-Y\|</span>，由此得三条估计：<span class="math">\|p_A(X)\| \le L</span>、<span class="math">\|p_A(X) - p_A(Y)\| \le L\|X-Y\|</span>、<span class="math">\|p_A(X)X^2 - p_A(Y)Y^2\| \le 2L\|X-Y\|</span>。<strong>这是整个证明的 Lipschitz 预算</strong></span></div>
+          <div class="row"><span class="kk">Lemma 3.1 · 乘子</span><span class="vv">对 <span class="math">d \ge 1</span> 与 <span class="math">\tau \in (0,1]</span>，存在 <span class="math">D \ge 2d+1</span> 与复数 <span class="math">u_0 = -1, u_{D-1} = 1</span>、其余 <span class="math">|u_j| \le \tau</span>，使 <span class="math">\prod_j (1 - u_j z) \equiv 1 \pmod{z^d}</span>。构造用二项级数 <span class="math">(1-w)^{-1/\nu}</span> 的截断再分解成一次因子；取 <span class="math">\nu \ge d\tau^{-d}</span> 逼出所有根的倒数 <span class="math">|\lambda_i| \le \tau</span></span></div>
+          <div class="row"><span class="kk">Lemma 3.2 · 一步放大</span><span class="vv">把 <span class="math">K</span> 复制成 <span class="math">D</span> 份正交和 <span class="math">K^D</span>，<span class="math">x = t \otimes 1</span>，<span class="math">(yv)_j = u_j t v_j + \tau v_{j-1}</span>。<strong>(a)</strong> 造 <span class="math">S = x + \varepsilon R</span> 使 <span class="math">S^d = \varepsilon y</span>、<span class="math">S^Q = 0</span>（<span class="math">Q = dD</span>）、<span class="math">\|S - x\| \le \tau</span>；<strong>(b) Reach</strong>：块内部能「区分任意两个向量」，即某 <span class="math">A \in I_1(S)</span> 使 <span class="math">\mathrm{Re}\langle Av, w\rangle \ge \mu</span>；<strong>(c) Split</strong>：<span class="math">\|G - (A_- \oplus 0 \oplus \cdots \oplus 0 \oplus A_+)\| \le 24L\tau</span></span></div>
+          <div class="row"><span class="kk">§4 · 塔</span><span class="vv"><span class="math">K_0 = \mathbb{C}</span>、<span class="math">T_0 = 0</span>、<span class="math">\tau_0 = \mu_0 = 1</span>。每步取 <span class="math">\tau_{n+1} \le \tau_n/2</span> 使 <span class="math">\gamma_{n+1} := 24L_n\tau_{n+1} \le 2^{-n-3}\min(\mu_0,\dots,\mu_n)</span>；<span class="math">K_{n+1} = K_n^{D_n}</span>、<span class="math">T_{n+1} = S</span>。嵌入 <span class="math">b \mapsto ([b]_0 + [b]_{D-1})/\sqrt{2}</span>，得 <span class="math">\tfrac12\sum_\pm\|V^\pm_m v\|^2 = \|v_0\|^2 + \|v_{D-1}\|^2 \le \|v\|^2</span>。因 <span class="math">\dim K_{m+1} \ge 3\dim K_m</span>，并集稠密且无限维</span></div>
+          <div class="row"><span class="kk">§4 末 · 极限</span><span class="vv"><span class="math">\|T_{n+1} - T_n \otimes 1\| \le \tau_{n+1}</span>，故 <span class="math">T = \lim \hat T_n</span> 存在，<span class="math">\|T\| \le 1</span>，<span class="math">\|T - \hat T_n\| \le 2\tau_{n+1}</span></span></div>
+          <div class="row"><span class="kk">§5 · 三步反证</span><span class="vv">设 <span class="math">M</span> 非平凡闭不变，取单位 <span class="math">\xi \in M</span>、<span class="math">\zeta \perp M</span>，则对一切多项式 <span class="math">q</span> 有 <span class="math">\langle q(T)\xi, \zeta\rangle = 0</span>。<strong>Fibers</strong> 造出一族「几乎正交」的算子 <span class="math">A_s</span>，平均后得 <span class="math">\mathrm{Re}\langle Cv,w\rangle \ge \mu/2</span>；<strong>Splitting</strong> 用 Split 逐层把这个 <span class="math">C</span> 抬到第 <span class="math">N</span> 层，代价 <span class="math">\rho_N = \sum_{n<m\le N}\gamma_m</span>；<strong>Limit</strong> 用 <span class="math">\langle q(T)\xi,\zeta\rangle</span> 与 <span class="math">\langle Av,w\rangle</span> 的差被 <span class="math">\gamma_{N+1} + \delta_N</span> 控制，得 <span class="math">\mathrm{Re}\langle q(T)\xi,\zeta\rangle \ge \mu/4 - \delta_N > 0</span>，矛盾</span></div>
+        </div>
+
+        <div class="callout co-key">
+          <span class="ct">构造的全部艺术，在这一个张力上</span>
+          <p>如果 <span class="math">S = t \otimes 1</span> 完全不扰动，那么 <span class="math">K_{n+1}</span> 就是 <span class="math">D</span> 份互不相干的 <span class="math">K_n</span> 的正交和，「不变子空间」显然存在（任取一份拷贝）。扰动 <span class="math">\varepsilon R</span> 恰恰是<strong>破坏这种直和结构</strong>的东西：它把不同拷贝「串起来」。而 Lemma 3.1/3.2 保证这种串联<strong>足够弱</strong>（<span class="math">\varepsilon\|R\| \le \tau</span>，塔仍收敛）<strong>又足够强</strong>（<span class="math">S^d = \varepsilon y \ne 0</span>，每层内部不产生平凡的不变子空间）。<strong>「弱到能收敛、强到不平凡」</strong>——整个证明就活在这条缝里。</p>
+        </div>
+
+        <h3>形式化工程：密度异常高</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>论文 §节</th><th>Lean 文件</th><th class="num">行</th></tr></thead>
+            <tbody>
+              <tr><td>§2 blocks / I₁(t) / L(t) / 估计 (1) / 事实 (B)</td><td><code>Minimal/Blocks.lean</code></td><td class="num">474</td></tr>
+              <tr><td>§2 K^D 记号 + §4 嵌入与 (3)</td><td><code>Minimal/Slots.lean</code></td><td class="num">363</td></tr>
+              <tr><td>Lemma 3.1（乘子）</td><td><code>Minimal/Lemma1.lean</code></td><td class="num">355</td></tr>
+              <tr><td>Lemma 3.2 至 (a)：x, y, y^D = 0, g_ij, R, S = x + εR, S^d = εy</td><td><code>Minimal/Lemma2Setup.lean</code></td><td class="num">441</td></tr>
+              <tr><td>Lemma 3.2(b) Reach</td><td><code>Minimal/Lemma2Reach.lean</code></td><td class="num">133</td></tr>
+              <tr><td>Lemma 3.2(c) Split</td><td><code>Minimal/Lemma2Split.lean</code></td><td class="num">382</td></tr>
+              <tr><td>Lemma 3.2 组装</td><td><code>Minimal/Lemma2.lean</code></td><td class="num">85</td></tr>
+              <tr><td>§4 构造交付的事实 + §5 Fibers/Splitting</td><td><code>Minimal/Tower.lean</code></td><td class="num">508</td></tr>
+              <tr><td>§4 递归构造</td><td><code>Minimal/Construction.lean</code></td><td class="num">218</td></tr>
+              <tr><td>§4 K_m ⊂ ℓ² / P_m / T 与 (4) + §5 Limit</td><td><code>Minimal/Limit.lean</code></td><td class="num">600</td></tr>
+              <tr><td>Theorem 1.1</td><td><code>Minimal/Main.lean</code> / <code>Statement.lean</code> / <code>Solution.lean</code></td><td class="num">81 / 38 / 35</td></tr>
+              <tr><td>Comparator 基准（3 条 <code>by sorry</code>）</td><td><code>Challenge.lean</code></td><td class="num">24</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>合计 <strong>16 个 <code>.lean</code> / 3,753 行</strong>（若只数库文件 15 个 / 3,743 行）。<strong>5 页论文 ↔ 3,753 行 Lean，约 750 行 Lean / 页</strong>——这个比例在形式化项目里异常高，原因是论文极度浓缩：§2–§5 全压进 5 页，每一步只留证明主干。</p>
+
+        <p><strong>Comparator 配置很干净</strong>：<code>theorem_names</code> 恰好是三条（<code>Solution.onL2</code>、<code>Solution.not_ISP</code>、<code>Solution.hilbert_space_form</code>），<code>definition_names: []</code>（陈述里<strong>不含任何自定义定义</strong>，全部用 Mathlib 的 <code>lp</code>、<code>Submodule</code>、<code>IsClosed</code>、<code>ContinuousLinearMap</code> 表述），<code>enable_nanoda: true</code>。这让 Comparator 的「陈述比对」几乎无歧义空间——是六个项目里陈述层最干净的一个。</p>
+        <p>论文 §6 还记录了外部复核：「Besides Lean's own kernel, two external checkers of Lean kernel exports, <code>con-leche</code> and its Rust port <code>con-ron</code>, accepted the export of the main theorems.」</p>
+        <p>静态审计：<code>sorry</code> 全目录仅 <strong>3 处</strong>，全在 <code>Challenge.lean</code>（<code>:16</code>、<code>:19</code>、<code>:22</code>）；<code>Minimal/</code>、<code>Statement.lean</code>、<code>Solution.lean</code> <strong>零 <code>sorry</code></strong>；<code>axiom</code> 声明为 0。</p>
+
+        <h3>116 行差异清单：作者自己把差别写下来了</h3>
+        <p><code>DEVIATIONS.md</code> 是这个项目最值得读的文件。它自称：「This file lists <strong>every place found</strong> where the <em>proof route</em> or the <em>form of a statement</em> differs from the paper, so that the difference between what Lean checks and what the text says can be weighed item by item.」</p>
+        <p>关键差异（技术性最强的那几条）：</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>编号</th><th>差异</th><th>是否改变结论</th></tr></thead>
+            <tbody>
+              <tr><td><strong>F1</strong></td><td><strong><span class="math">\hat A</span> 未构造</strong>。论文用「<span class="math">A \mapsto \hat A</span> 等距幺同态」把低层算子代数地提升到全空间；Lean 改为「在有限维层上算估计 + 取强极限」</td><td><span class="badge m">路线替换</span> 论文 Limit 步需要两条事实（<span class="math">\|q(T) - \hat A\| \le 4L_N\tau_{N+1}</span> 与 <span class="math">\|\hat A\| \le 1</span>），Lean 用 <code>IsLimit.aeval_inter</code> 与 <code>aeval_norm</code> 承担；代价是常数变差</td></tr>
+              <tr><td><strong>F1′</strong></td><td>嵌入用<strong>嵌套正交基</strong>而非「完备化 + 酉等价」</td><td><span class="badge h">更直接</span> 直接造相容等距 <span class="math">J_n : K_n \to \ell^2</span>，避免存在性论证</td></tr>
+              <tr><td><strong>F1″</strong></td><td><span class="math">T</span> 是<strong>强极限</strong>而非范数极限</td><td><span class="badge h">不影响</span> 证明只需 <span class="math">q(T)</span> 在 <span class="math">K_N</span> 上的行为</td></tr>
+              <tr><td><strong>R3</strong></td><td><span class="math">\mu</span> 由有限子覆盖产生（取 <span class="math">1/(n+1)</span>），而非 <span class="math">\varphi</span> 的最小值</td><td><span class="badge h">不影响</span> 只让 <span class="math">\mu</span> 更小，塔更长</td></tr>
+              <tr><td><strong>R5</strong></td><td>Fibers 的计数折成一条逐点不等式，而非两次 Chebyshev + 「至少一半的 s 好」</td><td><span class="badge h">常数完全相同</span> 核对：<span class="math">\mu(1 - 16/64 - 16/64) = \mu/2</span> ✓</td></tr>
+              <tr><td><strong>R6</strong></td><td>Limit 步最后的不等式出来是 <span class="math">2\delta_N</span> 而论文是 <span class="math">\delta_N</span></td><td><span class="badge h">无害</span> <span class="math">\delta_N \to 0</span> 两种都出矛盾</td></tr>
+              <tr><td><strong>R1</strong></td><td>Lemma 3.1 的 <span class="math">\nu</span> 门槛用 <span class="math">N'\tau^{-2N'}</span>（<span class="math">N' = \lfloor (d-1)/2\rfloor</span>）而非 <span class="math">d\tau^{-d}</span>，故 <span class="math">D</span> 不同</td><td><span class="badge h">不影响</span> 下游只用 <span class="math">D \ge 2d+1</span></td></tr>
+              <tr><td><strong>R2</strong></td><td>§2 的 <span class="math">\mathrm{ran}\,t^k = \ker t^{d-k}</span> 与事实 (B) 未被单独陈述，只保留消费形式 <code>IsBlock.reach</code></td><td><span class="badge h">不影响</span> 推导留在证明内部</td></tr>
+              <tr><td><strong>F4</strong></td><td>若干假设减弱 / 结论增加（<code>IsBlock</code> 改写为湮灭理想表述、<code>CoeffBound</code> 不断言 <span class="math">p_A</span> 唯一性等）</td><td><span class="badge h">不影响</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>其中最值得注意的一点：<strong>Lemma 3.2 的常数与论文完全一致，包括 <span class="math">24</span> 这个决定全局误差预算的数</strong>。差异清单原文逐项列了 <span class="math">\|y-Z\| \le 2\tau</span>、<span class="math">\|y\| \le 2</span>、<span class="math">\|W_\pm - x^2E_\pm\| \le \tfrac12(6\tau + 3\tau)</span>、<span class="math">\|G_0 - C\| \le 2(9/2+1)L\tau \le \beta = 12L\tau</span>、<span class="math">G = G_0/(1+\beta)</span>、<span class="math">\|G-C\| \le 24L\tau</span>——逐条对上。这是形式化最可信的部分之一。</p>
+
+        <h3>第三方：一个逐行审计，结论是「无懈可击」</h3>
+        <p>issue <strong>#75</strong>（<code>fREeN0O1</code>，2026-12-04）是这个项目收到的最重要的外部工作：对 5 页预印本（Hexagon <code>2612.00240v1</code>）与 3,640 行 Lean 形式化做了<strong>逐行数学审计</strong>，结论是——<strong>确认论文核心论证（Blocks、Multipliers、Reach、Split、Fibers、Splitting、Limit）数学上无懈可击，且与标准 Hilbert 空间 ISP 陈述一致</strong>。他另外提出三个原创更新，其中最实质的是 <strong>Theorem A</strong>：Newton-Sum 下界与锐 Even-Polynomial 压缩，<span class="math">D_{\min}(d,\tau) \ge 2 + 2\tau - 2\lfloor (d-1)/2\rfloor</span>，把 Claude 的槽乘性压缩最多改进 <strong>742.34 倍</strong>。</p>
+        <p>这类反馈的性质要看清：它确认的是<strong>论证结构</strong>，不是「我独立重证了定理」；它给出的改进是<strong>效率上的</strong>（让塔长得更慢），不是结论上的。但这已经是六个项目里收到的<strong>最接近真正数学审阅</strong>的第三方工作。</p>
+
+        <h3>必须一起读的三条背景</h3>
+        <div class="callout co-warn">
+          <span class="ct">一、Banach 空间上早有反例，Hilbert 空间上一直开放</span>
+          <p>论文 §1 原话：「For Banach spaces the answer is negative: Enflo [Enf87] and Read [Rea84, Rea85] constructed bounded operators without non-trivial closed invariant subspaces, Read's examples including one on <span class="math">\ell^1</span>, while on the space of Argyros and Haydon [AH11] every bounded operator has one. In the other direction, Lomonosov's theorem [Lom73] gives a non-trivial closed invariant subspace, indeed a hyperinvariant one, for every non-scalar operator that commutes with a non-zero compact operator. <strong>On Hilbert space the problem has remained open.</strong>」</p>
+        </div>
+        <div class="callout co-warn">
+          <span class="ct">二、公开文献里同时存在「相反结论」的预印本</span>
+          <p>论文 §7 自己记录了：「In 2023, two preprints by Enflo [Enf23] and Neville [Nev23] announced <strong>a positive solution</strong> of the invariant subspace problem on Hilbert space, which is the opposite conclusion to Theorem 1.1.」也就是说，「ISP 在 Hilbert 空间上有正例」与「有反例」两类声称同时存在于公开文献。<strong>本报告未核实那两个预印本的接受状态</strong>，只陈述「论文如此记录」这一事实。</p>
+        </div>
+        <div class="callout co-note">
+          <span class="ct">三、灵感来源也是 AI 生成的</span>
+          <p>论文 §7：「On November 5, 2026, while working on this proof, Claude read a construction from OpenAI's October 2026 result on hyperinvariant subspaces [Xie26, §9.4.3]. Claude took inspiration from the construction of [OAI26]... Their construction separates the blocks with projections that commute with the operator, <strong>which an operator without invariant subspaces cannot have</strong>; we instead couple copies of a block by small perturbations, chosen so that polynomials in <span class="math">T</span> can still act almost independently on them.」</p>
+          <p>这段自述很有信息量：作者主动做了与 OpenAI 那份构造的<strong>技术区分</strong>（那份用交换投影分块，而无不变子空间的算子不允许有这类投影；本工作改用小扰动耦合）。这既是可信度信号（主动划清差别），也是风险信号（关键构件两边都是 AI 产出的）。</p>
+        </div>
+
+        <h3>我的判断</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">16</div><div class="k">.lean 文件</div></div>
+          <div class="kpi"><div class="v">3,753</div><div class="k">行</div></div>
+          <div class="kpi"><div class="v">3</div><div class="k">条机器检查的陈述</div></div>
+        </div>
+        <p><strong>这是六个项目里规模最小、人工复核成本最低、但数学含量最高的一个。</strong>三重机器检查（Lean 内核 + 独立 <code>nanoda</code> + Comparator）覆盖了整条证明链，连陈述本身都被单独抽成 24 行的 <code>Challenge.lean</code> 交给 Comparator 比对；<code>DEVIATIONS.md</code> 116 行逐项登记差异；第三条定理的陈述里没有任何自定义定义，Comparator 比对的歧义空间最小。加上 issue #75 那份逐行审计的正面结论，<strong>这是六个里证据链最完整的一个</strong>。</p>
+        <p>但它仍然不是「已确立的定理」：</p>
+        <ul>
+          <li><strong>没有同行评审。</strong>README 写的是「<a href="https://hexagonmath.org/">Hexagon</a> link to appear」，论文尚未发表。</li>
+          <li><strong>「Anthropic researchers read and confirmed」是内部背书。</strong>被审阅的是<strong>论文的论证</strong>，不是 3,753 行 Lean；且审阅者与被审对象同属 Anthropic。这不是外部同行评审。</li>
+          <li><strong><code>DEVIATIONS.md</code> 是自审。</strong>「every place found」= 由发现这些差异的同一流程自己找的。它诚实且详尽（逐条给出 Lean 文件:行号），但仍然不是第三方审计。</li>
+          <li><strong>本报告没有编译。</strong><code>lake build</code> 成功、<code>#print axioms</code> 只列三公理、Comparator 打印 <code>Your solution is okay!</code>、<code>con-leche</code>/<code>con-ron</code> 接受导出——这些全部依赖 README 与论文 §6 的陈述，本篇未在本机复现。</li>
+        </ul>
+        <p>所以正确的读法是：<strong>「机器可验证 + 待独立人工背书」，不是「已确立的定理」。</strong>不要因为「AI 做的」「没发表」就否定，也不要因为「已形式化」就采信。如果要自己形成判断，路径很短：读论文 §3–§5，然后抽查 Lean 里 <code>lemma2</code>、<code>Tower.fibers</code>、<code>Tower.splitting</code>、<code>Tower.limit_step</code> 四处的证明。<strong>这是六个项目里唯一一个「一个人一个下午就能做出独立判断」的。</strong></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <h2>11 / 横向对比<span class="h2sub">六个项目放在一张表上</span></h2>
+
+    <p>逐个项目看完，有几个模式只有在横向摆开时才显出来。这一节做三件事：一张总表、四条横向观察、一份「可信度评分」的自我说明。</p>
+
+    <h3>总表</h3>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>项目</th><th class="num">行数</th><th class="num">陈述</th><th>谁写数学</th><th>谁审</th><th>Palomar</th><th>结论的分量</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>zeta23</strong><br><span class="tw">黎曼 ζ 零点</span></td>
+            <td class="num">103,032</td><td class="num">23</td>
+            <td>人类（Alpöge–Furman）</td>
+            <td><span class="badge h">人类专家背书</span></td>
+            <td><span class="badge h">提交</span></td>
+            <td>超过 2/3 的零点单零且在临界线上（含 ξ′ 与窗口改进）</td>
+          </tr>
+          <tr>
+            <td><strong>3sum-apsp</strong><br><span class="tw">细粒度复杂度</span></td>
+            <td class="num">102,310</td><td class="num">137</td>
+            <td>人类（Alman–Vassilevska Williams）</td>
+            <td><span class="badge m">论文已发表</span></td>
+            <td><span class="badge h">提交</span></td>
+            <td>3SUM <span class="math">O(n^{1.9992})</span>、APSP <span class="math">O(n^{2.99942})</span></td>
+          </tr>
+          <tr>
+            <td><strong>eth</strong><br><span class="tw">指数时间假设</span></td>
+            <td class="num">152,420</td><td class="num">2</td>
+            <td>AI</td>
+            <td><span class="badge l">无人类检查</span></td>
+            <td><span class="badge h">提交</span></td>
+            <td><strong>ETH 为假</strong>：<span class="math">2^{o(n)}</span> 解 3-SAT</td>
+          </tr>
+          <tr>
+            <td><strong>vp-vnp</strong><br><span class="tw">代数复杂度</span></td>
+            <td class="num">72,932</td><td class="num">5</td>
+            <td>AI</td>
+            <td><span class="badge l">README 明文否认有人检查</span></td>
+            <td><span class="badge h">提交</span></td>
+            <td><strong>VP ≠ VNP 在每个域上</strong>（不解决 P vs NP）</td>
+          </tr>
+          <tr>
+            <td><strong>lattices</strong><br><span class="tw">格密码</span></td>
+            <td class="num">894,633</td><td class="num">385</td>
+            <td>AI</td>
+            <td><span class="badge l">无人类检查</span></td>
+            <td><span class="badge x">不提交</span></td>
+            <td>四篇论文的全部主定理 + 被引结果</td>
+          </tr>
+          <tr>
+            <td><strong>isp</strong><br><span class="tw">不变子空间</span></td>
+            <td class="num">3,753</td><td class="num">3</td>
+            <td>AI</td>
+            <td><span class="badge m">Anthropic 研究员读了</span> + <span class="badge h">第三方逐行审计</span></td>
+            <td><span class="badge h">提交</span></td>
+            <td><strong>ℓ² 上 ISP 答否</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tw">「陈述」= Comparator 配置里 <code>theorem_names</code> 的条数（zeta23 另有一个不提交的 ξ′ 主题，6 条）。「行数」为本地实测的 <code>.lean</code> 总行数。</p>
+
+    <h3>观察一：代码量与结论分量不成正比</h3>
+    <div class="kpis k3">
+      <div class="kpi"><div class="v">894,633</div><div class="k">行 → 385 条陈述（lattices）</div></div>
+      <div class="kpi"><div class="v">3,753</div><div class="k">行 → 3 条陈述（isp）</div></div>
+      <div class="kpi"><div class="v">238×</div><div class="k">最大与最小的行数比</div></div>
+    </div>
+    <p>lattices 是 isp 的 238 倍大，但 isp 否定的是一个开放了几十年的问题，lattices 改进的是一串归约的因子。这不是「谁更重要」的判断，而是<strong>形式化工时与数学分量之间没有关系</strong>的证明：前者取决于要重建多少基础设施（lattices 连被引结果都连证明一起形式化了），后者取决于问题本身有多难。</p>
+    <p>更极端的是 eth：<strong>152,420 行撑起 2 条陈述</strong>。而 isp 用 3,753 行撑起 3 条。差别在于 eth 要从零搭三套成本模型（Paper / Eight / Exits / Printed / Given）并证明它们互相一致。</p>
+
+    <h3>观察二：信任档位与结论的颠覆性成反比</h3>
+    <p>这是全篇报告最值得记住的一条。把六个项目按「结论有多颠覆」排序，再按「外部把关有多强」排序，两个顺序几乎是反的：</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>结论的颠覆性</th><th>项目</th><th>外部把关</th></tr></thead>
+        <tbody>
+          <tr><td>★★★★★ 推翻 800+ 篇论文的地基</td><td>eth</td><td><span class="badge l">零</span> 只有 AI 比对陈述，无人类数学家</td></tr>
+          <tr><td>★★★★☆ 分离 VP/VNP（不涉 P vs NP）</td><td>vp-vnp</td><td><span class="badge l">零</span> README 明文「no human mathematician has checked」</td></tr>
+          <tr><td>★★★★☆ 否定 Hilbert 空间 ISP</td><td>isp</td><td><span class="badge m">内部阅读 + 第三方逐行审计</span></td></tr>
+          <tr><td>★★★☆☆ 格密码归约因子改进</td><td>lattices</td><td><span class="badge l">零</span>，且不提交 Palomar</td></tr>
+          <tr><td>★★☆☆☆ 已有结果的更强版本</td><td>3sum-apsp</td><td><span class="badge h">人类论文已发表</span></td></tr>
+          <tr><td>★★☆☆☆ 零点比例从 41% 提到 67%</td><td>zeta23</td><td><span class="badge h">人类专家背书 + 作者独立重证</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>这个反比关系有几个可能的解释，都能自圆其说：</p>
+    <ul>
+      <li><strong>越颠覆的结果越难找到愿意背书的专家。</strong>没有人愿意为一个可能错的结果署名，所以 AI 只能自己发。</li>
+      <li><strong>人类数学家参与的，本来就是「已经想清楚了」的问题。</strong>zeta23 与 3sum-apsp 的形式化对象是已成文的论文，AI 做的是翻译工作，风险天然低。</li>
+      <li><strong>也可能的解释是：越颠覆的结果越需要人类把关，而这一步被跳过了。</strong>这是最不舒服但最该被提出来的解释。</li>
+    </ul>
+    <p>无论哪个解释成立，<strong>读者的采信标准应该跟着调整</strong>：对 zeta23 / 3sum-apsp，可以主要看形式化质量；对 eth / vp-vnp / lattices，必须把「陈述忠实性」当成未验证的前提。</p>
+
+    <h3>观察三：三种不同的「信任缺口」</h3>
+    <p>「没有人类检查」这句话在六个项目里指的不是同一件事。细看之下有三种形态：</p>
+    <div class="kv">
+      <div class="row"><span class="kk">缺口 A · 陈述↔论文</span><span class="vv"><strong>全部六个项目都有。</strong><code>Lean checks the proofs, but no machine checks that this file says what the paper says.</code> 内核验证的是「<code>Solution</code> 证明了 <code>Challenge</code>」，不是「<code>Challenge</code> 说出了论文的话」。这一层的替代品是 <code>DEVIATIONS.md</code> / <code>docs/REMARKS.md</code> / <code>docs/departures.md</code> 这类自审文档</span></div>
+      <div class="row"><span class="kk">缺口 B · 论文数学本身</span><span class="vv"><strong>eth / vp-vnp / lattices 有，zeta23 / 3sum-apsp 没有。</strong>前三个的论文是 AI 写的，没有任何人类数学家读过证明；后两个的论文由人类数学家撰写并（对 zeta23）经专家审阅</span></div>
+      <div class="row"><span class="kk">缺口 C · 形式化↔论文的路线差异</span><span class="vv"><strong>lattices / isp / 3sum-apsp 有。</strong>lattices 明确说被引子程序改用「作者自研方法」、程序只「按顺序记录印刷值」；isp 的 F1 把「代数同态提升」换成「有限维估计 + 强极限」；3sum-apsp 说 [VW13]/[VW18] 的程序是「本形式化自建构造、未与那两篇论文比对」</span></div>
+    </div>
+    <p>三个缺口叠起来，才是「这个形式化到底保证了什么」的完整答案。<strong>只回答缺口 A 是不够的</strong>——那是六个 README 反复强调的那一句，也是被引用得最多的一句，但它只覆盖了三分之一。</p>
+
+    <h3>观察四：外部生态已经开始自己长出来</h3>
+    <p>一个比「Anthropic 说了什么」更有信息量的信号是：<strong>别人拿这些形式化做了什么</strong>。</p>
+    <ul>
+      <li>有人把 vp-vnp 的 323 个模块移植到另一套工具链，与 OpenAI 的版本一起编译（issue #64）。</li>
+      <li>有人证明了 vp-vnp 的 <code>Separation</code> 与 OpenAI 的 <code>vp_ne_vnp</code> 等价，附 Zenodo DOI（issue #63）。</li>
+      <li>有人在 3sum-apsp 的形式化基础上改动几处，做出新的 Palomar 条目（<code>PALOMAR-2026-10-08-000003</code>）。</li>
+      <li>有人基于 isp 的反例造出「无真闭不变子集」的有界算子（<code>PALOMAR-2026-12-05-000022</code>）。</li>
+      <li>有人把 zeta23 的显式公式移植到 Lean 4.35.0 并做出新的 Palomar 条目（<code>PALOMAR-2026-12-06-000030</code>）。</li>
+      <li>有人指出 lattices 的 <span class="math">rank^8</span> 可收紧到 <span class="math">rank^4</span>，写出可编译的五条新陈述并在双内核下通过（issue #70）。</li>
+      <li>有人对 isp 做了逐行审计并给出效率改进（issue #75）。</li>
+    </ul>
+    <p>这些工作的共同点：<strong>它们都在形式化层面进行</strong>，而不是在论文层面。没有人说「我读了论文，我认为第 12 页的引理错了」；大家说的是「我把你的 Lean 移植过去了」「我证了它等价于另一个形式化」「我把这个常数改小了」。这既是形式化的成功（可移植、可重放、可增量改进），也是它的局限——<strong>它把讨论的场地搬到了内核能检查的那一层，而最难的那一层（这段文字是否真的意味着这个命题）仍然留在外面。</strong></p>
+
+    <div class="callout co-key">
+      <span class="ct">如果只记一句话</span>
+      <p>这六个项目把「证明是否正确」这个问题的成本压到了极低，同时把「证明的是什么」这个问题原封不动地留给了读者。前者是真实的进步，后者是真实的缺口，<strong>而两者不能用同一句话概括</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section id="audit">
+  <div class="wrap">
+    <h2>12 / 第三方审计<span class="h2sub">外部到底做了什么、没做什么</span></h2>
+
+    <p>判断一个 AI 产出的证明可不可信，最硬的证据不是它自己的 README，而是<strong>别人拿它做了什么</strong>。这一节把 GitHub 上能查到的第三方工作按性质分档——因为「有人提了 issue」与「有人独立验证了」完全不是一回事。</p>
+
+    <div class="callout co-note">
+      <span class="ct">分档标准</span>
+      <p><strong>T1 独立复核</strong>＝第三方重放了机器检查或重证了等价/更强的陈述，并报告了结果；<strong>T2 实质技术批评</strong>＝指出具体的数学或形式化问题，附可检验的细节；<strong>T3 增量贡献</strong>＝在原有形式上做出改进并通过检查；<strong>T4 提问/请求</strong>＝索要材料、指出可复现性问题。<strong>没有任何一条达到「独立审阅了论文数学」的档位。</strong></p>
+    </div>
+
+    <h3>T1 · 独立复核</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>条目</th><th>对象</th><th>做了什么</th><th>结论 / 限制</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>#50</strong><br><span class="tw">3453-315h · 2026-11-18</span></td>
+            <td>eth<br><span class="tw">commit 16a5ce4</span></td>
+            <td>四阶段审计：① <strong>Kernel Replay &amp; Axiom Closure</strong>：<code>lake build</code> 9,768 jobs，<code>PrintAxioms.lean</code> 确认两条定理只依赖 <code>propext</code>/<code>Classical.choice</code>/<code>Quot.sound</code>，只有 <code>Challenge.lean</code> 两处故意 <code>sorry</code>。② <strong>代数收缩恒等式</strong>：独立验证单比特 un-crossing 分解 <span class="math">X_1(x,y,u,v) = I_1(x,y,u,v) - s(x,y)s(u,v)</span>，多比特对角展开在<strong>全部 4,384 个参数配置</strong>（λ ∈ {1,2,3}）上与直接枚举零差异。③ <strong>陈述与契约审计</strong>。④ 与 OpenAI 并发产物比较</td>
+            <td><span class="badge h">PASS ×2</span> 前两阶段通过；第③阶段<strong>确认了边界</strong>：到标准 word-RAM 的模拟归约仍是内核之外的非形式桥接；第④阶段认为 Anthropic 版本更锐（<span class="math">n\log\log n/\sqrt{\log n}</span> 对 OpenAI 的 <span class="math">(\log\log n)^2</span>）</td>
+          </tr>
+          <tr>
+            <td><strong>#64</strong><br><span class="tw">szeider · 2026-11-29</span></td>
+            <td>vp-vnp<br><span class="tw">commit 11b6c7e</span></td>
+            <td>把 323 个模块中的 <strong>319 个</strong>移植到 OpenAI 的版本（Lean 4.34.1 / Mathlib <code>d13f23b</code>），与 <code>openai/math</code>（commit <code>3344da5</code>）一起编译。移植改动 17 个文件 43 行（<code>coeff d p</code> → <code>p.coeff d</code> 这类 API 变化）</td>
+            <td><span class="badge h">通过双内核</span> 得到 <code>flat_every_field (K : Type) [Field K] : Paper.Flat K</code> 与 <code>perm_all_every_field</code>（<strong>无 m₀ 阈值</strong>）；HC 同样成立；只依赖三公理；Lean 4.35.0-rc2 下 con-ron 与 NanoDa 接受（20,364 与 21,619 声明）。<strong>自陈限制</strong>：未读两侧 Lean 证明、未跑第二内核、收缩假设仍开放</td>
+          </tr>
+          <tr>
+            <td><strong>#63</strong><br><span class="tw">barangaroo</span></td>
+            <td>vp-vnp</td>
+            <td>在 Lean 4.33.1 + Mathlib <code>0df444a</code> 上证明 <code>Statement.Separation</code> <strong>等价于</strong> OpenAI 的 <code>vp_ne_vnp</code>（<code>openai/math</code> 的 <code>lean/ComparatorChallenges/VPVNP.lean</code>）</td>
+            <td><span class="badge h">通过双内核</span> 只依赖三公理；Lean 4.35.0-rc2 下 con-ron 与 NanoDa 接受；附 Zenodo DOI <code>10.5281/zenodo.24628869</code></td>
+          </tr>
+          <tr>
+            <td><strong>#75</strong><br><span class="tw">fREeN0O1 · 2026-12-04</span></td>
+            <td>isp<br><span class="tw">hexagon:2612.00240v1</span></td>
+            <td>对 5 页预印本与 <strong>3,640 行</strong> Lean 做<strong>逐行数学审计</strong></td>
+            <td><span class="badge h">确认无懈可击</span> 核心论证（Blocks / Multipliers / Reach / Split / Fibers / Splitting / Limit）数学上无懈可击，且与标准 Hilbert 空间 ISP 陈述一致。另提三个原创更新，最实质的是 Theorem A：<span class="math">D_{\min}(d,\tau) \ge 2+2\tau - 2\lfloor (d-1)/2\rfloor</span>，把槽乘性压缩最多改进 <strong>742.34×</strong></td>
+          </tr>
+          <tr>
+            <td><strong>#36</strong><br><span class="tw">TSavo · 2026-10-28</span></td>
+            <td>eth</td>
+            <td>写了一个桥定理把 OpenAI 的 ETH 声明接到 <code>MainResults.ETHIsFalse</code>（代码在 <code>TSavo/eth-bridge</code>，内核已检查）</td>
+            <td><span class="badge m">桥本身通过</span> 但作者明说：「I haven't verified that <code>MainResults.lean</code> means ETH」。<strong>连写桥的人都说自己没验证那座桥</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>T2 · 实质技术批评</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>条目</th><th>对象</th><th>批评内容</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>#57</strong><br><span class="tw">nousentllc · 2026-11-26</span></td>
+            <td>vp-vnp</td>
+            <td>论文 Lemma K.3（pp.56–57）的形式化子句构造会从<strong>结束标记后的位置</strong>带来额外因子。三行二元例子：显示构造给 <span class="math">A</span>，子句构造给 <span class="math">A(1+X_{2,0}+X_{2,1}+X_{2,#})</span>；一位词 <code>0</code> 的规范码上两者都是 1，但开启第二行第二结束标记后有理数上分别为 <strong>1 与 2</strong>。另指 Proposition I.1（p.50）无支持的生成器查表可让源接受游程系数为零</td>
+            <td><span class="badge l">未见回应</span> 若成立，影响收缩情形的一个引理，不是整个结论。但这类局部反驳正是「形式化对了、陈述弱了」之外最难自动排除的东西</td>
+          </tr>
+          <tr>
+            <td><strong>#71</strong><br><span class="tw">senft-research</span></td>
+            <td>全部</td>
+            <td>批评只发布<strong>单个 commit</strong>，没有推理过程可供分块审阅</td>
+            <td><span class="badge m">结构性问题</span> 这一点无法通过任何形式化手段弥补——你只能看到终点，看不到路径</td>
+          </tr>
+          <tr>
+            <td><strong>#55</strong><br><span class="tw">iamvolshi / Darren Hall</span></td>
+            <td>vp-vnp</td>
+            <td>这是<strong>普遍性断言</strong>，不解决逐实例记录的情形</td>
+            <td><span class="badge h">技术正确</span> 与论文自身的量词结构一致，属澄清而非反驳</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>T3 · 增量贡献</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>条目</th><th>对象</th><th>做了什么</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>#70</strong><br><span class="tw">ad3002 / Aleksey Komissarov · 2026-12-01</span></td>
+            <td>lattices<br><span class="tw">commit 487d559</span></td>
+            <td>指出 <code>PaperDefs/P01/Cases.lean</code> 的 <code>ModuleSISTheorem</code>（:461）与 <code>ModuleLWETheorem</code>（:495）时间上界 <span class="math">2^{c\cdot rank^8\cdot n\log_2^2 n}</span> 可收紧到 <span class="math">2^{c\cdot rank^4\cdot n\log_2^2 n}</span>。路径：<code>QL/Minimal/ModuleSIS.lean</code> → <code>QL/Minimal/ToldDegree.lean:50</code>（<code>levelAll_shape_le</code>），预算指数 <span class="math">(s^2a+s^4)^2</span>（<code>QL/P01/Oracle/GivenSolver.lean:29</code>）在 <code>levelAll_pow_le</code> 里先被松弛成 <span class="math">s^2a+s^4 \le 2s^4a</span> 再平方；用 <span class="math">(s^2a+s^4)^2 \le 2(s^4a^2+s^8)</span> 可直接编译</td>
+            <td><span class="badge h">双内核通过</span> 五条收紧陈述在 <code>PaperDefs/P01/Rank4Compression.lean</code>；Comparator 在默认 Lean 4.34.1 内核与 nanoda 下接受 <code>comparator-rank4.json</code>（<code>Your solution is okay!</code>）。另附 <code>proof/QL/Minimal/AlgebraicAudit.lean</code> 9 条定理审计 Part 3：dimV 松弛致 <span class="math">(\log\dim V)^2</span> 代理膨胀 16×/9×/64÷9×；残留 <span class="math">+O(rank^8)</span> 来自 <code>QL/P01/Boot/Slack.lean:164</code></td>
+          </tr>
+          <tr>
+            <td><strong>#17</strong><br><span class="tw">mdumitrean（仍开放）</span></td>
+            <td>zeta23</td>
+            <td>给出 0.6727556 的六平移 Montgomery–Taylor 罚项，新增 Union / LineDecimal 主题</td>
+            <td><span class="badge m">未合并</span> PR 仍开放</td>
+          </tr>
+          <tr>
+            <td><strong>#65</strong><br><span class="tw">muayyad-alsadi（仍开放）</span></td>
+            <td>zeta23</td>
+            <td>「simplify Zeta23」，去掉约 55% 的代码行</td>
+            <td><span class="badge m">未合并</span> 若被接受，会成为「AI 写的证明可被人类简化」的样本</td>
+          </tr>
+          <tr>
+            <td><strong>#45</strong><br><span class="tw">JacobSiemaszko</span></td>
+            <td>zeta23</td>
+            <td>观察到定理 B 给出 Hurwitz 交宽改进 <span class="math">P(N) \le N^{\sqrt{2}+o(1)}</span>（论文 Lemma 2 给 <span class="math">O(N^{11/6})</span>，已知最好约 1.615 指数，Hrubeš CCC 2024）。笔记由 Claude Sonnet 5.5 与 Claude Fable 5.1 写成</td>
+            <td><span class="badge m">部分验证</span> 只验证了最小参数的精确计算</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>T4 · 可复现性质疑</h3>
+    <p>这一档最值得读，因为它触及的是「别人能不能自己查」这个问题，而不是「结论对不对」。</p>
+    <div class="callout co-risk">
+      <span class="ct">#14 · wozniczko-wq（2026-08-20）· zeta23 唯一显示假设</span>
+      <p><code>Zeta23/PairCeiling/CeilingLaw256.lean</code> 把 <code>EnclOK LawN256.K S 0 LawN256.encl</code> 当假设（<code>hS</code>）。<code>NumericCert.lean</code> 明说区间算术「verified outside Lean by interval arithmetic」，是「a displayed hypothesis」。<code>LawN256.lean</code> 说区间运算在 Lean 之外完成、区间之后的一切由内核检查。</p>
+      <p>但——<strong>仓库根只有 <code>Zeta23/</code>、<code>comparator/</code> 与配置文件，没有区间算术的脚本、工具或数据文件</strong>。README 只给证书摘要（sha256 <code>cc3de9917db4d14d844630a4e97dda8387fd6e257e52b6967f430b8914584eb8</code>）不给路径；<code>AUDIT.md</code> 是面向审计者的文档，却未说明 <code>EnclOK</code> 要求什么、证书在哪、审计者该跑什么。</p>
+      <p>他的总结原话：<strong>「I am not suggesting the enclosures are wrong, and the paper discloses the limitation. The gap is between the disclosure and a third party's ability to act on it.」</strong>——问题不在披露，而在「披露了之后第三方仍然无从下手」。</p>
+      <p><strong>#8</strong>（<code>by1992114-max</code>，2026-08-12）是同一件事的另一面：直接索要证书文件 <code>cert_N256_blk_b128m.json</code>，并说明拿到后要做什么——校验 sha256、重建 256 周期标记配置的精确有理 LP（变量 <span class="math">w_c</span>，约束 <span class="math">\sum_c w_c = 1</span>、<span class="math">w_c \ge 0</span>、每配置 <span class="math">\sum_i m_{c,i} = 256</span> 且 <span class="math">m \in \{1,2\}</span>、near-CUE shape factor 约束），重算单点比例 <span class="math">p_0</span>，再与 256 个整数区间交叉核对。<strong>这是一份完整的复现方案，缺的只是那个文件。</strong></p>
+    </div>
+    <p>这条批评的分量在于它<strong>同时命中两个维度</strong>：既有未 discharge 的假设，又没有对应的 comparator 陈述文件。也就是说，<code>EnclOK</code> 既不在「被证明」的那一侧，也不在「被机器检查」的那一侧——它是整条证据链上唯一一个<strong>只能靠信任</strong>的环节。而它恰好是 PairCeiling 主题（ceiling 上限 0.6818287 + 2.55·10⁻⁶·(|r′(1)| + ∫|r″|)）的地基。</p>
+
+    <h3>把六条串起来看</h3>
+    <div class="kpis k3">
+      <div class="kpi"><div class="v">0</div><div class="k">独立审阅了论文数学的人</div></div>
+      <div class="kpi"><div class="v">4</div><div class="k">通过了双内核的第三方形式化</div></div>
+      <div class="kpi"><div class="v">1</div><div class="k">逐行审计并给出正面结论</div></div>
+    </div>
+    <p>这个分布很说明问题：<strong>第三方生态在「形式化」这一侧非常活跃，在「数学」这一侧几乎空白。</strong>四次通过双内核的第三方工作（#64、#63、#70、#75 的形式化部分）都是关于 Lean 代码的；唯一一次触到数学的是 #75 的逐行审计，而它审计的对象是六个项目里最短的一篇论文（5 页）。</p>
+    <p>这不是批评，而是一个<strong>结构性事实</strong>：形式化把参与门槛降低了（你不需要是解析数论专家也能检查 Lean 代码是否通过内核），但把「判断定理是否有意义」的门槛原封不动地留着。所以生态自然会长在前面那一侧。</p>
+    <div class="callout co-key">
+      <span class="ct">最该被记住的一条</span>
+      <p><strong>#71 的批评可能是其中最锋利的一句：只发布单个 commit，没有推理过程可供分块审阅。</strong>它说的是——即使所有陈述都对、所有证明都通过内核，外部读者仍然只看到一个终点。而数学共同体审阅一个证明的方式，恰恰是沿着推理的路径走一遍，在每一步问「为什么可以这样」。这条路，在当前这些仓库里不存在。</p>
+    </div>
+  </div>
+</section>
+
+<section id="openai">
+  <div class="wrap">
+    <h2>13 / 对照：OpenAI 的并发产物<span class="h2sub">同一批问题，两套答案</span></h2>
+
+    <p>要判断 Anthropic 这六个项目的分量，一个必要的参照是：<strong>同一时期，另一个实验室在同一批问题上做了什么</strong>。OpenAI 有一个公开的 <code>openai/math</code> 仓库，规模比 Anthropic 的这个大一个数量级，而两者在几个关键问题上<strong>独立地得出了同类结论</strong>。</p>
+
+    <h3>两个仓库的基本面</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th></th><th>anthropics/formal-math</th><th>openai/math</th></tr></thead>
+        <tbody>
+          <tr><td>创建</td><td>2026-08-06</td><td>2026-10-06</td></tr>
+          <tr><td>最后 push</td><td>2026-12-02</td><td>2026-12-05</td></tr>
+          <tr><td>许可证</td><td>Apache-2.0</td><td>Apache-2.0</td></tr>
+          <tr><td>Stars</td><td>2,239</td><td>19,056</td></tr>
+          <tr><td>仓库大小</td><td>约 93 MB（本地快照）</td><td>约 1,012,505 KB</td></tr>
+          <tr><td>产物形态</td><td><strong>6 个</strong>独立的 Lake 项目，每个是一个 Lean 形式化</td><td><strong>736 篇</strong>稿件 / <strong>376 个</strong>家族，约 42% 顶级结果已形式化</td></tr>
+          <tr><td>作者说明</td><td>逐项目标注（人类 / AI / 混合）</td><td>「an unnamed internal OpenAI model」</td></tr>
+          <tr><td>自我定位</td><td>「Machine-checked Lean 4 formalizations」</td><td>「these manuscripts are best understood as a form of raw research data, rather than polished academic papers」</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>两个仓库的自我定位差别很大，而且这个差别是<strong>有意的</strong>：Anthropic 把六个项目打磨成可提交 Palomar 的形式（<code>formalization.yaml</code>、Comparator 配置、<code>AUDIT.md</code>、CI），OpenAI 则明确说自己产出的是<strong>原始研究数据</strong>。前者在「可验收性」上投入，后者在「吞吐量」上投入。</p>
+
+    <h3>三处「撞车」——这是最有信息量的部分</h3>
+    <p>如果两个实验室独立地在同一个问题上得出同类结论，那么「这个结论是某个模型的幻觉」这个假设的权重就会下降。<strong>反过来，如果两边都错，那说明错误来自共同的数学直觉，而不是某个模型的毛病。</strong>无论哪种，都比单方声明更有信息量。</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>问题</th><th>Anthropic</th><th>OpenAI</th><th>关系</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>ETH 为假</strong></td>
+            <td><code>eth/</code>：确定性算法在 <span class="math">2^{O(\min\{k^2n\log\log n/\sqrt{\log n},\ km/\sqrt{\log m}\})}</span> 步内<strong>精确计数</strong>任意 k-CNF 的满足赋值。显式证明 <code>ETHIsFalse</code></td>
+            <td>「The Exponential Time Hypothesis is False」：确定性算法精确计数任意 k-CNF 的满足赋值数，对每个固定 <span class="math">k \ge 2</span>，时间 <span class="math">(n+m)^{O_k(1)}\cdot 2^{n/(\log n)^{1/2+o(1)}}</span>，多项式空间</td>
+            <td><span class="badge l">独立并发</span> 时间界形式不同（Anthropic 的 <span class="math">n\log\log n/\sqrt{\log n}</span> 比 OpenAI 的 <span class="math">(\log n)^{1/2+o(1)}</span> 更锐）</td>
+          </tr>
+          <tr>
+            <td><strong>VP ≠ VNP</strong></td>
+            <td><code>vp-vnp/</code>：每个域上 HC 多项式需 <span class="math">m^{c(\log m)^{1/3}}</span> 门；特征 ≠ 2 时 permanent 同样。<span class="math">c = 1/1600^2</span></td>
+            <td>「Paths, trees and grids separate Valiant's hierarchy」：<span class="math">VP \ne VNP</span> over every field，见证是 n×n 方格 state sum，需 <span class="math">n^{\Omega((\log n)^{1/12})}</span> 大小的算术电路</td>
+            <td><span class="badge l">独立并发</span> 指数不同（<span class="math">1/3</span> 对 <span class="math">1/12</span>），且有人（issue #63）证明了两个陈述<strong>等价</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Hamiltonian cycle 下界</strong></td>
+            <td>同 <code>vp-vnp/</code>（HC 与 permanent 并列，这是「每个域」版本的关键）</td>
+            <td>「Circuit lower bounds for Hamiltonian cycle and the permanent」：每个域上 order N 的有向 HC 多项式需至少 <span class="math">\exp(c(\log N)^2/(\log\log N)^2)</span> 个门（充分大 N，<span class="math">c &gt; 0</span> 绝对常数，阈值只依赖特征）；特征 2 外 permanent 同下界；<strong>逼近电路同样成立</strong></td>
+            <td><span class="badge l">独立并发</span> 两边都覆盖了逼近电路</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout co-key">
+      <span class="ct">这个「撞车」该怎么读</span>
+      <p>两件事同时为真：<strong>(1)</strong> 两个实验室独立得出同类结论，降低了「单个模型的幻觉」这一解释的权重；<strong>(2)</strong> 它们<strong>不是</strong>独立验证——没有人读透过任何一边的证明，两边的形式化都建立在「陈述忠实」这个未经机器检查的前提上。</p>
+      <p>所以正确的读法是：<strong>这提高了「值得认真检查」的优先级，而不是提高了「结论正确」的置信度。</strong>如果一个结论只有一方声称，你可能会等；两方独立声称，你就必须去查——但「必须去查」和「查过了」是两件事。</p>
+    </div>
+
+    <p>另外值得一提：OpenAI 那边也有一处「反向」的记录。<code>CONTENTS.md</code> 里明确提到，他们的例外包括<strong>黎曼 zeta 零自由区与 CM abelian variety 的 Hodge 猜想</strong>，其中 <span class="math">\mathrm{Re}(s) &gt; 11/12</span> 零自由区的写作<strong>由人工编辑了可读性</strong>。这与 Anthropic 的 zeta23（人类数学家写数学）形成有意思的对称：<strong>两个实验室都在「零点分布」这个题材上引入了人类</strong>，而在「复杂性理论」题材上都没有。</p>
+
+    <h3>形式化程度的对比</h3>
+    <p>这里要小心，因为两边的计量口径不同。</p>
+    <div class="kv">
+      <div class="row"><span class="kk">Anthropic</span><span class="vv">6 个项目<strong>全部</strong>是完全形式化的 Lake 项目，每个都有 <code>Challenge</code> / <code>Solution</code> / comparator 配置，合计 6,480 个 <code>.lean</code> / 1,329,080 行。没有「部分形式化」的项目</span></div>
+      <div class="row"><span class="kk">OpenAI</span><span class="vv">736 篇稿件中约 <strong>42%</strong> 的顶级结果已形式化——即<strong>过半没有</strong>。形式化集中在 <code>lean/</code> 下（递归 tree 的 53,979 条路径几乎全在此），有 <code>lean/formalization.yaml</code> 与 <code>lean/docs/</code>，以及 <code>lean/ComparatorChallenges/</code> 下与 Anthropic 直接对应的挑战文件（<code>MultitapeWeakETH.lean</code>、<code>SATComputability.lean</code>、<code>SATSharpness.lean</code>、<code>SATVariance.lean</code>、<code>SubexponentialSAT.lean</code>、<code>VPVNP.lean</code> 等，各配 <code>.json</code>）</span></div>
+    </div>
+    <p><strong>「42%」这个数字是理解 OpenAI 那份工作的关键</strong>：它意味着大部分稿件只有 PDF，没有机器检查。而 Anthropic 的六个项目全部有。所以如果要比「有多少条结论被机器验证过」，Anthropic 的比例高得多；如果要比「覆盖了多少结论」，OpenAI 的绝对量大得多。</p>
+
+    <h3>两边都没有的东西</h3>
+    <p>把两个仓库放在一起看，最醒目的是它们的<strong>共同缺失</strong>：</p>
+    <ul>
+      <li><strong>没有一篇经过同行评审。</strong>Anthropic 的六篇都标 Hexagon 链接（zeta23 除外，它有 arXiv 号），OpenAI 的 736 篇是「raw research data」。</li>
+      <li><strong>没有一份「陈述↔论文」的机器检查。</strong>Anthropic 明说「no machine checks that this file says what the paper says」；OpenAI 的形式化同样需要人（或 AI）来判断陈述是否忠实。</li>
+      <li><strong>没有推理过程可供分块审阅。</strong>issue #71 对 Anthropic 的批评「只发布单个 commit」，对 OpenAI 同样成立甚至更甚——736 篇稿件以成品形式出现。</li>
+      <li><strong>没有披露模型型号与推理预算的完整对应。</strong>OpenAI 说「平均每个结果 3 小时 ChatGPT Pro thinking compute，模型被提约 4,000 道题」；Anthropic 只在 eth 的 README 里提到「Claude Opus 5.5 at high effort 能重推 ETH 的反驳」，其余项目未披露。</li>
+    </ul>
+    <p>这四条缺失加在一起，指向同一个结论：<strong>2026 年底的这批「AI 数学」，在机器可验证性上取得了实质进展，在学术共同体的接受机制上还没有入场。</strong>两个实验室的做法不同（一个精耕六个项目、一个铺开七百多篇），但这个共同缺失是一样的。</p>
+  </div>
+</section>
+
+<section id="palomar">
+  <div class="wrap">
+    <h2>14 / Palomar：谁真的被登记了<span class="h2sub">一次检索，一个反直觉的结果</span></h2>
+
+    <p>Anthropic 的 README 反复提到 Palomar——一个独立的形式化数学注册库，用自动化的 Comparator + 独立内核 + 沙箱来验收提交。五个项目带 <code>formalization.yaml</code>（lattices 除外），zeta23 的 yaml 甚至写明了完整的提交路径。所以一个自然的问题是：<strong>它们被登记了吗？</strong></p>
+
+    <div class="callout co-risk">
+      <span class="ct">检索结果（2026-12-08）</span>
+      <p><strong>Anthropic 自己的六个项目，一个都没有出现在 Palomar 注册库里。</strong></p>
+      <p>两条独立证据：<code>https://data.palomar-registry.org/repositories/anthropics/formal-math.json</code> 返回 <strong>404</strong>；检索 API <code>api/v1/results?q=anthropics formal-math</code> 返回 4 条，<strong>全部是第三方条目</strong>，没有一条的 <code>source.repository</code> 是 <code>anthropics/formal-math</code>。</p>
+    </div>
+
+    <h3>先把注册库的规模说清楚</h3>
+    <p>Palomar 的数据端点是公开的，官方 API 是 <code>https://data.palomar-registry.org/api/v1/results</code>，支持 <code>q</code> / <code>arxiv</code> / <code>msc</code> / <code>trust=all|high|qualified</code> / <code>order=updated|registered</code> / <code>from</code> / <code>to</code> / <code>id</code> / <code>cursor</code> 等参数，返回 <code>totals</code> 与最多 25 条 entries 加翻页游标。当前总量：</p>
+    <div class="kpis k3">
+      <div class="kpi"><div class="v">2,301</div><div class="k">results</div></div>
+      <div class="kpi"><div class="v">1,734</div><div class="k">projects</div></div>
+      <div class="kpi"><div class="v">200</div><div class="k">最新条目（feed / recent.json）</div></div>
+    </div>
+    <p>另可用：<code>feed.xml</code>（RSS，200 条 item）、<code>recent.json</code>、<code>/versions/{ID}.json</code>、<code>/entries/{ID}-vN.json</code>、<code>/repositories/{owner}/{repo}.json</code>、<code>/subjects/arxiv/{code}.json</code>、<code>/subjects/msc/{code}.json</code>、<code>/registration-identities/{sha256}.json</code>、<code>/schema-v3.json</code>、<code>/browse/index.json</code>。提交协议在 <code>https://submit.palomar-registry.org/llms.txt</code>。</p>
+
+    <h3>但第三方已经在引用它们了</h3>
+    <p>这是这次检索最有价值的发现：<strong>Anthropic 没提交，但别人拿它们的工作提交了</strong>。至少四条 Palomar 条目的摘要里明确写着建立在 <code>anthropics/formal-math</code> 之上：</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Palomar ID</th><th>标题 / 仓库</th><th>与 Anthropic 的关系</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>PALOMAR-2026-12-05-000022</code></td>
+            <td>A bounded operator on ℓ² with no non-trivial closed invariant subset<br><span class="tw"><code>lua-vr/invariant-subsets</code> · project_path <code>lean</code> · commit <code>878d0805…</code></span></td>
+            <td>摘要明说：「builds on the counterexample to the invariant subspace problem on ℓ² formalized in <code>anthropics/formal-math</code> (isp-hilbert-spaces)」。定理名 <code>Solution.allHypercyclic</code>、<code>Solution.onL2</code>。注意标题是「invariant <strong>subset</strong>」——它在原结果上又走了一步。</td>
+          </tr>
+          <tr>
+            <td><code>PALOMAR-2026-12-06-000030</code></td>
+            <td>A Gaussian explicit formula and Gaussian criteria for the Riemann hypothesis of a Dirichlet L-function<br><span class="tw"><code>QuantQJ/palomar-lfunction-gaussian</code> · commit <code>73b9ecfb…</code></span></td>
+            <td>摘要明说显式公式<strong>取自 zeta23 的 Lean 库</strong>并移植到 Lean 4.35.0</td>
+          </tr>
+          <tr>
+            <td><code>PALOMAR-2026-10-08-000003</code></td>
+            <td>Improved exponents for 3SUM and APSP from triangles in sparse lopsided graphs<br><span class="tw"><code>qawbecrdtey/ImprovedExponents</code> · commit <code>0725f247…</code></span></td>
+            <td>摘要明说是<strong>在 3sum-apsp 的形式化基础上</strong>分析同一算法并改动几处。定理名 <code>ImprovedExponents.threeSum_pruned</code> 等 4 条</td>
+          </tr>
+          <tr>
+            <td><code>PALOMAR-2026-12-03-000020</code></td>
+            <td>The textbook Weak ETH implies OpenAI's multitape WeakETH<br><span class="tw"><code>borkchop/weak-eth-bridge-palomar</code></span></td>
+            <td>ETH 主题的桥接条目，与 eth / OpenAI 的 SubexponentialSAT 都相关</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>另有一条不引用代码但提到事件的：<code>PALOMAR-2026-12-07-000002</code>「Transitive operators on classical Banach spaces…」，摘要里提到「the counterexample to the invariant subspace problem on ℓ² announced by Anthropic on 2 December 2026, <strong>which is not yet refereed</strong>」。</p>
+
+    <div class="callout co-key">
+      <span class="ct">这个格局说明了什么</span>
+      <p><strong>「未注册」不等于「未被采用」。</strong>Palomar 的 <code>/repositories/anthropics/formal-math.json</code> 是 404——即 Anthropic 从未作为提交方出现；但注册库里已经有四个项目在别人的名下被登记。<strong>形式化在事实上被当成了公共基础设施，而提交与验收这一层被第三方代劳了。</strong></p>
+      <p>这也解释了为什么 zeta23 的 <code>formalization.yaml</code> 写得像一份「提交说明书」而不是「已提交证明」：<code>review.status</code> 只是 <code>author-verified</code>，<code>review.scope</code> 明确写「journal peer review 尚未进行」，提交方式是「用完整 40 位 commit SHA，经 <code>submit.palomar-registry.org</code> 提交，selected project 为 <code>zeta23</code>，配置路径 <code>zeta23/comparator.json</code>」——<strong>这是流程说明，不是登记记录。</strong></p>
+    </div>
+
+    <h3>「提交 Palomar」到底承诺了什么</h3>
+    <p>为了让「提交 vs 不提交」这个区别有意义，先要说清 Palomar 的验收门槛。按仓库根 README 的描述，一个项目要通过需要：</p>
+    <div class="kv">
+      <div class="row"><span class="kk">① 构建</span><span class="vv"><code>lake build</code> 成功，且 <code>sorry</code> 只出现在可信的陈述文件里</span></div>
+      <div class="row"><span class="kk">② Comparator</span><span class="vv"><code>leanprover/comparator</code> 比对 <code>Challenge</code> 与 <code>Solution</code> 的陈述是否一致</span></div>
+      <div class="row"><span class="kk">③ 独立导出</span><span class="vv">用<strong>工具链匹配</strong>的 <code>lean4export</code> 导出证明</span></div>
+      <div class="row"><span class="kk">④ 第二内核</span><span class="vv">在独立编写的 <code>nanoda</code> 内核里重放，不依赖 Lean 自己的内核</span></div>
+      <div class="row"><span class="kk">⑤ 沙箱</span><span class="vv">在 <code>landrun</code> 沙箱里运行</span></div>
+      <div class="row"><span class="kk">⑥ 通过判据</span><span class="vv">对项目声明的<strong>每一个</strong> comparator 配置都打印 <code>Your solution is okay!</code></span></div>
+    </div>
+    <p>所以「提交 Palomar」意味着<strong>接受了一个外部可重放的验收流程</strong>，而不只是自己跑了一遍。这解释了为什么 zeta23 的 <code>AUDIT.md</code> 会那样在意一件事：早期的 comparator 运行「landrun 是 pass-through 桩、<code>enable_nanoda</code> 为 false」——那样的运行<strong>不算数</strong>，所以后续 revision 重做到了真正的沙箱 + nanoda（<code>config.json</code> 299 秒、<code>config-xiprime.json</code> 301 秒）。AUDIT.md 自己的结论是：「A fully sandboxed run with nanoda enabled, on an era-matched comparator build, remains the authoritative check.」</p>
+
+    <h3>lattices 为什么不提交</h3>
+    <p>父仓库 README 第 14 行的原文已经说得很清楚：</p>
+    <blockquote>
+      <p>“<code>lattices/</code> is not submitted to Palomar for now. It has no <code>formalization.yaml</code>, and CI verifies it only in a manual run (<code>workflow_dispatch</code>, projects = <code>lattices</code>), at tool pins of its own (<code>.github/pins/lattices.env</code>).</p>
+      <cite>根 README.md:14</cite>
+    </blockquote>
+    <p>三个具体后果：<strong>(1)</strong> 没有 <code>formalization.yaml</code>，就没有 Palomar 的元数据与验收流程；<strong>(2)</strong> CI 只在人工 <code>workflow_dispatch</code> 时跑，PR 与 main push 都不会自动验证它；<strong>(3)</strong> 工具版本 pin 在自己的 <code>.github/pins/lattices.env</code>，而不是注册表的 pin。</p>
+    <p>为什么？仓库没给理由，但从规模可以推测：<code>lake build</code> 一个多小时 / 12 核 / 12 GB / 21 GB 磁盘，三份 Comparator 配置 60/40/5 分钟、峰值 14 GB——<strong>这是六个项目里唯一一个「验收成本本身就很贵」的项目</strong>。Palomar 的验收需要外部重放，而这个规模的重放对注册库是负担。</p>
+    <p>这个推测的代价是：<strong>lattices 是六个里结论最技术、陈述最多（385 条）的一个，而它恰好是唯一一个没有走外部验收流程的。</strong></p>
+
+    <div class="callout co-warn">
+      <span class="ct">一个必须说清的时间点</span>
+      <p>本节的检索时间是<strong>2026-12-08</strong>。仓库最后一次 push 是 2026-12-02，Palomar 的 <code>feed.xml</code> 的 <code>lastBuildDate</code> 是 2026-12-08 02:05 UTC。所以「未登记」这个结论<strong>只对这一刻成立</strong>——提交可能是排队中，也可能在之后发生。<strong>读者若在更晚的时间读这份报告，应当自己重跑一次检索。</strong></p>
+    </div>
+
+    <h3>怎么自己查</h3>
+    <p>三条命令就够，不需要 API key：</p>
+    <pre><code class="language-bash"># 1. 有没有以这个仓库名义登记的
+curl -s -o /dev/null -w "%{http_code}\n" \
+  https://data.palomar-registry.org/repositories/anthropics/formal-math.json
+
+# 2. 全文检索（返回 totals 与最多 25 条 entries）
+curl -s 'https://data.palomar-registry.org/api/v1/results?q=anthropics%20formal-math' \
+  | head -c 2000
+
+# 3. 最近 200 条，看有没有新条目提到它
+curl -s https://data.palomar-registry.org/recent.json | head -c 2000</code></pre>
+    <p>第 1 条返回 <code>404</code>、第 2 条返回的 4 条全是第三方仓库——这就是本节结论的证据。</p>
+  </div>
+</section>
+
+<section id="conclusion">
+  <div class="wrap">
+    <h2>15 / 结论<span class="h2sub">哪些是真的，哪些还不知道</span></h2>
+
+    <p>六份深研读下来，我得到的判断可以压成一句话：<strong>这六个项目在「证明被机器检查」这一层是扎实的，在「结论值得相信」这一层是分档的，而在「结论已被外部接受」这一层，一个都还没有。</strong>下面把这三层分开说。</p>
+
+    <h3>第一层：机器检查了什么</h3>
+    <p>这一层的答案是清楚的，而且可以核验：</p>
+    <ul>
+      <li><strong>零条 <code>axiom</code> 声明。</strong>六个项目全仓库搜下来，<code>axiom</code> 的 3 处命中全在注释或 docstring 里（<code>zeta23/Zeta23/FromPNTPlus/Tactic/AdditiveCombination.lean:183-184</code> 的示例代码、<code>zeta23/Zeta23/Hypotheses.lean:15</code> 的散文句）。</li>
+      <li><strong><code>sorry</code> 只在可信陈述层。</strong>合计 564 处，全部落在「只 import Mathlib、陈述写 <code>:= by sorry</code>」的那一类文件里：zeta23 29、3sum-apsp 137、eth 3、vp-vnp 6、lattices 385、isp 4。这正是 Comparator 设计上要的那种布局——<strong>陈述可以被承认，证明必须自己站住</strong>。</li>
+      <li><strong>6,480 个 <code>.lean</code> / 1,329,080 行</strong>，555 条 Comparator 名册内的陈述。这不是小规模的玩具形式化。</li>
+      <li><strong>CI 有真跑过的记录。</strong>isp 的 run <code>46938503872</code>（2026-12-02 18:19 main push）verify job 18:20:02 → 18:28:06 success；vp-vnp 的 run <code>45272623486</code>（11-23 21:43）success；lattices 的 run <code>46534464019</code>（11-30 23:12 手动）四个 job 全 success。</li>
+    </ul>
+    <p>但要同等地记住反向的事实：<strong>run <code>46530557673</code> 与 <code>46010706002</code> 的 verify job 名字是没展开的 <code>verify (${{ matrix.name }})</code>，结论是 <code>skipped</code>——那两次等于什么都没验；大量 PR run 的结论是 <code>action_required</code>，即需要人工批准才会跑。</strong>「CI 绿」这件事在这个仓库里要逐条看跑的是哪个 job，不能看汇总的勾。</p>
+
+    <h3>第二层：结论的可信度分档</h3>
+    <p>这是本报告最核心的判断。按「谁写了数学 + 谁审过 + 审到什么程度」排，六个项目清楚地分成三档：</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>档</th><th>项目</th><th>为什么在这一档</th><th>我对结论的置信度</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="badge h">A · 有外部学术把关</span></td>
+            <td><code>zeta23</code></td>
+            <td>数学是人类解析数论专家写的（Levent Alpöge、Ralph Furman），他们「写了被形式化的数学、指导并审阅」，并由其中一位<strong>独立写出一份浓缩证明</strong>作为交叉验证；<code>formalization.yaml</code> 的 <code>review.status</code> 是 <code>author-verified</code>。Lean 代码全部由 Claude 写（README 原话：「all Lean code in this repository — <code>Zeta23/LinAlg/</code> included — was written by Claude (Anthropic)」）</td>
+            <td><strong>高</strong>（限于「形式化忠实于论文」；论文本身仍未经期刊评审）</td>
+          </tr>
+          <tr>
+            <td><span class="badge h">A− · 人类论文，但 AI 写形式化的角色未写明</span></td>
+            <td><code>3sum-apsp</code></td>
+            <td>论文是人类数学家 Alman–Vassilevska Williams 的工作（arXiv:2610.06783），形式化由 Anthropic 发布。但 <code>README</code> 从未说 Lean 代码是谁写的——<strong>这一点与 zeta23 的明文形成对照，属未核实</strong>。另外 README 原话是「<strong>This README records no run of the tool.</strong>」——作者没有记录任何一次 Comparator 实跑</td>
+            <td><strong>中高</strong>（数学是人类成果，但形式化链条的自证弱于 zeta23）</td>
+          </tr>
+          <tr>
+            <td><span class="badge m">B · AI 发现，有人读过</span></td>
+            <td><code>isp-hilbert-spaces</code></td>
+            <td>结果与 Lean 都由 AI 写，但 README 明说「Anthropic researchers read and confirmed the paper's argument and worked with Claude to improve the presentation」。论文只有 5 页，论证短到一个人一个下午能独立判断</td>
+            <td><strong>中</strong>（论证短、可快速复核；且已有第三方逐行审计确认核心无懈可击）</td>
+          </tr>
+          <tr>
+            <td><span class="badge m">B− · AI 发现，声明有人读但无细节</span></td>
+            <td><code>lattices</code></td>
+            <td>AI 发现 + AI 形式化。README 的信任声明写得很老实：「That the statements say what the papers say is for the reader to judge; AI readers have compared them with the text.」<strong>明确说只由 AI 读者比对过</strong></td>
+            <td><strong>中低</strong>（385 条陈述、四篇论文、894,633 行，没有任何人能整体复核）</td>
+          </tr>
+          <tr>
+            <td><span class="badge l">C · AI 发现，明确无人检查</span></td>
+            <td><code>eth</code>、<code>vp-vnp</code></td>
+            <td>两份 README 都写明结果由内部研究模型发现、论文与 Lean 均由 AI 写。<code>vp-vnp</code> 的句子是最直白的：「<strong>Both were written by AI models, and no human mathematician has checked the proof.</strong>」</td>
+            <td><strong>低到中</strong>（见下）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>第三层：为什么 C 档最需要警惕</h3>
+    <p>不是因为它们「更可能是错的」，而是因为<strong>三个风险同时叠在它们身上，而每一个风险都无法靠读 README 消除</strong>：</p>
+
+    <div class="callout co-risk">
+      <span class="ct">风险叠加</span>
+      <p><strong>① 陈述忠实性完全没有机器检查。</strong>每个项目的 README 都承认这一点，<code>eth</code> 的措辞最准确：「Lean checks the proofs, but no machine checks that this file says what the paper says.」</p>
+      <p><strong>② 结论的颠覆性与把关强度成反比。</strong>ETH 为假会动摇 800+ 篇仅在 ETH 下成立的细粒度下界；VP ≠ VNP 是复杂度理论的核心分离。这两个恰好是「零人类数学家检查」的两个。</p>
+      <p><strong>③ 已知的具体技术疑点还没有答复。</strong><code>vp-vnp</code> 的 issue #57（nousentllc）指出 Lemma K.3（论文 pp.56-57）的构造会从结束标记后位置带来额外因子——三行二元例子给出 1 与 2 两个不同的值，并指出 Proposition I.1（p.50）缺支持的生成器查表可让游程系数为零。<strong>这是对一个具体引理的具体反驳，不是「我不信」。</strong>到本报告写作时，仓库方没有公开答复。</p>
+    </div>
+
+    <p>反过来说，也有两个理由<strong>不该</strong>简单判定它们是错的：</p>
+    <ul>
+      <li><strong>OpenAI 独立得出了同类结论。</strong>ETH 为假、VP ≠ VNP、HC 下界三处都撞车（见第 13 节），而且 <code>vp-vnp</code> 与 OpenAI 的 <code>vp_ne_vnp</code> 之间的等价性已被第三方（issue #63）在 Lean 里证明。两边同时幻觉出同一结论的概率，低于单边。</li>
+      <li><strong>有人真的做了内核级复核。</strong>issue #50 对 <code>eth</code> 的四阶段审计里，前两阶段（Kernel Replay &amp; Axiom Closure PASS：<code>lake build</code> 9,768 jobs、只依赖三公理；代数收缩恒等式的独立验证：单比特 <code>X_1(x,y,u,v) = I_1(x,y,u,v) - s(x,y)·s(u,v)</code>，多比特展开在全部 4,384 个参数配置下与直接枚举零差异）是<strong>Ethereum 式的硬验证</strong>。第三阶段则明确划出了边界：到标准 word-RAM 的模拟归约<strong>是非形式散文桥接，在内核之外</strong>。</li>
+    </ul>
+
+    <h3>该拿这份材料做什么</h3>
+    <p>如果读者想自己推进，我建议的优先级是这样的：</p>
+    <div class="kv">
+      <div class="row"><span class="kk">最值得先读</span><span class="vv"><code>isp-hilbert-spaces</code>。5 页论文、3,753 行 Lean、3 条陈述，一个下午能读完论证并自己判断。<strong>它是唯一一个「成本低到可以自己结论」的项目</strong></span></div>
+      <div class="row"><span class="kk">最值得复核</span><span class="vv"><code>vp-vnp</code> 的 Lemma K.3 与 Proposition I.1（issue #57 的两处）。如果那两处站得住，这个项目的可信度会实质上升；如果站不住，它就是一个具体可定位的裂缝</span></div>
+      <div class="row"><span class="kk">最值得等</span><span class="vv"><code>eth</code>。它需要的不是更多内核重放（那已经有第三方做了），而是<strong>一位细粒度复杂性专家读一遍论文</strong>——尤其是从 <code>procedure Sat</code> 到 <code>FinTM2</code> 的那段散文桥接</span></div>
+      <div class="row"><span class="kk">最值得质疑流程</span><span class="vv"><code>zeta23</code> 的 <code>EnclOK</code>。不是质疑数值，而是质疑「唯一显示假设对应的证书文件在仓库里找不到」这件事（issue #14 / #8）</span></div>
+      <div class="row"><span class="kk">最需要决心才碰</span><span class="vv"><code>lattices</code>。894,633 行、四篇论文、385 条陈述、没有 Palomar 外部验收——<strong>没有任何单个人能整体复核它</strong>，这是它结构性的问题</span></div>
+    </div>
+
+    <div class="callout co-key">
+      <span class="ct">最后一句</span>
+      <p>这六个项目里最值得记住的，不是「AI 证明了什么大定理」，而是一个<strong>方法论上的位移</strong>：过去「我证明了这个」的可信度来自作者声誉与同行评审；现在多了一条<strong>不依赖作者声誉</strong>的路径——把陈述和证明分开、让内核检查证明、让独立内核重放、让 Comparator 比对陈述。</p>
+      <p>这条路走通的部分是真的走通了（零 axiom、<code>sorry</code> 只在陈述层、独立内核重放、第三方已在复用它）。它<strong>没</strong>走通的部分也是真的没走通——<strong>从「内核承认的命题」到「论文声称的定理」那最后一步，仍然只能靠人。</strong>而这批工作最诚实的价值，或许正在于它把这一步的边界画得比以往任何时候都清楚。</p>
+    </div>
+  </div>
+</section>
+
+<section id="notes">
+  <div class="wrap">
+    <h2>16 / 附注：这份报告是怎么做出来的<span class="h2sub">可复现的清单</span></h2>
+
+    <p>这份报告的每一条事实都应当可以核验。下面把方法、素材、命令和已知局限一次说清。</p>
+
+    <h3>素材快照</h3>
+    <p>研究对象是 <code>github.com/anthropics/formal-math</code> 的 <code>main</code> 分支。没有 clone（仓库含 Mathlib 依赖闭包，体积过大），而是按 GitHub 的 git trees API 拿到全量路径清单后，逐文件从 <code>raw.githubusercontent.com</code> 拉取到本地，<strong>并在拉取后逐条比对上游记录的 size</strong>。</p>
+    <div class="kv">
+      <div class="row"><span class="kk">快照规模</span><span class="vv"><strong>6,584 个文件 / 93 MB</strong>，覆盖上游树的全部路径，只刻意跳过 7 个 <code>.github/</code> 下的 CI 配置与 pins 文件</span></div>
+      <div class="row"><span class="kk">比对结果</span><span class="vv">六个项目逐个核对「上游 blob 数 / 本地文件数」，全部 missing = 0：zeta23 333、3sum-apsp 440、eth 1,058、vp-vnp 329、lattices 4,343、isp-hilbert-spaces 23</span></div>
+      <div class="row"><span class="kk">PDF</span><span class="vv">7 个 PDF 全部抽出纯文本（<code>pypdf</code>）：<code>eth/paper.pdf</code> 49 页、<code>vp-vnp/paper.pdf</code> 70 页、<code>isp-hilbert-spaces/paper.pdf</code> 5 页、<code>lattices/papers/01..04</code> 分别 283 / 114 / 95 / 49 页</span></div>
+      <div class="row"><span class="kk">文本统计口径</span><span class="vv"><code>.lean</code> 文件数与 <code>wc -l</code> 行数，均在本快照上实测，不含 <code>.lake/</code> 构建产物</span></div>
+    </div>
+
+    <h3>做了什么</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>动作</th><th>覆盖范围</th></tr></thead>
+        <tbody>
+          <tr><td>逐字通读 README</td><td>六个项目的 README 全文 + 仓库根 README（24 行）</td></tr>
+          <tr><td>逐字通读审计文档</td><td><code>zeta23/AUDIT.md</code>(277 行)、<code>zeta23/formalization.yaml</code>、<code>isp/DEVIATIONS.md</code>、<code>lattices/docs/departures.md</code>(44 行七节)、<code>lattices/docs/INDEX.md</code>(196,998 字节)、<code>3sum-apsp/docs/</code> 全部 8 个文件（含 <code>REMARKS.md</code> 76,203 字节、<code>MACHINE.md</code> 88,607 字节、<code>VERIFYING.md</code> 23,063 字节）</td></tr>
+          <tr><td>逐条读陈述层</td><td>六个项目的 <code>Statement.lean</code> / <code>Challenge.lean</code> / <code>Solution.lean</code>，以及全部 <code>comparator*.json</code>（zeta23 两份、3sum-apsp 两份、eth 一份、vp-vnp 一份、lattices 三份、isp 一份）</td></tr>
+          <tr><td>PDF 全文</td><td>六篇论文（eth 49 页、vp-vnp 70 页、isp 5 页、lattices 四篇 283/114/95/49 页）的关键章节，尤重主定理陈述、附录的 Lean 对照表、以及「与印刷版差异」的段落</td></tr>
+          <tr><td>静态审计（grep）</td><td>全仓库扫 <code>axiom</code> / <code>sorry</code> / <code>admit</code>，逐条确认命中是代码还是注释；统计各目录文件数与行数</td></tr>
+          <tr><td>实跑脚本</td><td><code>3sum-apsp/scripts/layers.py --check</code>（退出码 0，无分层违规，12 层 MAY_IMPORT 表）</td></tr>
+          <tr><td>GitHub 一手数据</td><td>仓库元数据（stars 2,239 / forks 284 / Apache-2.0 / created 2026-08-06 / pushed 2026-12-02 / open_issues 40）、全部 PR（合并 13 条 + 开放 15 条）、CI runs 逐条 jobs、issue #8 #14 #17 #26 #36 #45 #48 #50 #55 #57 #63 #64 #65 #67 #70 #71 #75</td></tr>
+          <tr><td>Palomar 注册库</td><td><code>api/v1/results</code> 检索、<code>repositories/anthropics/formal-math.json</code>、<code>feed.xml</code>、<code>recent.json</code>、第三方条目详情</td></tr>
+          <tr><td>OpenAI 对照</td><td><code>openai/math</code> 元数据、递归 tree（53,979 条路径）、README、<code>CONTENTS.md</code>（9,323 行）中与六项目撞车的条目</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>没做什么（这一节比上一节重要）</h3>
+    <div class="callout co-warn">
+      <span class="ct">明确的局限</span>
+      <ul>
+        <li><strong>没有本地编译任何项目。</strong><code>lake build</code> 一个项目就要十几分钟到一小时多（lattices 约 1 小时多 / 12 核 / 12 GB / 21 GB 磁盘），六个项目全编不现实。所以本报告引用的「编译成功」全部<strong>来自上游的 CI 记录与 AUDIT.md</strong>，不是我自己跑出来的。</li>
+        <li><strong>没有跑 Comparator、nanoda、con-ron 或 landrun。</strong>「<code>Your solution is okay!</code>」这句话在本报告里一律是<strong>引用</strong>，不是我的观察。</li>
+        <li><strong>没有独立复核任何数学推导。</strong>我读的是陈述、结构、审计文档和差异记录，不是逐行验证证明。凡涉及「证明对不对」，我引用的都是第三方审计（issue #50 / #63 / #64 / #75）的结论，并注明来源。</li>
+        <li><strong>没有复现 zeta23 的区间证书。</strong><code>EnclOK</code> 背后的 256 个整数区间包络在仓库里找不到生成脚本与数据文件（issue #14 的核心指控），我也无法独立重算。</li>
+        <li><strong>没有读 <code>lattices</code> 的 894,633 行证明。</strong>这部分只读了陈述层、<code>docs/</code> 与 issue #70 指向的具体路径。</li>
+      </ul>
+    </div>
+
+    <h3>事实的三类标注</h3>
+    <p>正文里凡涉及关键判断，我都尽量标出信息来自哪一类，读者可以据此决定信到什么程度：</p>
+    <div class="kv">
+      <div class="row"><span class="kk">(a) 论文原话</span><span class="vv">PDF 抽取文本的原文，标注页码或行号。这类是<strong>可逐字核对</strong>的</span></div>
+      <div class="row"><span class="kk">(b) Lean 形式陈述</span><span class="vv">仓库里 <code>.lean</code> 文件的原文，标注文件与行号。这类也是<strong>可逐字核对</strong>的</span></div>
+      <div class="row"><span class="kk">(c) 解读</span><span class="vv">我对 (a)(b) 的翻译、归纳与判断。<strong>这类可能有错</strong>，尤其是涉及「这个陈述是否等于论文那句话」时——那正是所有人都说「由人来判断」的那一步</span></div>
+    </div>
+
+    <h3>怎么自己复核</h3>
+    <p>最短路径是三条：</p>
+    <pre><code class="language-bash"># 1. 拿快照（不 clone，只取需要的文件）
+gh api repos/anthropics/formal-math/git/trees/main?recursive=1 > tree.json
+
+# 2. 静态审计：零 axiom、sorry 只在陈述层
+grep -rn "^axiom \|^  axiom " --include=*.lean . | grep -v "^Binary"
+grep -rn "sorry" --include=*.lean . | cut -d: -f1 | sort | uniq -c | sort -rn
+
+# 3. 看 CI 到底跑了哪个 job（别只看汇总的勾）
+gh api repos/anthropics/formal-math/actions/runs --paginate \
+  | jq -r '.workflow_runs[] | "\(.id) \(.conclusion) \(.created_at) \(.display_title)"'</code></pre>
+    <p>如果要真正验证数学，唯一的路是 <code>lake build</code> 加 Comparator——按仓库 README 的说明，构建需要匹配 <code>lean-toolchain</code> 的 Lean、对应 commit 的 Mathlib、以及 <code>leanprover/comparator</code> 与其依赖的 <code>lean4export</code>。<code>zeta23/AUDIT.md</code> 里记录了一个具体的坑：comparator 的 <code>Lean4Checker</code> 依赖需要打补丁（<code>Kernel.Environment.addDeclCore</code> 新增 <code>maxRecDepth</code> 参数，设 512）。</p>
+
+    <h3>本报告的文件位置</h3>
+    <div class="kv">
+      <div class="row"><span class="kk">报告</span><span class="vv"><code>projects/anthropic-formal-math/report.html</code>（单文件，离线可双击打开，不依赖任何 CDN 或绝对路径）</span></div>
+      <div class="row"><span class="kk">分片源</span><span class="vv"><code>projects/anthropic-formal-math/build/parts/*.html</code> + <code>build/style.css</code> + <code>build/math.js</code>（自写的迷你 TeX 渲染器，不用 KaTeX/MathJax），由 <code>build/build.py</code> 拼装</span></div>
+      <div class="row"><span class="kk">逐项目笔记</span><span class="vv"><code>projects/anthropic-formal-math/notes/{zeta23,3sum-apsp,eth,vp-vnp,lattices,isp}.md</code>，六份，每份七节（一句话结论 / 精确陈述 / 证明思路 / 形式化工程 / 保证了什么 / 疑点风险 / 关键数字）</span></div>
+      <div class="row"><span class="kk">抓取与抽取脚本</span><span class="vv"><code>projects/anthropic-formal-math/scripts/{fetch_sources,fetch_missing,fetch_rest,extract_pdf}.py</code></span></div>
+      <div class="row"><span class="kk">原始资产</span><span class="vv"><code>assets/anthropic-formal-math/</code>（6,584 文件 / 93 MB，按仓库约定不入版本库）</span></div>
+    </div>
+
+    <h3>两点提醒</h3>
+    <div class="callout co-note">
+      <span class="ct">关于时效与关于同名</span>
+      <p><strong>时效：</strong>本报告的事实截止到 <strong>2026-12-08</strong>（Palomar 检索、CI 记录、issue 状态都基于这一刻）。这个领域正在快速变化——新 issue、新提交、Palomar 登记都可能改变结论，尤其是第 14 节的「未登记」。</p>
+      <p><strong>同名：</strong>本仓库另有一份 2026-11-20 的黎曼猜想报告（<code>riemann-graph/</code>）。那份讲的是 Alpöge 主导的另一个大规模项目，与本次的 <code>anthropics/formal-math</code> <strong>不是同一件事</strong>，数字与结论不可混用。</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p style="margin:0 0 10px"><strong>Anthropic 公布的六个数学证明，逐个拆开看</strong> · LOTOSBIN / RESEARCH</p>
+    <p style="margin:0 0 10px">
+      研究对象：<a href="https://github.com/anthropics/formal-math">anthropics/formal-math</a>（Apache-2.0）。
+      上游论文：<code>arXiv:2608.13637</code>（zeta23）、<code>arXiv:2610.06783</code>（3sum-apsp），其余四篇由 Anthropic 自行发布，标注「to appear」于 Hexagon。
+    </p>
+    <p style="margin:0 0 10px">
+      快照时间 2026-12-02（上游 main），事实核对截止 2026-12-08。方法为静态阅读与静态审计，<strong>未在本地编译任何 Lean 项目，也未运行 Comparator / nanoda</strong>；凡「<code>Your solution is okay!</code>」与「编译成功」均为对上游 CI 记录与 AUDIT.md 的引用。
+    </p>
+    <p style="margin:0 0 10px">
+      本报告的判断属个人解读，尤其是「某个 Lean 陈述是否等于论文那句话」——那一步没有任何机器检查，所有人都只能靠人（或用 AI 代替人）来判断，包括本报告。
+    </p>
+    <p style="margin:0">
+      本页为单文件，离线可双击打开；数学排版由本目录内的迷你渲染器完成，未使用 KaTeX 或 MathJax。
+    </p>
+  </div>
+</footer>
+
+<script>
+/* 迷你 TeX 渲染器：$...$ / $$...$$
+   约定：不依赖任何 CDN、不使用 KaTeX/MathJax，输出纯 HTML + CSS，颜色全部 currentColor。
+   支持：\frac \sqrt \mathbb \mathrm \text ^ _ greek/symbol 映射 {} 分组 */
+(function () {
+  "use strict";
+
+  var SYM = {
+    alpha:"α",beta:"β",gamma:"γ",delta:"δ",epsilon:"ε",varepsilon:"ϵ",zeta:"ζ",eta:"η",
+    theta:"θ",vartheta:"ϑ",iota:"ι",kappa:"κ",lambda:"λ",mu:"μ",nu:"ν",xi:"ξ",
+    pi:"π",varpi:"ϖ",rho:"ρ",varrho:"ϱ",sigma:"σ",varsigma:"ς",tau:"τ",upsilon:"υ",
+    phi:"φ",varphi:"ϕ",chi:"χ",psi:"ψ",omega:"ω",
+    Gamma:"Γ",Delta:"Δ",Theta:"Θ",Lambda:"Λ",Xi:"Ξ",Pi:"Π",Sigma:"Σ",Upsilon:"Υ",
+    Phi:"Φ",Psi:"Ψ",Omega:"Ω",
+    le:"≤",leq:"≤",ge:"≥",geq:"≥",neq:"≠",ne:"≠",equiv:"≡",approx:"≈",sim:"∼",
+    subset:"⊂",subseteq:"⊆",supset:"⊃",supseteq:"⊇",subsetneq:"⊊",
+    in:"∈",notin:"∉",ni:"∋",propto:"∝",parallel:"∥",
+    to:"→",rightarrow:"→",Rightarrow:"⇒",leftarrow:"←",Leftarrow:"⇐",
+    leftrightarrow:"↔",Leftrightarrow:"⇔",mapsto:"↦",implies:"⇒",iff:"⇔",
+    times:"×",cdot:"·",div:"÷",pm:"±",mp:"∓",oplus:"⊕",ominus:"⊖",otimes:"⊗",
+    perp:"⊥",angle:"∠",circ:"∘",star:"⋆",ast:"∗",bullet:"•",
+    infty:"∞",partial:"∂",nabla:"∇",forall:"∀",exists:"∃",neg:"¬",lnot:"¬",
+    land:"∧",wedge:"∧",lor:"∨",vee:"∨",oplus2:"⊕",
+    ldots:"…",dots:"…",cdots:"⋯",vdots:"⋮",ddots:"⋱",
+    lceil:"⌈",rceil:"⌉",lfloor:"⌊",rfloor:"⌋",
+    emptyset:"∅",varnothing:"∅",aleph:"ℵ",hbar:"ℏ",Re:"ℜ",Im:"ℑ",
+    prime:"′",deg:"°",top:"⊤",bot:"⊥",cup:"∪",cap:"∩",setminus:"∖",
+    ll:"≪",gg:"≫",asymp:"≍",doteq:"≐",models:"⊧",vdash:"⊢",dashv:"⊣",
+    lor2:"∨",land2:"∧",prec:"≺",succ:"≻",preceq:"⪯",succeq:"⪰",
+    nmid:"∤",nsubseteq:"⊄",nsubset:"⊄",nsim:"≁",cong:"≅",
+    longleftarrow:"⟵",longrightarrow:"⟶",longleftrightarrow:"⟷",
+    injlim:"inj lim",varinjlim:"varinjlim",
+    ell:"ℓ",sum:"∑",prod:"∏",int:"∫",iint:"∬",oint:"∮",
+    bowtie:"⋈",sqsubseteq:"⊑",sqsupseteq:"⊒",odot:"⊙"
+  };
+
+  var BBLACK = {
+    R:"ℝ", N:"ℕ", Z:"ℤ", C:"ℂ", Q:"ℚ", F:"𝔽", P:"ℙ", E:"𝔼", H:"ℍ",
+    A:"𝔸", B:"𝔹", D:"𝔻", G:"𝔾", H:"ℍ", I:"𝕀", J:"𝕁", K:"𝕂", L:"𝕃",
+    M:"𝕄", O:"𝕆", S:"𝕊", T:"𝕋", U:"𝕌", V:"𝕍", W:"𝕎", X:"𝕏", Y:"𝕐"
+  };
+
+  // Upright multi-letter function names.
+  var FUNCS = {
+    min: "min", max: "max", log: "log", ln: "ln", exp: "exp", sup: "sup", inf: "inf",
+    lim: "lim", det: "det", dim: "dim", rank: "rank", deg: "deg", gcd: "gcd",
+    sin: "sin", cos: "cos", tan: "tan", Pr: "Pr", poly: "poly", tr: "tr",
+    ker: "ker", ran: "ran", span: "span", arg: "arg", Hom: "Hom", id: "id",
+    loglog: "log log"
+  };
+
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  /* ---- tokenizer ---- */
+  function tokenize(src) {
+    var out = [], i = 0, n = src.length;
+    function readGroup() {
+      // assumes src[i] === '{'
+      var depth = 0, start = i, body = "";
+      for (; i < n; i++) {
+        var c = src[i];
+        if (c === "{") { depth++; if (depth === 1) { start = i + 1; continue; } }
+        else if (c === "}") { depth--; if (depth === 0) { body = src.slice(start, i); i++; return body; } }
+        else if (c === "\\") {
+          // escaped char inside group: copy verbatim
+          body += c;
+          if (i + 1 < n) { body += src[i + 1]; i++; }
+          continue;
+        }
+        body += c;
+      }
+      return body;
+    }
+    while (i < n) {
+      var c = src[i];
+      if (c === "\\") {
+        var m = /^\\([A-Za-z]+|.)/.exec(src.slice(i));
+        if (!m) { i++; continue; }
+        var cmd = m[1], raw = m[0];
+        i += raw.length;
+        if (cmd === "frac" || cmd === "dfrac" || cmd === "tfrac") {
+          var a = readGroup(), b = readGroup();
+          out.push({ t: "frac", a: a, b: b });
+        } else if (cmd === "sqrt") {
+          // optional index
+          var idx = "";
+          if (src[i] === "[") {
+            var j = src.indexOf("]", i);
+            if (j > 0) { idx = src.slice(i + 1, j); i = j + 1; }
+          }
+          out.push({ t: "sqrt", a: readGroup(), i: idx });
+        } else if (cmd === "mathbb" || cmd === "mathcal" || cmd === "mathbf" || cmd === "mathscr") {
+          var g = readGroup();
+          out.push({ t: "bb", a: g, style: cmd });
+        } else if (cmd === "mathrm" || cmd === "operatorname" || cmd === "mathsf" || cmd === "textbf" || cmd === "textit") {
+          out.push({ t: "rm", a: readGroup() });
+        } else if (FUNCS[cmd] !== undefined) {
+          out.push({ t: "txt", a: FUNCS[cmd] });
+        } else if (cmd === "text" || cmd === "mbox" || cmd === "operatorname") {
+          out.push({ t: "txt", a: readGroup() });
+        } else if (cmd === "left" || cmd === "right" || cmd === "big" || cmd === "Big" ||
+                   cmd === "bigl" || cmd === "bigr" || cmd === "Bigl" || cmd === "Bigr" ||
+                   cmd === "middle") {
+          if (src[i] === "\\") { continue; } // \Big\lfloor: let the next command parse
+          i++; // skip the delimiter char
+        } else if (cmd === "pmod") {
+          out.push({ t: "txt", a: "(mod " + readGroup() + ")" });
+        } else if (cmd === "overline" || cmd === "widehat" || cmd === "tilde" ||
+                   cmd === "hat" || cmd === "bar" || cmd === "vec") {
+          var argov = (src[i] === "{") ? readGroup() : (src[i] || "");
+          if (src[i] !== "{") i += argov.length;
+          out.push({ t: "ov", a: argov, style: cmd });
+        } else if (cmd === "begin" || cmd === "end") {
+          var env = readGroup();
+          out.push({ t: "env", a: env });
+        } else if (cmd === "quad") { out.push({ t: "sp", a: "1em" }); }
+        else if (cmd === "qquad") { out.push({ t: "sp", a: "2em" }); }
+        else if (cmd === ",") { out.push({ t: "sp", a: "0.16em" }); }
+        else if (cmd === ";") { out.push({ t: "sp", a: "0.28em" }); }
+        else if (cmd === ":") { out.push({ t: "sp", a: "0.22em" }); }
+        else if (cmd === "!") { out.push({ t: "sp", a: "-0.16em" }); }
+        else if (cmd === "\\") { out.push({ t: "br" }); }
+        else if (cmd === "|") { out.push({ t: "ch", v: "‖" }); }
+        else if (cmd === "{") { out.push({ t: "ch", v: "{" }); }
+        else if (cmd === "}") { out.push({ t: "ch", v: "}" }); }
+        else if (cmd === "&") { out.push({ t: "ch", v: "&" }); }
+        else if (cmd === "%") { out.push({ t: "ch", v: "%" }); }
+        else if (cmd === "$") { out.push({ t: "ch", v: "$" }); }
+        else if (SYM[cmd] !== undefined) { out.push({ t: "ch", v: SYM[cmd] }); }
+        else { out.push({ t: "ch", v: cmd }); }
+      } else if (c === "^" || c === "_") {
+        i++;
+        var arg;
+        if (src[i] === "{") { arg = readGroup(); }
+        else if (src[i] === "\\") {
+          var mm = /^\\([A-Za-z]+|.)/.exec(src.slice(i));
+          arg = mm ? mm[1] : "";
+          i += mm ? mm[0].length : 0;
+        } else { arg = src[i]; i++; }
+        out.push({ t: c === "^" ? "sup" : "sub", a: arg });
+      } else if (c === "{") {
+        out.push({ t: "grp", a: readGroup() });
+      } else {
+        out.push({ t: "ch", v: c });
+        i++;
+      }
+    }
+    return out;
+  }
+
+  function render(src) {
+    var toks = tokenize(src), html = "";
+    for (var k = 0; k < toks.length; k++) {
+      var t = toks[k];
+      switch (t.t) {
+        case "frac":
+          html += '<span class="frac"><span class="num">' + render(t.a) +
+                  '</span><span class="den">' + render(t.b) + "</span></span>";
+          break;
+        case "sqrt":
+          html += '<span class="rad">' + render(t.a) + "</span>";
+          break;
+        case "sup":
+          html += "<sup>" + render(t.a) + "</sup>";
+          break;
+        case "sub":
+          html += "<sub>" + render(t.a) + "</sub>";
+          break;
+        case "bb":
+          var s = "";
+          for (var q = 0; q < t.a.length; q++) {
+            var ch = t.a[q];
+            s += (t.style === "mathbb" && BBLACK[ch]) ? BBLACK[ch] :
+                 (t.style === "mathcal" ? "ℬ" : ch);
+          }
+          html += '<span class="op">' + s + "</span>";
+          break;
+        case "rm":
+          html += '<span class="op">' + esc(t.a) + "</span>";
+          break;
+        case "txt":
+          html += '<span class="op txt">' + esc(t.a) + "</span>";
+          break;
+        case "ov":
+          html += '<span class="ov">' + render(t.a) + "</span>";
+          break;
+        case "grp":
+          html += render(t.a);
+          break;
+        case "sp":
+          html += '<span style="display:inline-block;width:' + t.a + '"></span>';
+          break;
+        case "br":
+          html += "<br>";
+          break;
+        case "env":
+          html += "";
+          break;
+        default:
+          html += esc(t.v);
+      }
+    }
+    return html;
+  }
+
+  function process(root) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        var p = node.parentNode;
+        while (p && p !== root) {
+          var tag = p.nodeName;
+          if (tag === "CODE" || tag === "PRE" || tag === "SCRIPT" || tag === "STYLE") {
+            return NodeFilter.FILTER_REJECT;
+          }
+          p = p.parentNode;
+        }
+        return node.nodeValue.indexOf("$") >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    var targets = [], node;
+    while ((node = walker.nextNode())) targets.push(node);
+    for (var i = 0; i < targets.length; i++) {
+      var txt = targets[i].nodeValue;
+      if (txt.indexOf("$") < 0) continue;
+      var frag = document.createDocumentFragment();
+      var re = /\$\$([\s\S]+?)\$\$|\$([^$]+?)\$/g, m, last = 0;
+      while ((m = re.exec(txt)) !== null) {
+        if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
+        if (m[1] !== undefined) {
+          var d = document.createElement("span");
+          d.className = "display";
+          d.innerHTML = render(m[1]);
+          frag.appendChild(d);
+        } else {
+          var s = document.createElement("span");
+          s.className = "math";
+          s.innerHTML = render(m[2]);
+          frag.appendChild(s);
+        }
+        last = re.lastIndex;
+      }
+      if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
+      targets[i].parentNode.replaceChild(frag, targets[i]);
+    }
+  }
+
+  function boot() {
+    // Hand-authored <div class="display"> blocks may hold raw TeX (no $
+    // delimiters); render those too, then run the normal $ scan.
+    var raw = document.querySelectorAll(".math, .display");
+    for (var r = 0; r < raw.length; r++) {
+      var el = raw[r];
+      if (el.children.length) continue; // already rendered or contains markup
+      var src = el.textContent.replace(/\$\$/g, "").replace(/^\s*\$|\$\s*$/g, "");
+      if (src.indexOf("\\") < 0 && src.indexOf("^") < 0 && src.indexOf("_") < 0) continue;
+      el.innerHTML = render(src);
+    }
+    process(document.body);
+    document.documentElement.setAttribute("data-math", "done");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+</body>
+</html>
