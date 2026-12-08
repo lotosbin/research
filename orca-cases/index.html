@@ -146,6 +146,22 @@ h2{font-size:clamp(24px,3.1vw,33px)}
 .metric.cool{background:var(--teal-soft); border-color:color-mix(in srgb,var(--teal) 25%,transparent); color:var(--teal)}
 .metric.warm{background:var(--ochre-soft); border-color:color-mix(in srgb,var(--ochre) 25%,transparent); color:var(--ochre)}
 
+/* ── 实操步骤 ── */
+.steps{margin:14px 0 2px; border:1px solid var(--rule-soft); border-left:3px solid var(--teal); border-radius:3px; background:var(--sheet2)}
+.steps-h{
+  display:flex; align-items:center; gap:8px; padding:7px 12px;
+  font-family:var(--font-mono); font-size:11.5px; letter-spacing:.08em; color:var(--teal);
+  border-bottom:1px solid var(--rule-soft); text-transform:uppercase;
+}
+.steps-h b{font-weight:500}
+.steps pre{
+  margin:0; padding:12px 14px; overflow-x:auto;
+  font-family:var(--font-mono); font-size:12.6px; line-height:1.75; color:var(--ink);
+  white-space:pre-wrap; word-break:break-word;
+}
+.steps pre code{font-family:inherit; font-size:inherit; background:none; padding:0; color:inherit}
+.steps pre .cm{color:var(--ink-soft); font-style:italic}
+
 /* ── 失败表 ── */
 .tablewrap{overflow-x:auto; border:1px solid var(--rule); background:var(--sheet)}
 table{border-collapse:collapse; width:100%; font-size:14.2px; min-width:640px}
@@ -232,12 +248,26 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
   <div class="wrap">
     <div class="sec-head"><div class="sec-num">§2</div><h2>A 类：个人怎么用</h2></div>
     <p class="sec-sub">共同点：都不是「让 AI 写代码」，而是<strong>把派活、审查、合并这三件事从自己身上卸下来</strong>。</p>
-    <p class="sec-note">每条案例在 Markdown 版里都附<strong>实操步骤</strong>，命令按 CLI v1.4.294 的 <code>--help</code> 逐条核对过，可直接照抄替换占位符。</p>
+    <p class="sec-note">每个案例下方都附<strong>实操步骤</strong>，命令按 CLI v1.4.294 的 <code>--help</code> 逐条核对过，可直接照抄替换占位符。</p>
 
     <div class="cases">
       <div class="case">
         <div class="case-top"><span class="case-id">A1 · NON-ENGINEER · 2 DAYS</span><span class="case-id">🟢 issue #4397</span></div>
         <h3>非工程师两天搭出「Claude 出规格 → Codex 实现 → Claude 审合并」</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 主 worktree = 固定汇合点</span>
+orca skills get orca-cli
+git worktree list                    # 第一条永远是 main worktree
+  <span class="cm"># 在主 worktree 让 Claude 写规格到 docs/plans/&lt;ticket&gt;.md</span>
+  <span class="cm"># 然后派 Codex 在独立 worktree 实现</span>
+orca worktree create --parent-worktree active --agent codex --surface chat \
+  --prompt &quot;按 docs/plans/&lt;ticket&gt;.md 实现，不要动其它文件，改完推分支&quot; --json
+orca agent list --json               # 看它干到哪了
+orca file diff src/App.tsx --staged  # 审 diff
+orca worktree set --worktree active --comment &quot;已合并 #&lt;ticket&gt;&quot; --workspace-status completed --json
+orca worktree rm --worktree &quot;id:&lt;repoId&gt;::&lt;绝对路径&gt;&quot; --force --delete-branch --json</code></pre>
+      </div>
         <p>让 Claude 把需求写成 spec 落到 <code>docs/plans/</code>；让 Codex 在自己的 worktree 里照 spec 实现并推分支；再让 Claude 审 diff 并合并到 <code>main</code>。</p>
         <div class="quote">最巧的一招：用 <code>git worktree list</code> 的第一条输出（永远是 main worktree）当作两个 Agent 的固定碰头地点。<span class="src">arinami-on-tightrope · 2026-06-01</span></div>
         <p>他踩的两个坑更有代表性：<strong>不知道 Claude 读 <code>CLAUDE.md</code>、Codex 读 <code>AGENTS.md</code>，而 Orca 故意让两者分开</strong>；<strong>以为编排不存在</strong>——因为 CLI 默认不在 PATH，编排藏在 Settings 的实验特性里，他自己发明了一套文件式 handoff 才发现早就有。</p>
@@ -250,6 +280,24 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="case">
         <div class="case-top"><span class="case-id">A2 · MOBILE → CODEX</span><span class="case-id">🟢 掘金 · 孟健</span></div>
         <h3>手机一句中文，Codex 5 秒改完一个测试名；42 分钟派出 17 个任务</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 先让本机可被手机配对</span>
+orca serve --pairing-address &lt;本机IP&gt; --mobile-pairing
+orca environment list --json
+  <span class="cm"># 手机发一句话，让 Codex 在独立 worktree 干活</span>
+orca worktree create --parent-worktree active --agent codex --surface chat \
+  --prompt &quot;测试名再短一点，改完告诉我&quot; --json
+orca agent send &lt;orcaSessionId&gt; &quot;测试名再短一点，改完告诉我&quot;
+orca agent wait &lt;request-id&gt;        # 确认它真的收到了
+orca agent read &lt;orcaSessionId&gt;     # 读回复
+  <span class="cm"># 进阶：派给别的 agent</span>
+orca orchestration send --to &lt;terminalHandle&gt; --type dispatch --subject &quot;&lt;工单号&gt;&quot; \
+  --body-file task.txt --json
+  <span class="cm"># 收工必须回报</span>
+orca orchestration send --type worker_done --outcome succeeded \
+  --task-id &lt;task_id&gt; --dispatch-id &lt;dispatch_id&gt; --body &quot;&lt;结果摘要&gt;&quot;</code></pre>
+      </div>
         <p>手机上发：「测试名再短一点，改完告诉我。」Codex 工作 <strong>5 秒</strong>，改完 <code>test.js</code> 第 <strong>498</strong> 行。进阶玩法是 Claude 额度见底后<strong>让 Claude 只当主控</strong>，把活派给 Kimi / Grok / GLM。</p>
         <div class="metrics">
           <span class="metric">42 min → 17 任务</span>
@@ -263,6 +311,19 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="case cost">
         <div class="case-top"><span class="case-id">A3 · MODEL TIERING</span><span class="case-id">🟢 james-carr.org</span></div>
         <h3>commit 交给本地 Ollama，plan 交给 Opus，重活交给 DeepSeek</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 本地模型只做低风险 commit，diff 不出机器</span>
+ollama pull llama3.2:3b
+  <span class="cm"># Settings → Agents，每行 Chat|CLI 分别配：</span>
+  <span class="cm">#   commit → 本地 11434 端口的 llama3.2:3b</span>
+  <span class="cm">#   plan   → opus-5-5:high</span>
+  <span class="cm">#   advisor → opus-5-5:auto</span>
+  <span class="cm">#   default → deepseek-flash:max</span>
+  <span class="cm"># 按角色各起一个 worktree</span>
+orca worktree create --linear-issue ABC-123 --name fix-race-condition --json
+orca serve --pairing-address &lt;IP&gt; --mobile-pairing</code></pre>
+      </div>
         <p>六层路由：commit 用本地 <code>llama3.2:3b</code>，plan 用 <code>opus-5-5:high</code>，advisor 用 <code>opus-5-5:auto</code>，default / task / smol 分别走 deepseek-flash 的 max / medium / low。</p>
         <div class="quote">"my diffs never leave the machine"<span class="src">为什么 commit 用本地模型</span></div>
         <div class="quote">"Orca doesn't make a dent in the model bill, but it lets many worktrees run at once."<span class="src">对成本的天花板说得很诚实</span></div>
@@ -272,6 +333,21 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="case">
         <div class="case-top"><span class="case-id">A4 · FLEET</span><span class="case-id">🟢 ramonchancay.me</span></div>
         <h3>「单位不是 agent，是 fleet」</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 找到 repoId，按工单起 worktree</span>
+orca repo list --json | jq -r &#x27;.repos[] | select(.name==&quot;&lt;repo&gt;&quot;) | .id&#x27;
+orca worktree create --repo id:&lt;repoId&gt; --name fix-login-race --issue 123 --json
+  <span class="cm"># 在它自己的终端里跑测试并等结果</span>
+orca terminal send --text &quot;run the tests&quot; --enter --json
+orca terminal wait --for tui-idle --timeout-ms 30000 --json
+  <span class="cm"># 浏览器自动化：抓页面快照 → 点元素</span>
+orca snapshot --json
+orca click --element @e3 --json
+  <span class="cm"># 手机 + 账号</span>
+orca serve --pairing-address 100.64.1.20 --mobile-pairing
+orca account add --agent claude</code></pre>
+      </div>
         <p>同一 prompt 派四个 agent 并行（Claude / Codex / Gemini / Grok），25+ agents 常驻，比较结果后取最优。</p>
         <div class="quote">"the unit isn't the agent, it's the fleet"<span class="src">2026-07-06 首发，2026-11-29 更新</span></div>
         <p>另一份量化记录来自 blog.bokvi.com 的手机截图：累计 <strong>5,065 agents spawned / 359 PRs created</strong>。</p>
@@ -280,6 +356,19 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="case">
         <div class="case-top"><span class="case-id">A5 · MULTI-DEVICE · HN</span><span class="case-id">🟠 HN 50411694</span></div>
         <h3>3 台电脑 + 手机，靠一个永不关闭的「母会话」当总控</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 看清有哪些 host</span>
+orca host list --json
+  <span class="cm"># 母机开一个主会话，永远不关</span>
+  <span class="cm"># 所有派生会话都用 --parent-worktree active，保证上下文都在一处</span>
+orca worktree create --parent-worktree active --agent codex --surface chat \
+  --prompt &quot;&lt;任务&gt;&quot; --json
+  <span class="cm"># 其它设备只要连上母机，就能往主会话派活</span>
+orca serve --pairing-address &lt;母机IP&gt; --mobile-pairing
+orca agent send &lt;母机主会话orcaSessionId&gt; &quot;...&quot;
+orca worktree ps --json</code></pre>
+      </div>
         <div class="quote">"remote in across 3 computers and phone… one master session always kept alive, spin out other full sessions from that"<span class="src">meetingthrower</span></div>
         <p>模式值得记：<strong>不追求每台设备平等</strong>，而是保留一个主会话，其它会话都从它派生——上下文、凭据、worktree 位置都在一处，不怕某台掉线。</p>
       </div>
@@ -296,6 +385,15 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="case cost">
         <div class="case-top"><span class="case-id">B1 · 112 DAYS · 对照案例</span><span class="case-id">🟢 discussion #681</span></div>
         <h3>一个跑了 112 天的 5-Agent 内容工厂（<strong>不是 Orca 用户</strong>）</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 每个 Agent 独立 worktree；coordinator 只做决策，输出严格 JSON schema</span>
+  <span class="cm"># 先建 DAG，再按依赖顺序派活</span>
+orca orchestration worker-show --dispatch &lt;dispatch_id&gt; --json --full
+  <span class="cm"># 需要停下一个 worker 时</span>
+orca orchestration worker-stop --dispatch &lt;dispatch_id&gt; --json
+  <span class="cm"># 成本分层：贵模型只做规划，执行用便宜模型</span></code></pre>
+      </div>
         <p>必须说清：这个团队用的是 OpenClaw + cron。他们的经验出现在 Orca 编排提案帖的评论区，属于<strong>同类问题的独立验证</strong>，不能算 Orca 案例——但它是全网时间最长、数字最全的公开记录。</p>
         <div class="metrics">
           <span class="metric cool">112 天无人干预</span>
@@ -309,6 +407,18 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="case">
         <div class="case-top"><span class="case-id">B2 · SINGLE WORKER LONGEVITY</span><span class="case-id">🟢 dperhar/orcestrationmaxxing</span></div>
         <h3>单个 Worker 跑 6 小时 42 分、344 轮、42 次测试</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 派一个长跑 worker</span>
+orca worktree create --parent-worktree active --agent claude --surface chat \
+  --prompt &quot;&lt;工单内容&gt;&quot; --json
+orca terminal send --text &quot;请实现 &lt;工单&gt;，改完跑测试&quot; --enter --json
+orca terminal wait --for tui-idle --timeout-ms 120000 --json
+  <span class="cm"># 盯它的等待状态，而不是等它回执</span>
+orca worktree ps --json --agent-wait
+orca agent show &lt;orcaSessionId&gt;
+  <span class="cm"># context 逼近 500K 时主动收尾，别让它自然崩</span></code></pre>
+      </div>
         <p>这是「长跑会撞到什么」的最好标尺。末尾每轮 context 逼近 <strong>500K</strong>，单次 review loop 就能吃掉 2 小时 / 8M tokens。</p>
         <div class="metrics">
           <span class="metric warm">6h42m / 344 turns</span>
@@ -321,6 +431,14 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="case fail">
         <div class="case-top"><span class="case-id">B3 · COST BLOWUP</span><span class="case-id">🟢 issue #53810</span></div>
         <h3>Bot Group 1 小时 45 分烧掉 1,446 万 token，撞 429</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 关键：房间要能手动 compact，并显示成员 context 大小</span>
+orca automations trigger-options --json
+  <span class="cm"># 自己记一笔每个 bot 的 context 占用，超阈值就手动 /compact</span>
+  <span class="cm"># 别让成员会话长期停在 200k–240k 不压缩</span>
+  <span class="cm"># 单次唤醒的 239k 全量重放，是烧掉 1,446 万 token 的根因</span></code></pre>
+      </div>
         <p>根因不是「Bot 太贵」，而是<strong>缺两个控件</strong>：房间没有手动 <code>/compact</code>，也不显示成员的 context 大小。叠加 Antigravity ~480k 的自动压缩阈值，成员会话会长时间停在 200k–240k 而不压缩。</p>
         <div class="metrics">
           <span class="metric hot">14,463,141 tokens</span>
@@ -334,6 +452,16 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="case">
         <div class="case-top"><span class="case-id">B4 · DISCIPLINE AS SKILL</span><span class="case-id">🟢 discussion #29082</span></div>
         <h3>把编排纪律写成可安装的 Skill</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 装成 skill，让编排纪律自动生效</span>
+npx skills add whutlichao/orchestra-auto --skill orchestra-auto
+  <span class="cm"># 派 worker 时强制新顶层 worktree，别让它改到 main</span>
+orca orchestration worker-start --task &lt;task_id&gt; --worktree new-top-level \
+  --agent codex --json
+  <span class="cm"># 用全量视图看它到底在等什么</span>
+orca orchestration worker-show --dispatch &lt;dispatch_id&gt; --json --full</code></pre>
+      </div>
         <p>whutlichao 把六条失败模式整理成表，然后做成两个可安装 Skill（英文 + 简中，语义一致）：</p>
         <p><code>npx skills add whutlichao/orchestra-auto --skill orchestra-auto</code></p>
         <div class="metrics">
@@ -347,12 +475,31 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="case">
         <div class="case-top"><span class="case-id">B5 · CREDENTIAL FARM</span><span class="case-id">🟢 issue #20512</span></div>
         <h3>一个 host 挂 2 个 Claude Max + 4 个 Codex 账号</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 账号级并行，而不是模型级</span>
+orca account list --json
+orca account add --agent claude   # 加到 2 个
+orca account add --agent codex    # 加到 4 个
+  <span class="cm"># 每个 worktree 指向不同账号，避免单个额度被并行打爆</span>
+  <span class="cm"># 或装 orca-claude-accounts 统一管理切换</span>
+orca worktree ps --json</code></pre>
+      </div>
         <p>社区应对「并行烧额度」最直接的解法：<strong>账号级并行</strong>，而不是模型级。配套已有 <a href="https://github.com/baroned1707/orca-claude-accounts">orca-claude-accounts</a> 专门管多账号切换。</p>
       </div>
 
       <div class="case">
         <div class="case-top"><span class="case-id">B6 · NO-YOLO · 17 BOTS</span><span class="case-id">🟢 issue #57851</span></div>
         <h3>故意不开 YOLO 的代价：24 小时点 80 次 Allow，散在 39 个聊天里</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 低风险活放可放开的 bot，高风险活放严格 Manual 的 bot</span>
+orca worktree create --parent-worktree active --agent claude --surface chat \
+  --prompt &quot;&lt;任务&gt;&quot; --json
+  <span class="cm"># 低风险 bot 用 Approve for me 代替逐条点击</span>
+  <span class="cm"># 需要人决策的活留在桌面端，手机只发指令、看结果</span>
+  <span class="cm"># 每天记一次 Allow 次数，作为收紧/放开的依据</span></code></pre>
+      </div>
         <p>约 <strong>17 个 bot</strong>（Claude / Antigravity / Codex）全程手动审批，把权限当安全要求。代价是手机上<strong>完全看不到、也答不了</strong>正在进行的工具审批。</p>
         <div class="metrics">
           <span class="metric hot">80 次 Allow / 24h</span>
@@ -365,6 +512,15 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="case fail">
         <div class="case-top"><span class="case-id">B7 · SLACK ≠ ORCA</span><span class="case-id">🟢 issue #56783</span></div>
         <h3>Bot 之间在 Slack @ 派活，不额外发 Orca 消息就永远叫不醒</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># Slack 是通知面，Orca 才是唤醒面——两条都要走</span>
+orca bot chats --bot &lt;bot名&gt; --json
+  <span class="cm"># 交接时：Slack 里 @ 对方（留痕）+ Orca 里发一条 bot 消息（真正唤醒）</span>
+orca orchestration send --to bot:&lt;bot名&gt; --type handoff \
+  --subject &quot;&lt;交接标题&gt;&quot; --body &quot;&lt;交接内容&gt;&quot; --json
+  <span class="cm"># 确认对方真的收到，别假设 @ 成功了</span></code></pre>
+      </div>
         <p>一人拥有的多个 Orca bot，各自独立 Slack app，连同一 workspace。实测：<strong>纯 @mention 通常不会唤醒被 @ 的 bot</strong>，必须同时再发一条 Orca bot-to-bot 消息。</p>
         <div class="quote">Slack 是<strong>通知面</strong>，Orca 才是<strong>唤醒面</strong>——两个面都得走。<span class="src">youngyoungnuri · 1.4.288 · Win11 + macOS</span></div>
       </div>
@@ -372,6 +528,16 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="case">
         <div class="case-top"><span class="case-id">B8 · THIN CLIENT</span><span class="case-id">🟢 issue #58999</span></div>
         <h3>从 herdr 迁来：笔记本合盖，agent 还在服务器跑，手机却收不到通知</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 让手机直连服务器，而不是经桌面中转</span>
+orca environment list --json
+orca worktree ps --json
+  <span class="cm"># 桌面端别合盖睡死：接电源、关休眠，或仅关屏幕</span>
+  <span class="cm"># 关键任务的完成通知用 bot + automation 兜底，不依赖桌面在线</span>
+orca automations create --name &quot;完成通知&quot; --trigger hourly \
+  --prompt &quot;&lt;检查并通知&gt;&quot; --provider codex --repo id:&lt;repoId&gt; --json</code></pre>
+      </div>
         <div class="quote">"In herdr the laptop is just a thin client. Everything lives and runs on the server… there is no workspace syncing because there is nothing on the laptop to sync."<span class="src">LucasCoderT · 2026-12-07</span></div>
         <p>差别在心智模型：Orca 的 Remote Server 是<strong>多一个 host</strong>，herdr 是<strong>只有一个 host</strong>。前者桌面 app 仍把自己当 host，于是合盖 = 通知断。</p>
       </div>
@@ -387,6 +553,14 @@ footer .wrap{display:flex; justify-content:space-between; gap:30px; flex-wrap:wr
       <div class="case eco">
         <div class="case-top"><span class="case-id">C1 · 补「看得见」</span><span class="case-id">🟢 870 个 orca-plugin 仓库</span></div>
         <h3>前四名里两个是可见性工具</h3>
+      <div class="steps">
+        <div class="steps-h"><b>实操步骤</b><span>CLI v1.4.294 实测语法</span></div>
+        <pre><code><span class="cm"># 官方社区插件目录是自动收录、不审核的，装前自己看一眼</span>
+  <span class="cm"># Settings → Plugins → Add marketplace</span>
+  <span class="cm">#   填 https://github.com/stablyai/orca-community-plugins.git  ref main</span>
+  <span class="cm"># 装完确认</span>
+orca plugin list --json</code></pre>
+      </div>
         <div class="metrics">
           <span class="metric">orca-ensemble ★91 · lead+member 共享板</span>
           <span class="metric">orca-fleet-monitor ★63 · 多机实时性能</span>
