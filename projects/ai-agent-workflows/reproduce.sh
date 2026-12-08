@@ -107,7 +107,7 @@ cmd_verify() {
   fi
   local wf="$SKILL/scripts/wf.py"
 
-  echo "  [1/4] 条目总数与编号连续性"
+  echo "  [1/5] 条目总数与编号连续性"
   python3 "$wf" list --json > /tmp/wf-list.json
   python3 - <<'PY'
 import json
@@ -118,7 +118,7 @@ assert len(ids) == len(set(ids)), "编号重复"
 print(f"    ✓ {len(ids)} 条，编号 {ids[0]}–{ids[-1]} 连续无重复")
 PY
 
-  echo "  [2/4] 字段完整性（类别/一句话/适用/不适用/参考）"
+  echo "  [2/5] 字段完整性（类别/一句话/适用/不适用/参考）"
   python3 - <<PY
 import re, sys
 from pathlib import Path
@@ -144,7 +144,7 @@ if bad:
 print(f"    ✓ 全部条目字段齐全")
 PY
 
-  echo "  [3/4] 参考链接可达"
+  echo "  [3/5] 参考链接可达"
   # 只取条目「**参考**」字段里的 URL（正文里的示例 URL 不做可达性断言）
   # 需要鉴权的 MCP server 端点会返回 401，属于预期，排除掉。
   local urls
@@ -184,11 +184,21 @@ PY
   fi
   echo "    ✓ $total 条链接全部 200"
 
-  echo "  [4/4] 推荐可用性（冒烟测试）"
+  echo "  [4/5] 推荐可用性（冒烟测试）"
   python3 "$wf" recommend "帮我调研一个主题并给出带引用的报告" --limit 3 >/dev/null
   python3 "$wf" recommend "写代码并跑通测试" --limit 3 >/dev/null
   python3 "$wf" show 0 >/dev/null
   echo "    ✓ recommend / show 正常"
+
+  echo "  [5/5] HTML 生成"
+  python3 "$HERE/build_html.py" -o "$HERE/report.html" >/dev/null
+  local n
+  n="$(grep -c '<article class="card"' "$HERE/report.html" || true)"
+  if [[ "$n" != "53" ]]; then
+    echo "    ✗ report.html 只有 $n 张卡片（应为 53）"
+    exit 1
+  fi
+  echo "    ✓ report.html 53 张卡片"
   echo "==> 全部校验通过"
 }
 
