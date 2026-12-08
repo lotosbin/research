@@ -1,0 +1,109 @@
+<section id="mechanism">
+  <div class="wrap">
+    <h2>04 / 验证机制：这套东西到底在检查什么</h2>
+
+    <p>六个项目共用同一套「三层 + 一独立内核」的验证架构。要读懂任何一个项目，先要理解这个架构。</p>
+
+    <h3>四层结构</h3>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>层</th><th>文件</th><th>信任状态</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>陈述层</strong></td>
+            <td><code>Statement.lean</code> / <code>Challenge.lean</code></td>
+            <td><span class="badge h">可信</span></td>
+            <td>只 <code>import Mathlib</code>，只含定义与定理陈述（<code>:= by sorry</code>），<strong>不 import 任何被证明的库</strong>。这是「问题的正式表述」。</td>
+          </tr>
+          <tr>
+            <td><strong>证明层</strong></td>
+            <td><code>Solution.lean</code> + 库目录（<code>Zeta23/</code>、<code>proof/</code>、<code>Paper/</code>、<code>Minimal/</code>…）</td>
+            <td><span class="badge l">不可信</span></td>
+            <td>给出真正的证明，可以随便写——<strong>它的可信度要靠 Comparator 换来的</strong>。</td>
+          </tr>
+          <tr>
+            <td><strong>比对器</strong></td>
+            <td><code>comparator*.json</code></td>
+            <td><span class="badge n">工具</span></td>
+            <td>检查「Solution 证的东西的类型，恰好是 Challenge 声明的东西的类型」，并限制只许用 Lean 的三条标准公理。</td>
+          </tr>
+          <tr>
+            <td><strong>独立内核</strong></td>
+            <td><code>nanoda</code>（Rust 写的 Lean 内核）</td>
+            <td><span class="badge n">工具</span></td>
+            <td>用<strong>另一套独立实现</strong>的的内核重放证明，排除 Lean 内核自身的 bug。配 landrun 沙箱防逃逸。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>被允许的公理</h3>
+    <p>六个项目的 comparator 配置里，允许的公理集合完全一致：</p>
+    <div class="display"><code>propext</code>&nbsp;&nbsp;&nbsp;<code>Classical.choice</code>&nbsp;&nbsp;&nbsp;<code>Quot.sound</code></div>
+    <p>这是 Lean 4 的三条标准公理（外延性、选择公理、商 soundness），不是任何项目自加的。<strong>这一点非常关键</strong>：它意味着「证明里没有偷偷假设结论」，也意味着<strong>没有引入任何非标准的假设</strong>——比如「假设 RH 成立」这种偷懒做法在这个架构里是做不到的。</p>
+
+    <div class="callout co-key">
+      <span class="ct">唯一被反复强调的边界</span>
+      <p>六份 README 里都有一段结构相同的话，大意是：</p>
+      <blockquote>
+        <p>“Lean checks the proofs, but no machine checks that this file says what the paper says.”</p>
+        <cite>eth/README.md:22 · vp-vnp/README.md:15 · isp/README.md（同类表述）</cite>
+      </blockquote>
+      <p>所以每次遇到「形式化证明了某定理」的说法，正确的读法是：<strong>有一个形式化的命题 P，且 P 被机器证明了；至于 P 与论文的命题 Q 是不是同一句话，不在机器的管辖范围内。</strong></p>
+    </div>
+
+    <h3>zeta23 的额外一层：Palomar 与「一行主题一个配置」</h3>
+    <p>只有 <code>zeta23</code> 做了完整的 Palomar 提交准备，这使它的可信度结构最清楚，也暴露了整个架构最微妙的一个角。</p>
+
+    <ul>
+      <li><strong><code>formalization.yaml</code></strong>：<code>review.status: author-verified</code>，<code>review.note</code> 写明论文由人类解析数论专家审阅并背书、该专家还独立产出了主结果的浓缩证明；<code>review.scope</code> 同时诚实标注「journal peer review 尚未进行」。</li>
+      <li><strong>可陈述层是<em>字符级内联</em>的</strong>：<code>ChallengeDeps.lean</code>（15 个纯 Mathlib 定义）被<strong>逐字符</strong>内联进 <code>Challenge.lean</code>，确保可信层不依赖库里的任何东西——只要这个文件本身是 Mathlib 的合法程序，可信层就自动自洽。</li>
+      <li><strong>入场的门槛是写死的</strong>：一条陈述只有在它委托的 <code>Zeta23</code> 定理 <code>sorry</code>-free、且 <code>#print axioms</code> 输出恰好是那三条标准公理时，才允许进入 challenge 文件。</li>
+      <li><strong>提交给 Palomar 的是 <code>comparator.json</code>（17 条）</strong>；<code>comparator-xiprime.json</code>（ξ′ 主题 6 条）<strong>不提交</strong>。</li>
+    </ul>
+
+    <h4>AUDIT.md 里的硬数据</h4>
+    <p><code>zeta23/AUDIT.md</code>（277 行）是六个项目里唯一的审计文档，它给出了最具体的信息：</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>项目</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr><td><code>lake build</code></td><td>成功，9,016 jobs（含 Mathlib 依赖闭包）</td></tr>
+          <tr><td><code>sorry</code> 警告</td><td>只来自可信陈述文件（<code>Challenge.lean</code>:17 与 <code>Challenge/XiPrime.lean</code>:6）</td></tr>
+          <tr><td><code>axiom</code> 声明</td><td>0 个</td></tr>
+          <tr><td><code>#print axioms</code></td><td>23 行输出全部为 <code>[propext, Classical.choice, Quot.sound]</code>（PairCeiling 两个刻意例外：<code>LawN256_check</code> 只有 <code>[propext]</code>，<code>LawN256_edge</code> 无公理）</td></tr>
+          <tr><td>Comparator（早期 revision）</td><td><code>config.json</code> 220s、<code>config-multiplicity.json</code> 209s、<code>config-xiprime.json</code> 214s——<strong>但当时 landrun 是 pass-through 桩、<code>enable_nanoda</code> 为 false</strong></td></tr>
+          <tr><td>Comparator（后续 revision）</td><td>真 landrun 沙箱 + nanoda 开启：<code>config.json</code> 299s、<code>config-xiprime.json</code> 301s</td></tr>
+          <tr><td>独立复现</td><td>有第二方在另一台机器上独立重跑通过</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <blockquote>
+      <p>“A fully sandboxed run with nanoda enabled, on an era-matched comparator build, remains the authoritative check.”</p>
+      <cite>zeta23/AUDIT.md</cite>
+    </blockquote>
+
+    <div class="callout co-warn">
+      <span class="ct">注意「revision 早于工具就绪」这件事</span>
+      <p>AUDIT.md 诚实地记录了：最早那轮 Comparator 通过时，<strong>沙箱是桩、nanoda 是关的</strong>——也就是说「第一次跑绿」并不意味着「在真沙箱 + 独立内核下跑绿」。作者把后一轮列为权威检查。这种写法值得肯定，也提醒读者：<strong>读一个「验证通过」的声明时，要问清楚那次验证用的是哪个工具版本</strong>。</p>
+    </div>
+
+    <h3>唯一一处「信任完全落在机器之外」的地方</h3>
+    <p><code>zeta23</code> 的 <code>PairCeiling</code> 模块有一处显示假设 <code>EnclOK</code>：256 个整数区间包络，来自 <strong>Lean 之外</strong>的区间算术，证书的 sha256 是 <code>cc3de9917db4d14d844630a4e97dda8387fd6e257e52b6967f430b8914584eb8</code>。区间之后的一切（包括 255 条形如 $|256\,S(j) - j| \le 3\times10^{-40}$ 的不等式、$|D(1)| \le 0.82395317$、以及所有边界项的符号）都由 <code>decide</code> 在内核里检查。</p>
+
+    <p>第三方 issue #14（<code>wozniczko-wq</code>，2026-08-20）把这个问题挑得很准，值得原文引用其判断：</p>
+    <blockquote>
+      <p>“I am not suggesting the enclosures are wrong, and the paper discloses the limitation. The gap is between the disclosure and a third party's ability to act on it.”</p>
+      <cite>anthropics/formal-math#14</cite>
+    </blockquote>
+    <p>他的具体反驳是：仓库根<strong>没有</strong>区间算术的脚本、工具或数据文件，README 只给证书摘要不给路径，AUDIT.md 也没说明审计者该跑什么。而 <code>NumericCert.lean</code> 自己写明：区间算术在 Lean 之外、「are a displayed hypothesis」。</p>
+
+    <div class="callout co-risk">
+      <span class="ct">这条缺口的性质</span>
+      <p>它<strong>不是</strong>「形式化里藏了个假设」——假设是显式写出来的，位置清楚。<strong>它是「这个假设的证书没有随仓库分发」</strong>，所以第三方无法独立验证它。一个显式但不可核查的假设，与一个隐藏的假设相比，差别很大，但差别有限。</p>
+    </div>
+  </div>
+</section>

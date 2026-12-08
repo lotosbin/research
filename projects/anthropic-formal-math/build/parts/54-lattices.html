@@ -1,0 +1,136 @@
+<section id="lattices">
+  <div class="wrap">
+    <h2>09 / 项目五：lattices<span class="h2sub">四篇格密码论文，385 条机器检查的定理</span></h2>
+
+    <div class="proj">
+      <header>
+        <div class="ptitle"><span class="idx">05</span><span class="name">lattices</span><span class="slug">Quasi-polynomial quantum algorithms for lattice problems · 4 篇 / 541 页</span></div>
+        <div class="pillrow">
+          <span class="badge h">AI 发现 + AI 形式化</span>
+          <span class="badge m">385 条定理 · 全项目最大</span>
+          <span class="badge x">不提交 Palomar</span>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">四篇论文，541 页，主张：在任意秩的积分格上采样离散高斯（宽度低至 <span class="math">O(\sqrt{m})</span>），由它得到一系列「星系级」的拟多项式量子算法——包括对幂次分圆环上的模格以维数的线性因子逼近 SVP/SIVP/CVP，并给出 search SVP → LWE、SIVP ↔ LWE 的量子归约。<strong>894,633 行</strong> Lean 形式化，<strong>385 条</strong>机器检查的定理。</p>
+
+        <div class="callout co-note">
+          <span class="ct">先解释「galactic」这个词</span>
+          <p>它<strong>不是</strong>比拟多项式更大的一档复杂度类，而是工程性称呼。论文 1 第 13 页原文：「The algorithms are galactic, that is, asymptotically fast but too slow for inputs of realistic size; in particular, they are not practical for the parameter sets of cryptographic standards.」同页举例：秩 <span class="math">m=1024</span>、对偶范数界 <span class="math">12m</span> 时，Theorem 5.2 的电路每次执行要准备约 <span class="math">2^{840}</span> 份 class state。</p>
+        </div>
+
+        <h3>四篇论文各自做了什么</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>论文</th><th>核心结果</th><th class="num">页</th><th class="num">主 / 进一步陈述</th></tr></thead>
+            <tbody>
+              <tr><td>1 · Quasi-polynomial quantum algorithms</td><td>任意秩积分格对偶上的离散高斯采样（宽度可低至 <span class="math">O(\sqrt m)</span>）；求 <span class="math">\mathbb{Z}^m</span> 任意旋转的正交归一基；把格分解为不可分解正交直和项；幂次分圆环上模格的 SVP/SIVP/CVP 线性因子逼近；解随机 Module-LWE 与 NTRU 最密秩一子模</td><td class="num">283</td><td class="num">81 / 104</td></tr>
+              <tr><td>2 · Search SVP → SIS / LWE</td><td>把 Ajtai 与 Regev 迭代<strong>延伸到平滑参数以下</strong>的宽度；回答 Lyubashevsky–Micciancio 关于能否把密码学建立在 search SVP/CVP 最坏情形难度上的提问</td><td class="num">114</td><td class="num">24 / 35</td></tr>
+              <tr><td>3 · 对偶攻击的逆命题</td><td>给定区分 <span class="math">τ</span> 宽高斯噪声与均匀分布的电路，量子算法找到范数 <span class="math">\tilde O(\sqrt n)/τ</span> 的非零对偶向量；把 SIVP → LWE 归约的因子从 <span class="math">1/α</span> 降到 <span class="math">α^{-1/2}</span> 乘多项式因子</td><td class="num">95</td><td class="num">19 / 35</td></tr>
+              <tr><td>4 · GapSVP → decision LWE</td><td>两条<strong>经典</strong>自适应归约，因子 <span class="math">\tilde O(knα^{-1/k})</span>；改进已发表的经典 <span class="math">\tilde O(n^2)</span>（Peikert）与量子 <span class="math">\tilde O(n^{1.5})</span>（Regev）</td><td class="num">49</td><td class="num">8 / 16</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>它到底证了什么：一条陈述逐字看</h3>
+        <p>README 直接给了 <code>ModuleLWETheorem</code> 的 Lean 源码（源文在 <code>PaperDefs/P01/Cases.lean:494-499</code>）：</p>
+        <pre><code class="language-lean">def ModuleLWETheorem : Prop :=
+  ∃ program : QuantumProgram, ∃ c : ℕ, ∀ rank ≥ (1 : ℕ),
+    ∀ᶠ n : ℕ in largePowersOfTwo, ∀ noise ≥ 1,
+    ∀ q ∈ Set.Icc (11 * rank * noise ^ 2 * n) (2 ^ n),
+      ForAllButFraction (2 ^ (-(n : ℝ) / (240 * rank)))
+        fun A : Fin rank → Fin rank → Fin n → Fin q =>
+          program.SolvesEveryInstance (moduleLWE A noise) (told := [n, rank, rank])
+            (time := 2 ^ (c * rank ^ 8 * n.log2 ^ 2))</code></pre>
+        <p>逐句拆开：</p>
+        <ul>
+          <li><code>∃ program, ∃ c</code>：程序与常数<strong>在一切尺寸、输入之前选定</strong>——这是 README 反复强调的「programs are chosen before sizes and inputs」。</li>
+          <li><code>∀ᶠ n in largePowersOfTwo</code>：<strong>不是「对所有 n」，而是「对一切充分大的 2 的幂」</strong>。<code>largePowersOfTwo</code> 定义于 <code>Cases.lean:86</code>，是 <code>Filter.atTop.map (2 ^ ·)</code>。这个量词形式值得留意——它是过滤子语义，不是全称。</li>
+          <li><code>q ∈ Icc (11·rank·noise²·n) (2ⁿ)</code>：模数下界多项式量、上界指数量。</li>
+          <li><code>ForAllButFraction (2^(-n/(240·rank)))</code>：<strong>除至多这个比例</strong>的实例外都成立，比例随 n 指数衰减（可忽略）。</li>
+          <li><code>SolvesEveryInstance</code>：每个实例上以 ≥ 2/3 概率在时限内求出 secret。</li>
+          <li><code>time := 2^(c·rank⁸·n.log2²)</code>：对每个<strong>固定 rank</strong> 是关于 n 的拟多项式；但 <span class="math">rank⁸</span> 在指数上，故对 rank 的依赖极差。这正是「galactic」的量化来源。</li>
+        </ul>
+
+        <h3>规模：为什么它比另外五个加起来还大</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>目录</th><th>作用</th><th class="num">文件</th><th class="num">行</th></tr></thead>
+            <tbody>
+              <tr><td><code>CryptoDefs/</code></td><td>量子 word RAM 机器、资源、问题定义</td><td class="num">7</td><td class="num">1,035</td></tr>
+              <tr><td><code>ConsistencyDefs/</code></td><td>图灵机、电路、复杂度类</td><td class="num">6</td><td class="num">367</td></tr>
+              <tr><td><code>PaperDefs/</code></td><td>132 条主定理</td><td class="num">17</td><td class="num">6,717</td></tr>
+              <tr><td><code>PaperDetails/</code></td><td>190 条进一步陈述</td><td class="num">169</td><td class="num">13,892</td></tr>
+              <tr><td><code>Challenge/</code></td><td>每条陈述一条 <code>theorem</code> + <code>sorry</code></td><td class="num">3</td><td class="num">1,217</td></tr>
+              <tr><td><code>Solution/</code></td><td>import 证明，自身不加东西</td><td class="num">3</td><td class="num">84</td></tr>
+              <tr><td><code>proof/</code></td><td>Crypto / CryptoConsistency / QLStatement / QL / CryptoMeta / QLMeta</td><td class="num">4,118</td><td class="num">870,854</td></tr>
+              <tr><td><code>scripts/</code></td><td><code>PrintAxioms.lean</code></td><td class="num">1</td><td class="num">406</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>陈述层只有 22,000 行，<strong>证明层 870,854 行，占 97%</strong>。<code>proof/</code> 内部再分：<code>QL/</code> 3,187 文件 / 751,671 行、<code>QLStatement/</code> 564 / 65,679、<code>Crypto/</code> 246 / 38,816、<code>CryptoConsistency/</code> 105 / 12,713、<code>QLMeta/</code> 7 / 901、<code>CryptoMeta/</code> 3 / 956。</p>
+
+        <div class="callout co-key">
+          <span class="ct">规模为什么这么大：一个设计选择</span>
+          <p>README 第 20 行：「They assume no conjecture and no published theorem: the cited results that the proofs use are <strong>formalized as well, with their proofs</strong>.」被引结果不当黑箱假设，而是<strong>连同证明一起形式化</strong>。这显著降低了「借来的引理有误」这一常见风险——但也意味着 <code>proof/QL/Cited/</code> 与 <code>proof/QLStatement/Cited/</code> 承担了巨额额外工作量。这大概是 lattices 规模远超其他五个项目的主要原因。</p>
+        </div>
+
+        <h3>385 条定理是怎么数出来的</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">132</div><div class="k">主定理（PaperDefs/）</div></div>
+          <div class="kpi"><div class="v">190</div><div class="k">进一步陈述（PaperDetails/）</div></div>
+          <div class="kpi"><div class="v">63</div><div class="k">机器定理（Challenge/Machine.lean）</div></div>
+        </div>
+        <p>合计 385。交叉验证：三份 Comparator 配置的 <code>theorem_names</code> 分别为 <strong>63 / 185 / 137</strong>，63+185+137 = 385，且 185+137 = 322 = 132+190——两套账对得上。</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Comparator 配置</th><th class="num">陈述数</th><th class="num">耗时</th><th>备注</th></tr></thead>
+            <tbody>
+              <tr><td><code>comparator-machine.json</code></td><td class="num">63</td><td class="num">约 5 分钟</td><td>机器定义标准 P / BPP / PSPACE / BQP 等</td></tr>
+              <tr><td><code>comparator-paper1.json</code></td><td class="num">185</td><td class="num">约 60 分钟</td><td>论文 1（最大的一份）</td></tr>
+              <tr><td><code>comparator-papers2to4.json</code></td><td class="num">137</td><td class="num">约 40 分钟</td><td>论文 2/3/4 合并</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>三份配置都是 <code>permitted_axioms = ["propext","Quot.sound","Classical.choice"]</code>、<code>enable_nanoda = true</code>，峰值内存最高 <strong>14 GB</strong>。构建本身：<code>lake build</code> 约<strong>一个多小时</strong>、<strong>12 核</strong>、<strong>12 GB 内存</strong>、<strong>21 GB 磁盘</strong>。</p>
+
+        <h3>信任缺口：一句话，但很关键</h3>
+        <blockquote>
+          <p>“<strong>What a reader has to trust:</strong> the statements and the definitions that they use (CryptoDefs/, PaperDefs/, PaperDetails/, ConsistencyDefs/, Mathlib), Challenge/, the configuration files, and the checkers … That the statements say what the papers say is for the reader to judge; <strong>AI readers have compared them with the text</strong>.”</p>
+          <cite>lattices/README.md:60</cite>
+        </blockquote>
+        <p>这句话把四个项目共有的缺口说得最坦白：<strong>陈述层（约 22,000 行定义与命题）是读者必须信任的部分，而它与论文文字是否一致，由 AI 读者比对过，不是内核保证的。</strong>内核只保证「<code>Solution/</code> 证明了 <code>Challenge/</code> 里写下的那些命题，且只依赖三公理」。</p>
+        <p>而这个项目<strong>没有走 Palomar 自动接受流程</strong>——父仓库 README 第 14 行原文：「<code>lattices/</code> is not submitted to Palomar for now. It has no <code>formalization.yaml</code>, and CI verifies it only in a manual run (<code>workflow_dispatch</code>, projects = <code>lattices</code>), at tool pins of its own (<code>.github/pins/lattices.env</code>).」本快照确认：根目录<strong>无</strong> <code>formalization.yaml</code>、<strong>无</strong> <code>.github/</code>，<strong>有</strong> <code>lean-toolchain</code>（v4.34.1）。</p>
+        <p>这意味着它的机器检查权威性<strong>门槛与其他提交 Palomar 的项目不同</strong>：验证由人工 <code>workflow_dispatch</code> 触发，工具版本 pin 在自己的一份文件里，读者需自行评估。CI 实跑记录显示：run <code>46534464019</code>（2026-11-30 23:12 workflow_dispatch）的四个 job 全绿——build 跑到次日 01:48、comparator-paper1 到 01:44、comparator-papers2to4 到 00:54、comparator-machine 到 23:22。</p>
+
+        <h3>作者自己列的偏离，共七节</h3>
+        <p><code>docs/departures.md</code>（44 行）把陈述与论文的差异逐条列出，这是六项目里最系统的「自曝」文档之一：</p>
+        <div class="kv">
+          <div class="row"><span class="kk">时间</span><span class="vv">陈述按 <code>CryptoDefs/</code> 的机器<strong>步数</strong>计数，而论文 1 按<strong>位运算与门</strong>计数；论文 1 的显式指数在陈述里改写为步数（故某些界差对数因子）</span></div>
+          <div class="row"><span class="kk">算法</span><span class="vv"><code>PaperDefs/</code> 只陈述「存在具有印刷性质与界的程序」；「显式程序遵循印刷算法」写在 <code>proof/QLStatement/</code>，指它<strong>按顺序记录印刷值、做印刷调用与随机选择，其间的工作未被固定</strong>——不是逐条代码等价</span></div>
+          <div class="row"><span class="kk">被引子程序</span><span class="vv">论文引用了任务却没给算法的场合（Hermite 标准形、多项式根、从随机比特采样），改用<strong>作者自研方法</strong>；[RSD24] 的逆向 Minkowski 定理改由 [LRR26] 的证明得到</span></div>
+          <div class="row"><span class="kk">门集 / 输入 / 常数</span><span class="vv">程序跑在 X、H、S、T、CNOT、Toffoli 上；实数以有理数或有限位小数表示；每条陈述有各自常数，「充分大」在显式程序里有明确值（<strong>有些非常大</strong>）</span></div>
+          <div class="row"><span class="kk">未形式化</span><span class="vv">论文 1 的 Remark 25.20（开放问题）、论文 4 的 Remark 6.4（heuristic）、证明纲要与文献比较</span></div>
+        </div>
+        <p>其中「<strong>自研子程序替代</strong>」这一条最值得留意：它意味着证明路径可能与论文原证明不同。也就是说，即使论文某处论证有问题，形式化也可能因为走了另一条路而依然通过——反过来，形式化通过也不代表论文那一行推导是对的。</p>
+        <p>另有一条必须强调的：<strong>这些算法对 ML-KEM / ML-DSA 的实际参数不可用</strong>（README 第 40 行：「The results are asymptotic, and the algorithms are not practical for the parameter sets of ML-KEM and ML-DSA.」）。<code>MLKEMLike.*</code>、<code>MLDSALike.*</code> 只说明对<strong>把标准参数族外推到极大 n</strong> 的渐近族存在量子攻击。不要让这条结果被误读成「实用格密码被攻破」。</p>
+
+        <h3>第三方：一个把上界收紧 4 个数量级的 issue</h3>
+        <p>issue <strong>#70</strong>（<code>ad3002</code> / Aleksey Komissarov，2026-12-01）是这个项目收到的最实质的第三方贡献。他指出 lattices（commit <code>487d559</code>）里 <code>PaperDefs/P01/Cases.lean</code> 的 <code>ModuleSISTheorem</code>（:461）与 <code>ModuleLWETheorem</code>（:495）时间上界 <span class="math">2^{c\cdot rank^8\cdot n\log_2^2 n}</span> 可以收紧到 <span class="math">2^{c\cdot rank^4\cdot n\log_2^2 n}</span>——<strong>把 rank 的指数从 8 降到 4</strong>。</p>
+        <p>追踪路径很清楚：沿 <code>QL/Minimal/ModuleSIS.lean</code> → <code>QL/Minimal/ToldDegree.lean:50</code>（<code>levelAll_shape_le</code>），<code>Theorem_Da</code> / <code>shape_pow</code> 的预算指数是 <span class="math">(s^2 a + s^4)^2</span>（<code>QL/P01/Oracle/GivenSolver.lean:29</code>），在 <code>levelAll_pow_le</code> 里先被松弛成 <span class="math">s^2 a + s^4 ≤ 2s^4 a</span> 再平方。用 <span class="math">(s^2a+s^4)^2 ≤ 2(s^4a^2 + s^8)</span> 可以直接编译通过。</p>
+        <p>他给出的五条收紧陈述在 <code>PaperDefs/P01/Rank4Compression.lean</code>：<code>QL.Minimal.moduleLWE_rank4</code>、<code>moduleLWE_from_threshold</code>、<code>moduleLWE_separated</code>、<code>moduleSIS_separated</code>、<code>moduleSIS_rank4</code>（后者把已证上界从 <span class="math">2^{O(\log^6 n)}</span> 降到 <span class="math">2^{O(\log^4 n)}</span>）。Comparator 在默认 Lean 4.34.1 内核与 nanoda 下接受 <code>comparator-rank4.json</code>（输出 <code>Your solution is okay!</code>）。他另附 <code>proof/QL/Minimal/AlgebraicAudit.lean</code> 的 9 条定理审计 Part 3，指出 dimV 松弛导致 <span class="math">(\log \dim V)^2</span> 代理膨胀 16×/9×/64÷9×，残留的 <span class="math">+O(rank^8)</span> 来自 <code>QL/P01/Boot/Slack.lean:164</code>（<code>small_le</code>，Lemma 16.7）。</p>
+        <p>这类贡献的意义不在「改进了一个常数」，而在于它<strong>证明了这个形式化是可被外部数学家真正进入的</strong>：他能定位到具体引理、指出具体松弛、写出可编译的替代，并在双内核下通过。</p>
+
+        <h3>我的判断</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">4,328</div><div class="k">.lean 文件</div></div>
+          <div class="kpi"><div class="v">894,633</div><div class="k">行</div></div>
+          <div class="kpi"><div class="v">385</div><div class="k">条机器检查的陈述</div></div>
+        </div>
+        <p>这是<strong>工程量最大、也是「形式化作为工程」最成熟</strong>的一个项目：陈述层/证明层分离干净、三份 Comparator 配置分工明确、<code>docs/departures.md</code> 逐条自曝偏离、<code>docs/INDEX.md</code>（196,998 字节）把每个编号条目映射到 Lean 位置。被引结果连证明一起形式化，这在四个 AI 项目里是唯一做到的。</p>
+        <p>它的短板有三条，都不在「证错了」而在<strong>「验的边界」</strong>：<strong>(1)</strong> 不提交 Palomar，验证靠人工触发，工具版本 pin 在项目自己的一份文件里，可复现门槛与其他项目不同；<strong>(2)</strong> 陈述忠实性由 AI 读者比对（README 自己写明的）；<strong>(3)</strong> 论文中被引而没给算法的子程序改用自研方法，故形式化证明的<strong>路径</strong>与论文原证明不完全同构。</p>
+        <p>还有一个容易被忽略的判断：这四篇论文的结论虽然听起来「威胁格密码」，但<strong>所有算法都是 galactic 的</strong>——<span class="math">2^{840}</span> 份 class state 这种量级，对任何现实参数都不可用。这也是为什么 Anthropic 在 README 里主动写了那句「not practical for the parameter sets of ML-KEM and ML-DSA」。这条结果的价值在理论（把一长串归约的因子改进并形式化），不在实践。</p>
+      </div>
+    </div>
+  </div>
+</section>

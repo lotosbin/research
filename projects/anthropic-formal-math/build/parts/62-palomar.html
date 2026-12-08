@@ -1,0 +1,100 @@
+<section id="palomar">
+  <div class="wrap">
+    <h2>14 / Palomar：谁真的被登记了<span class="h2sub">一次检索，一个反直觉的结果</span></h2>
+
+    <p>Anthropic 的 README 反复提到 Palomar——一个独立的形式化数学注册库，用自动化的 Comparator + 独立内核 + 沙箱来验收提交。五个项目带 <code>formalization.yaml</code>（lattices 除外），zeta23 的 yaml 甚至写明了完整的提交路径。所以一个自然的问题是：<strong>它们被登记了吗？</strong></p>
+
+    <div class="callout co-risk">
+      <span class="ct">检索结果（2026-12-08）</span>
+      <p><strong>Anthropic 自己的六个项目，一个都没有出现在 Palomar 注册库里。</strong></p>
+      <p>两条独立证据：<code>https://data.palomar-registry.org/repositories/anthropics/formal-math.json</code> 返回 <strong>404</strong>；检索 API <code>api/v1/results?q=anthropics formal-math</code> 返回 4 条，<strong>全部是第三方条目</strong>，没有一条的 <code>source.repository</code> 是 <code>anthropics/formal-math</code>。</p>
+    </div>
+
+    <h3>先把注册库的规模说清楚</h3>
+    <p>Palomar 的数据端点是公开的，官方 API 是 <code>https://data.palomar-registry.org/api/v1/results</code>，支持 <code>q</code> / <code>arxiv</code> / <code>msc</code> / <code>trust=all|high|qualified</code> / <code>order=updated|registered</code> / <code>from</code> / <code>to</code> / <code>id</code> / <code>cursor</code> 等参数，返回 <code>totals</code> 与最多 25 条 entries 加翻页游标。当前总量：</p>
+    <div class="kpis k3">
+      <div class="kpi"><div class="v">2,301</div><div class="k">results</div></div>
+      <div class="kpi"><div class="v">1,734</div><div class="k">projects</div></div>
+      <div class="kpi"><div class="v">200</div><div class="k">最新条目（feed / recent.json）</div></div>
+    </div>
+    <p>另可用：<code>feed.xml</code>（RSS，200 条 item）、<code>recent.json</code>、<code>/versions/{ID}.json</code>、<code>/entries/{ID}-vN.json</code>、<code>/repositories/{owner}/{repo}.json</code>、<code>/subjects/arxiv/{code}.json</code>、<code>/subjects/msc/{code}.json</code>、<code>/registration-identities/{sha256}.json</code>、<code>/schema-v3.json</code>、<code>/browse/index.json</code>。提交协议在 <code>https://submit.palomar-registry.org/llms.txt</code>。</p>
+
+    <h3>但第三方已经在引用它们了</h3>
+    <p>这是这次检索最有价值的发现：<strong>Anthropic 没提交，但别人拿它们的工作提交了</strong>。至少四条 Palomar 条目的摘要里明确写着建立在 <code>anthropics/formal-math</code> 之上：</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Palomar ID</th><th>标题 / 仓库</th><th>与 Anthropic 的关系</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>PALOMAR-2026-12-05-000022</code></td>
+            <td>A bounded operator on ℓ² with no non-trivial closed invariant subset<br><span class="tw"><code>lua-vr/invariant-subsets</code> · project_path <code>lean</code> · commit <code>878d0805…</code></span></td>
+            <td>摘要明说：「builds on the counterexample to the invariant subspace problem on ℓ² formalized in <code>anthropics/formal-math</code> (isp-hilbert-spaces)」。定理名 <code>Solution.allHypercyclic</code>、<code>Solution.onL2</code>。注意标题是「invariant <strong>subset</strong>」——它在原结果上又走了一步。</td>
+          </tr>
+          <tr>
+            <td><code>PALOMAR-2026-12-06-000030</code></td>
+            <td>A Gaussian explicit formula and Gaussian criteria for the Riemann hypothesis of a Dirichlet L-function<br><span class="tw"><code>QuantQJ/palomar-lfunction-gaussian</code> · commit <code>73b9ecfb…</code></span></td>
+            <td>摘要明说显式公式<strong>取自 zeta23 的 Lean 库</strong>并移植到 Lean 4.35.0</td>
+          </tr>
+          <tr>
+            <td><code>PALOMAR-2026-10-08-000003</code></td>
+            <td>Improved exponents for 3SUM and APSP from triangles in sparse lopsided graphs<br><span class="tw"><code>qawbecrdtey/ImprovedExponents</code> · commit <code>0725f247…</code></span></td>
+            <td>摘要明说是<strong>在 3sum-apsp 的形式化基础上</strong>分析同一算法并改动几处。定理名 <code>ImprovedExponents.threeSum_pruned</code> 等 4 条</td>
+          </tr>
+          <tr>
+            <td><code>PALOMAR-2026-12-03-000020</code></td>
+            <td>The textbook Weak ETH implies OpenAI's multitape WeakETH<br><span class="tw"><code>borkchop/weak-eth-bridge-palomar</code></span></td>
+            <td>ETH 主题的桥接条目，与 eth / OpenAI 的 SubexponentialSAT 都相关</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>另有一条不引用代码但提到事件的：<code>PALOMAR-2026-12-07-000002</code>「Transitive operators on classical Banach spaces…」，摘要里提到「the counterexample to the invariant subspace problem on ℓ² announced by Anthropic on 2 December 2026, <strong>which is not yet refereed</strong>」。</p>
+
+    <div class="callout co-key">
+      <span class="ct">这个格局说明了什么</span>
+      <p><strong>「未注册」不等于「未被采用」。</strong>Palomar 的 <code>/repositories/anthropics/formal-math.json</code> 是 404——即 Anthropic 从未作为提交方出现；但注册库里已经有四个项目在别人的名下被登记。<strong>形式化在事实上被当成了公共基础设施，而提交与验收这一层被第三方代劳了。</strong></p>
+      <p>这也解释了为什么 zeta23 的 <code>formalization.yaml</code> 写得像一份「提交说明书」而不是「已提交证明」：<code>review.status</code> 只是 <code>author-verified</code>，<code>review.scope</code> 明确写「journal peer review 尚未进行」，提交方式是「用完整 40 位 commit SHA，经 <code>submit.palomar-registry.org</code> 提交，selected project 为 <code>zeta23</code>，配置路径 <code>zeta23/comparator.json</code>」——<strong>这是流程说明，不是登记记录。</strong></p>
+    </div>
+
+    <h3>「提交 Palomar」到底承诺了什么</h3>
+    <p>为了让「提交 vs 不提交」这个区别有意义，先要说清 Palomar 的验收门槛。按仓库根 README 的描述，一个项目要通过需要：</p>
+    <div class="kv">
+      <div class="row"><span class="kk">① 构建</span><span class="vv"><code>lake build</code> 成功，且 <code>sorry</code> 只出现在可信的陈述文件里</span></div>
+      <div class="row"><span class="kk">② Comparator</span><span class="vv"><code>leanprover/comparator</code> 比对 <code>Challenge</code> 与 <code>Solution</code> 的陈述是否一致</span></div>
+      <div class="row"><span class="kk">③ 独立导出</span><span class="vv">用<strong>工具链匹配</strong>的 <code>lean4export</code> 导出证明</span></div>
+      <div class="row"><span class="kk">④ 第二内核</span><span class="vv">在独立编写的 <code>nanoda</code> 内核里重放，不依赖 Lean 自己的内核</span></div>
+      <div class="row"><span class="kk">⑤ 沙箱</span><span class="vv">在 <code>landrun</code> 沙箱里运行</span></div>
+      <div class="row"><span class="kk">⑥ 通过判据</span><span class="vv">对项目声明的<strong>每一个</strong> comparator 配置都打印 <code>Your solution is okay!</code></span></div>
+    </div>
+    <p>所以「提交 Palomar」意味着<strong>接受了一个外部可重放的验收流程</strong>，而不只是自己跑了一遍。这解释了为什么 zeta23 的 <code>AUDIT.md</code> 会那样在意一件事：早期的 comparator 运行「landrun 是 pass-through 桩、<code>enable_nanoda</code> 为 false」——那样的运行<strong>不算数</strong>，所以后续 revision 重做到了真正的沙箱 + nanoda（<code>config.json</code> 299 秒、<code>config-xiprime.json</code> 301 秒）。AUDIT.md 自己的结论是：「A fully sandboxed run with nanoda enabled, on an era-matched comparator build, remains the authoritative check.」</p>
+
+    <h3>lattices 为什么不提交</h3>
+    <p>父仓库 README 第 14 行的原文已经说得很清楚：</p>
+    <blockquote>
+      <p>“<code>lattices/</code> is not submitted to Palomar for now. It has no <code>formalization.yaml</code>, and CI verifies it only in a manual run (<code>workflow_dispatch</code>, projects = <code>lattices</code>), at tool pins of its own (<code>.github/pins/lattices.env</code>).</p>
+      <cite>根 README.md:14</cite>
+    </blockquote>
+    <p>三个具体后果：<strong>(1)</strong> 没有 <code>formalization.yaml</code>，就没有 Palomar 的元数据与验收流程；<strong>(2)</strong> CI 只在人工 <code>workflow_dispatch</code> 时跑，PR 与 main push 都不会自动验证它；<strong>(3)</strong> 工具版本 pin 在自己的 <code>.github/pins/lattices.env</code>，而不是注册表的 pin。</p>
+    <p>为什么？仓库没给理由，但从规模可以推测：<code>lake build</code> 一个多小时 / 12 核 / 12 GB / 21 GB 磁盘，三份 Comparator 配置 60/40/5 分钟、峰值 14 GB——<strong>这是六个项目里唯一一个「验收成本本身就很贵」的项目</strong>。Palomar 的验收需要外部重放，而这个规模的重放对注册库是负担。</p>
+    <p>这个推测的代价是：<strong>lattices 是六个里结论最技术、陈述最多（385 条）的一个，而它恰好是唯一一个没有走外部验收流程的。</strong></p>
+
+    <div class="callout co-warn">
+      <span class="ct">一个必须说清的时间点</span>
+      <p>本节的检索时间是<strong>2026-12-08</strong>。仓库最后一次 push 是 2026-12-02，Palomar 的 <code>feed.xml</code> 的 <code>lastBuildDate</code> 是 2026-12-08 02:05 UTC。所以「未登记」这个结论<strong>只对这一刻成立</strong>——提交可能是排队中，也可能在之后发生。<strong>读者若在更晚的时间读这份报告，应当自己重跑一次检索。</strong></p>
+    </div>
+
+    <h3>怎么自己查</h3>
+    <p>三条命令就够，不需要 API key：</p>
+    <pre><code class="language-bash"># 1. 有没有以这个仓库名义登记的
+curl -s -o /dev/null -w "%{http_code}\n" \
+  https://data.palomar-registry.org/repositories/anthropics/formal-math.json
+
+# 2. 全文检索（返回 totals 与最多 25 条 entries）
+curl -s 'https://data.palomar-registry.org/api/v1/results?q=anthropics%20formal-math' \
+  | head -c 2000
+
+# 3. 最近 200 条，看有没有新条目提到它
+curl -s https://data.palomar-registry.org/recent.json | head -c 2000</code></pre>
+    <p>第 1 条返回 <code>404</code>、第 2 条返回的 4 条全是第三方仓库——这就是本节结论的证据。</p>
+  </div>
+</section>

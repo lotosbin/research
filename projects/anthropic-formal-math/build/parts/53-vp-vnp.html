@@ -1,0 +1,134 @@
+<section id="vp-vnp">
+  <div class="wrap">
+    <h2>08 / 项目四：vp-vnp<span class="h2sub">VP ≠ VNP，在每个域上</span></h2>
+
+    <div class="proj">
+      <header>
+        <div class="ptitle"><span class="idx">04</span><span class="name">vp-vnp</span><span class="slug">VP ≠ VNP over every field · 70 页</span></div>
+        <div class="pillrow">
+          <span class="badge h">AI 发现 + AI 形式化</span>
+          <span class="badge l">「没有人类数学家检查过这个证明」</span>
+          <span class="badge m">不解决 P vs NP</span>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">论文主张：对每个域，Hamiltonian cycle 多项式的电路、以及特征 ≠ 2 时 permanent 的电路，对所有足够大的 m 都需要多于 <span class="math">m^{c(\log m)^{1/3}}</span> 个门；近似电路同样成立。因此 VP 是 VNP 的真子集，且 VNP 不包含于 VP 的闭包。<strong>72,932 行</strong> Lean 形式化。</p>
+
+        <h3>它到底证了什么</h3>
+        <p><code>Statement.lean</code>（98 行，唯一 import 是 Mathlib）。核心定义都很短：</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Lean 名</th><th>内容</th></tr></thead>
+            <tbody>
+              <tr><td><code>Computes f s</code></td><td>f 有至多 s 个门的算术电路：存在序列 <code>l : ℕ → MvPolynomial V R</code>，每个 <code>l k</code> 是变量、常数、或两个更早项的和/积，某个 <code>k &lt; s</code> 使 <code>l k = f</code>。<strong>变量与常数都算门</strong></td></tr>
+              <tr><td><code>perm F m</code></td><td><span class="math">\sum_{\sigma} \prod_i X_{(\sigma i, i)}</span> —— 通用 m×m 矩阵的 permanent</td></tr>
+              <tr><td><code>hc F m</code></td><td>所有<strong>单循环</strong>置换之和 —— Hamiltonian cycle 多项式</td></tr>
+              <tr><td><code>Beyond c m s</code></td><td><span class="math">m^{c\cdot\log_2(m)^{1/3}} &lt; s</span> —— 门数严格多于这个量</td></tr>
+              <tr><td><code>Approximates f s</code></td><td>在形式 Laurent 级数 <span class="math">k((\varepsilon))</span> 上存在电路算 <span class="math">q = f + \varepsilon g</span></td></tr>
+              <tr><td><code>VP</code> / <code>VNP</code> / <code>VPBar</code></td><td>变量数、次数、电路规模都以 n 的多项式为界；VNP 是在 r(n) 个比特上求和；VPBar 是 VP 的形式级数闭包</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p><strong>主定理的量词结构值得逐字看</strong>：</p>
+        <pre><code class="language-lean">def MainTheorem : Prop :=
+  ∃ c : ℝ, 0 &lt; c ∧ ∀ p : ℕ, ∃ m₀ : ℕ, ∀ (F : Type u) [Field F] [CharP F p], ∀ m ≥ m₀, ∀ s : ℕ,
+    (Computes (hc F m) s → Beyond c m s) ∧ (p ≠ 2 → Computes (perm F m) s → Beyond c m s)</code></pre>
+        <p>注意 <span class="math">m₀</span> 是<strong>按特征 p 逐个取</strong>，不是对全体域统一取一个。原因是收缩情形的常数依赖整数 <span class="math">μ</span>，而 <span class="math">μ</span> 随 p 变化且证明不给具体值。<span class="math">c</span> 则是<strong>绝对常数</strong>，与域、特征无关——形式化里取 <span class="math">c = 1/1600²</span>。</p>
+        <p>特征 2 那条分支的前提为假（<span class="math">p ≠ 2</span> 不成立），permanent 那条界<strong>自动平凡成立</strong>（Lean 实现里取 <code>m₀ = 0</code>）。这不是漏洞，而是对应论文的说明：特征 2 下 permanent 等于 determinant，而 determinant 有多项式规模电路，定理本就不适用于该情形。</p>
+
+        <div class="callout co-key">
+          <span class="ct">为什么这个下界足以分离 VP 与 VNP</span>
+          <p>下界写作 <span class="math">m^{c(\log m)^{1/3}}</span>，等价于 <span class="math">2^{c(\log m)^{4/3}}</span>（<code>Paper/Rate.lean:515</code> 的 <code>thm_main_form</code> 精确证明了该恒等式）。它是 <strong>quasipolynomial</strong>——超多项式，但远小于任何指数；而 permanent / HC 目前最好上界是指数级 <span class="math">2^{O(m)}</span>。VP 要求电路规模多项式有界，超多项式下界直接说明它们不在 VP 里。而 PERM 与 HC 属于 VNP（前者由 Ryser 公式，后者是 VNP-完全）——于是真包含。</p>
+        </div>
+
+        <h3>怎么证的：两种情形 + 一个共享工具</h3>
+        <p>论文把证明分成 <strong>flat case</strong> 与 <strong>contracting case</strong>，由 Theorem 2.2（<code>thm_alt</code>）保证<strong>对每个域至少一个成立</strong>。而这里有一个非常诚实的承认：</p>
+        <blockquote>
+          <p>“We do not know which of the two hypotheses holds, even over R, nor do we show that the two are mutually exclusive.”</p>
+          <cite>vp-vnp paper.txt:277</cite>
+        </blockquote>
+        <p>换句话说，<strong>证明是「二选一」式的：不知道哪条路通，但两条路都能到终点</strong>。这是这个证明结构上最特别的地方。</p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>情形</th><th>路线</th><th>得到的指数</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>平坦</strong></td>
+                <td>构造「完全网络」多项式 <span class="math">f_{k,ℓ}</span>（对完全图每条边分配 ℓ 位串再求和）；把 PERM 的电路代入得到同规模的 <span class="math">f_{k,ℓ}</span> 电路（<code>lem_fkl_perm</code>，这是平坦情形唯一用到 permanent 的地方）；用欧氏配置与 <span class="math">k^{3/2}</span> 量级的下界得 <span class="math">log L ≥ ℓk^{3/2}/16</span>，取 <span class="math">k = r², ℓ = 100r</span> 使 <span class="math">log L</span> 达 <span class="math">r⁴ = (\log m)^{4/3}</span> 量级</td>
+                <td>显式常数 <span class="math">2^{(\log m)^{4/3}/1600²}</span></td>
+              </tr>
+              <tr>
+                <td><strong>收缩</strong></td>
+                <td>「Here the argument is indirect.」Steps 1–3 先不用电路与 permanent 证明：任意带权非确定程序的计算可切成短片段并被快速程序列出；Step 4 是切割定理；Step 5 假设 PERM 有 <span class="math">v^a</span> 门电路，代入得到 Φ 的电路，再看电路内部得到「accelerator」，最后<strong>用对角化论证否定其存在</strong>（取 <span class="math">V = 1 + V</span> 矛盾）</td>
+                <td><span class="math">2^{c(\log m)^2/\log\log m}</span>（更强）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>几个机制性的细节：</p>
+        <ul>
+          <li><strong>permanent 只进入两处</strong>：平坦情形的 <code>lem_fkl_perm</code>，收缩情形的 <code>cor_clauses</code> / <code>lem_circuit</code>，都通过 Valiant 完全性的 clause-sum 代入。其余部分与 permanent 无关。</li>
+          <li><strong>电路也只在两处被「看内部」</strong>：<code>lem_balanced</code>（平坦，分解各门的多项式）与 <code>lem_lowdeg</code>（收缩，求低次部分）。</li>
+          <li><strong>绕开了秩方法</strong>：论文明确说「Rank methods cannot give strong lower bounds for the rank of tensors」，改用 Strassen 渐近谱的变体（spectral points）。而<strong>所用的谱点不显式，仅由佐恩引理保证存在</strong>。</li>
+          <li><strong>收缩情形只用「低次」这一个多项式性质</strong>，论证以对角化收尾——这使它对代数自然证明障碍有某种免疫，但论文没把这句话说满。</li>
+        </ul>
+
+        <h3>它不解决 P vs NP——这一点必须说清楚</h3>
+        <blockquote>
+          <p>“Algebraic circuits must work for all inputs in the field and its extensions – not just 0 and 1 – thus our superpolynomial bound does not apply to Boolean circuits.”</p>
+          <p>“We show that VP ≠ VNP over all fields, but the P vs NP problem remains open.”</p>
+          <cite>vp-vnp paper.txt:11, 30</cite>
+        </blockquote>
+        <p>算术电路要对域里<strong>所有</strong>元素及扩域正确，Boolean 电路只需对 0/1 正确。已知方向是「VP = VNP 会推出 P/poly = NP/poly」，<strong>反向蕴含未知</strong>。所以这条结果既不能被读作「P ≠ NP 的证明」，也不能被读作对 P vs NP 有任何直接结论。</p>
+
+        <h3>验证状态：三个环节，机器只管第一个</h3>
+        <p>这是全篇最需要冷静的一段。README 的原文是：</p>
+        <blockquote>
+          <p>“The result was discovered by an internal research Claude model. This folder holds the paper and its Lean 4 formalization. Both were written by AI models, and <strong>no human mathematician has checked the proof</strong>.”</p>
+          <cite>vp-vnp/README.md:5</cite>
+        </blockquote>
+        <p>论文 Appendix Q.1 说得更细：</p>
+        <blockquote>
+          <p>“Whether the statements say what is meant was judged only by AI readers. No human mathematician has checked the development, the statement file or the proofs.”</p>
+        </blockquote>
+
+        <div class="kv">
+          <div class="row"><span class="kk">① Lean 内核保证</span><span class="vv"><code>Solution.lean</code> 的 5 个定理确实推出了 <code>Statement.lean</code> 里写明的 <code>MainTheorem</code> / <code>MainTheoremApprox</code> / <code>Separation</code> / <code>SeparationClosure</code> / <code>permanent_over_real</code>，且经 Comparator + nanoda 双内核复检。<strong>这一环节风险低</strong>：<code>sorry</code> 只有 <code>Challenge.lean</code> 的 6 处，<code>axiom</code> 为 0</span></div>
+          <div class="row"><span class="kk">② 陈述忠实性</span><span class="vv"><span class="badge l">没有保证</span> <code>Statement.lean</code> 是否准确翻译了 Theorem M.3 / N.5 / Corollary M.4 / L.1，<strong>只有 AI 读者判断</strong>。若陈述被形式化成弱于论文主张的东西（比如某个量词顺序、某个边界条件被弱化），Lean 依然会成功</span></div>
+          <div class="row"><span class="kk">③ 数学正确性</span><span class="vv"><span class="badge l">没有保证</span> 论文本身的数学（两种情形假设的合理性、二选一引理、对角化）没有任何人类数学家检查</span></div>
+        </div>
+
+        <div class="callout co-risk">
+          <span class="ct">这三个环节必须分开读</span>
+          <p>形式化<strong>不降低</strong>「定理本身是错的」或「论文证明有根本漏洞」的风险。它做的事情是：把「证明有漏洞」和「陈述被弱化」这两类风险从内核验证里<strong>剥离出去</strong>，让内核只对第一类负责。于是完整表述只能是：<strong>若 <code>Statement.lean</code> 忠实于论文、且论文的数学正确，则论文的定理成立。</strong>那句「若」的形式化，不提供任何人类背书。</p>
+        </div>
+
+        <h3>第三方做了什么</h3>
+        <p>这个项目收到的最有价值的第三方工作，不是审计，而是<strong>跨仓库的交叉验证</strong>：</p>
+        <ul>
+          <li><strong>issue #64</strong>（<code>szeider</code>，2026-11-29）：把 vp-vnp（commit <code>11b6c7e</code>）323 个模块中的 319 个移植到 OpenAI 的版本（Lean 4.34.1 / Mathlib <code>d13f23b</code>），与 <code>openai/math</code>（commit <code>3344da5</code>）一起编译。移植改动 17 个文件 43 行（只是 <code>coeff d p</code> → <code>p.coeff d</code> 这类 API 变化），得到 <code>flat_every_field (K : Type) [Field K] : Paper.Flat K</code> 与 <code>perm_all_every_field</code>（<strong>没有 m₀ 阈值</strong>），Hamiltonian cycle 同样成立，逼近电路同样成立；只依赖三公理；Lean 4.35.0-rc2 下 con-ron 与 NanoDa 接受（20,364 与 21,619 个声明）。<strong>但他明确写了限制</strong>：没读两侧的 Lean 证明、没跑第二内核、收缩假设是否成立仍开放；且按他的计算，permanent 界超过平凡的 <span class="math">m²</span> 要等到 <span class="math">\log_2 m &gt; (2·1600²)^3 ≈ 1.34\times10^{20}</span>。</li>
+          <li><strong>issue #63</strong>（<code>barangaroo</code>）：在 Lean 4.33.1 + Mathlib <code>0df444a</code> 上证明 <code>Statement.Separation</code> 等价于 OpenAI 的 <code>vp_ne_vnp</code>（<code>openai/math</code> 的 <code>lean/ComparatorChallenges/VPVNP.lean</code>），只依赖三公理，Lean 4.35.0-rc2 上 con-ron 与 NanoDa 接受，附 Zenodo DOI。</li>
+          <li><strong>issue #57</strong>（<code>nousentllc</code>，2026-11-26）：<strong>提出具体的技术反驳</strong>——说 Lemma K.3（pp.56–57）的形式化子句构造会从结束标记后的位置带来额外因子（三行二元例子：显示构造给 A，子句构造给 <span class="math">A(1+X_{2,0}+X_{2,1}+X_{2,#})</span>，一位词 0 的规范码上都是 1，但开启第二行第二结束标记后有理数上分别为 1 与 2）；另说 Proposition I.1(p.50) 无支持的生成器查表可让源接受游程系数为零。</li>
+          <li><strong>issue #55</strong>（<code>iamvolshi</code>）：指出这是<strong>普遍性断言</strong>，不解决逐实例记录的情形。</li>
+          <li><strong>issue #71</strong>（<code>senft-research</code>）：批评只发布单个 commit，没有推理过程可供分块审阅。</li>
+        </ul>
+
+        <h3>70 页，真正的证明在附录</h3>
+        <p>论文正文只有导览作用（原话「This section describes the proof informally」），Appendix A–L 是实数情形的完整证明，M 推广到所有域与 HC，N 推广到近似电路，O 是 CAT(0) 空间预备，P 是术语表，Q 是 Lean 开发说明。README 直接说：「The full proof is its appendix.」</p>
+
+        <h3>我的判断</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">324</div><div class="k">.lean 文件</div></div>
+          <div class="kpi"><div class="v">72,932</div><div class="k">行</div></div>
+          <div class="kpi"><div class="v">5</div><div class="k">条机器检查的陈述</div></div>
+        </div>
+        <p>六个项目里，<strong>这条主张的「人类把关」状态是最明确地被否认的</strong>：不是「尚未检查」，而是文档主动写「没有人类数学家检查过这个证明」。这种写法值得尊重——它把风险位置标得极准。</p>
+        <p>它的可信度短板不在形式化（<code>sorry</code> 全在 <code>Challenge.lean</code>、<code>axiom</code> 为 0、双内核），而在三件事：<strong>(1)</strong> 陈述忠实性只有 AI 判断；<strong>(2)</strong> 两种情形假设哪个成立<strong>未知</strong>，且没证明互斥；<strong>(3)</strong> 有一个具体的、尚未被回应到令人满意的技术反驳（issue #57 的因子问题）。第 (3) 条尤其值得跟——如果它成立，影响的是收缩情形的一个引理，而不是整个结论，但这类局部反驳正是形式化「证明对了、陈述弱了」之外最难自动排除的东西。</p>
+        <p>另一方面，这个项目的<strong>外部生态证据是六个里最强的</strong>：两个独立的第三方仓库在另一套工具链上重证了等价或更强的陈述，都通过了双内核。这不能替代数学审阅，但它说明<strong>形式化本身是可移植、可重放的</strong>——这恰恰是「AI 写的证明」最需要的性质。</p>
+      </div>
+    </div>
+  </div>
+</section>

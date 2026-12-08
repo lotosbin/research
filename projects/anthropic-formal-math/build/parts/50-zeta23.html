@@ -1,0 +1,146 @@
+<section id="zeta23">
+  <div class="wrap">
+    <h2>05 / 项目一：zeta23<span class="h2sub">ζ 的 2/3 零点在临界线上</span></h2>
+
+    <div class="proj">
+      <header>
+        <div class="ptitle"><span class="idx">01</span><span class="name">zeta23</span><span class="slug">arXiv:2608.13637</span></div>
+        <div class="pillrow">
+          <span class="badge h">人类写数学</span>
+          <span class="badge h">专家背书</span>
+          <span class="badge h">真的提交了 Palomar</span>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">Levent Alpöge 与 Ralph Furman 的论文《More than two thirds of the zeros of the Riemann zeta function are simple and on the critical line》，由 Claude 写成 <strong>103,032 行</strong> Lean 4 / Mathlib 形式化，人类专家审阅背书。</p>
+
+        <h3>它到底证了什么</h3>
+        <p>先把符号定死（README「What is proved」给出的定义，<code>ChallengeDeps.lean</code> 里 15 个定义就是全部，无一多余）：</p>
+        <ul>
+          <li><span class="math">N(T₁,T₂)</span> —— ζ 在 <span class="math">0 &lt; Re ρ &lt; 1</span>、<span class="math">T₁ &lt; Im ρ ≤ T₂</span> 内的零点个数，<strong>计重数</strong>；</li>
+          <li><span class="math">N₀*(T₁,T₂)</span> —— 临界线 <span class="math">Re ρ = 1/2</span> 上<strong>不同</strong>零点个数；</li>
+          <li><span class="math">N₀ˢ</span> —— 在线上且<strong>单重</strong>的零点个数；</li>
+          <li><span class="math">N_d</span> —— <strong>不同</strong>零点总数（不限在线上）。</li>
+        </ul>
+        <p>所有计数函数直接由 Mathlib 的 <code>riemannZeta</code>、<code>analyticOrderAt</code>（重数）、<code>DirichletCharacter.LFunction</code> 定义。<span class="math">liminf</span> 被形式化成 ε-形式：<span class="math">∀ ε &gt; 0, ∃ T₀, ∀ T ≥ T₀, (c − ε)·N(T) ≤ X(T)</span>。</p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>仓库编号</th><th>陈述</th><th>Lean 名（<code>Challenge.lean</code>）</th></tr></thead>
+            <tbody>
+              <tr><td><strong>A</strong></td><td>至少 2/3 的零点在临界线上（dyadic 与累计两种形式）</td><td><code>two_thirds_on_critical_line</code>(<code>_cumulative</code>)</td></tr>
+              <tr><td><strong>B</strong></td><td>至少 2/3 的零点<strong>单重且在线上</strong></td><td><code>two_thirds_simple_on_critical_line</code>(<code>_cumulative</code>)</td></tr>
+              <tr><td><strong>C</strong></td><td>至少 <strong>5/6</strong> 的零点<strong>不同</strong></td><td><code>five_sixths_distinct</code>(<code>_cumulative</code>)</td></tr>
+              <tr><td><strong>D</strong></td><td>最优（Montgomery–Taylor）窗口：<span class="math">2 − 1/c₁* = 0.67250…</span>；不同零点 <span class="math">(3 − 1/c₁*)/2 = 0.83625…</span></td><td><code>montgomery_taylor_on_critical_line</code> 等 5 条</td></tr>
+              <tr><td><strong>E</strong></td><td>对每个 <span class="math">q &gt; 1</span> 的 primitive Dirichlet 特征 χ，A–D 对 <span class="math">L(s,χ)</span> 的对应版本</td><td><code>dirichlet_*</code> 系列</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tw">A–E 是仓库自己的编号；arXiv 版里 B/C 对应论文定理 A(i)/A(ii)，D 是随附的 Montgomery–Taylor 窗口改进，E 是论文定理 B，A 是论文附录 A 的旁证。<code>formalization.yaml</code> 的 <code>alignment.statements</code> 逐条记录了对应关系。</p>
+
+        <div class="callout co-key">
+          <span class="ct">「强方向」在哪</span>
+          <p>每个不等式<strong>左侧</strong>的 <span class="math">N(T₁,T₂)</span> 计重数，<strong>右侧</strong>的 <span class="math">N₀*</span>、<span class="math">N₀ˢ</span>、<span class="math">N_d</span> 计不同点。这是更难的方向——「2/3 的零点在线上」如果左边也数不同点，就弱得多。重数在这条不等式里是最难缠的东西，因为一个重零点可以在线上但不单重，于是它满足 A 却不满足 B。</p>
+        </div>
+
+        <h3>怎么证的</h3>
+        <p>历史上 Montgomery（1973）证明了「<em>猜想</em> ζ 的绝大多数零点在临界线上」，这个猜想至今未证。这篇论文做的事是<strong>无条件</strong>地给出量化比例。</p>
+        <p>核心装置是一个<strong>秩–迹不等式</strong>（§3，<code>Zeta23/LinAlg/</code>，namespace <code>RHLinalg</code>）：von Neumann 迹不等式、Sylvester 惯性定律的两个方向、Weyl 界，把「零点侧」的计数问题转化为<strong>有限维线性代数</strong>的迹/秩约束，使证书可以被有限地验证。</p>
+        <p>证明分两个侧面：</p>
+        <ul>
+          <li><strong>零点侧</strong>（<code>Zeta23/ZeroSide/</code>、<code>Tail/</code>）——块结构与尾部界（论文 §2、§6）；</li>
+          <li><strong>素数侧</strong>（<code>Zeta23/PrimeSideA/</code>、<code>PrimeSideB/</code>、<code>Poisson.lean</code>、<code>Taper/</code>）——Gram 矩阵的迹（论文 §4–5）；</li>
+          <li><strong>装配</strong>（<code>Zeta23/Assembly/</code>、<code>Main.lean</code>）——证书的装配（论文 §6）。</li>
+        </ul>
+        <p>关键在于：<strong>所需的全部解析输入都在仓库里被证明</strong>，README 明说 “Nothing is assumed”。逐项列出：</p>
+        <div class="kv">
+          <div class="row"><span class="kk">Weil 显式公式</span><span class="vv"><code>Zeta23/WeilEF/</code>、<code>ExplicitFormula*</code>（轮廓积分、Landau 引理、零点和的极限；ζ 与 primitive L 函数各一套）</span></div>
+          <div class="row"><span class="kk">Riemann–von Mangoldt</span><span class="vv"><code>Zeta23/RvM/</code>（幅角原理、经 Jensen 的 Backlund 界、局部零点计数）</span></div>
+          <div class="row"><span class="kk">Γ′/Γ 竖线估计</span><span class="vv"><code>Zeta23/GammaFacts/</code>、<code>Zeta23/Analytic/</code>（Stirling 型）</span></div>
+          <div class="row"><span class="kk">Chebyshev–Mertens</span><span class="vv"><code>Zeta23/Chebyshev.lean</code>、<code>Zeta23/FromPNTPlus/</code></span></div>
+          <div class="row"><span class="kk">Montgomery–Vaughan</span><span class="vv"><code>Zeta23/MV/</code>（广义 Hilbert 不等式）</span></div>
+        </div>
+
+        <h3>一个被记录在案的偏离</h3>
+        <p>定理 C 的 5/6，仓库是用 §3 的秩–迹不等式取参数 <span class="math">c = 3</span> 得到的（<code>Zeta23.ZeroSide.ZeroBlockData.mult_three</code>，<code>Zeta23/ZeroSide/Mult.lean</code>）；论文正文是从 Proposition 4.5(iii) 取 <code>c = 2</code> 得到的。两条路线得到同一个常数，但<strong>这不是逐字翻译</strong>。README 与 <code>formalization.yaml</code> 的 <code>fidelity.divergences</code> 都主动记了这一条。</p>
+
+        <h3>可信度分层：这是全仓最讲究的设计</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>文件</th><th>角色</th><th>可信？</th></tr></thead>
+            <tbody>
+              <tr><td><code>ChallengeDeps.lean</code></td><td>15 个 Mathlib-only 定义（计数函数与常数 <span class="math">c₁*</span>），<strong>字符级内联</strong>进 <code>Challenge.lean</code></td><td><span class="badge h">是</span> 需人读 15 个定义</td></tr>
+              <tr><td><code>Challenge.lean</code></td><td>17 条定理陈述，<code>:= by sorry</code>，只 import Mathlib</td><td><span class="badge h">是</span> 需人读</td></tr>
+              <tr><td><code>Solution.lean</code></td><td>同样 17 条，委托 <code>Zeta23</code> 库给出证明</td><td><span class="badge l">否</span> 由 Comparator 检查</td></tr>
+              <tr><td><code>comparator.json</code></td><td>17 条 + 三个允许公理——<strong>这就是提交 Palomar 的配置</strong></td><td><span class="badge n">配置</span></td></tr>
+              <tr><td><code>Challenge/XiPrime.lean</code> 等</td><td>第二主题 6 条（ξ′ 的零点），<code>comparator-xiprime.json</code></td><td><span class="badge m">不提交 Palomar</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>「字符级内联」不是修辞：<code>ChallengeDeps</code> 的定义被<strong>逐字符</strong>复制进 <code>Challenge.lean</code>，确保可信层除了 Mathlib 之外不依赖任何东西。<code>Challenge.lean</code> 的入场门槛是写死的：一条陈述只有在它委托的 <code>Zeta23</code> 定理 <code>sorry</code>-free、且 <code>#print axioms</code> 恰好输出三条标准公理时，才允许进入。</p>
+
+        <blockquote>
+          <p>“Nothing under <code>Zeta23/</code> needs to be read to know <em>what</em> is proved.”</p>
+          <cite>zeta23/README.md</cite>
+        </blockquote>
+
+        <h3>两个额外主题（都不提交 Palomar）</h3>
+        <div class="kv">
+          <div class="row"><span class="kk">ξ′ 的零点</span><span class="vv">无条件地，(T, 2T] 内 ξ′ 的零点至少 <strong>0.85838</strong> 单重且在临界线上、至少 <strong>0.92919</strong> 不同（flat 窗口；quartic 窗口 0.86864 / 0.93432）。另证：ξ′ 的所有零点都在开临界带内；Re s ≥ 1 上 Re ξ′/ξ &gt; 0。<code>Zeta23.XiPrime.xiDeriv_simple_on_line</code>（<code>Zeta23/XiPrime/Final.lean</code>）</span></div>
+          <div class="row"><span class="kk">bandwidth-one ceiling</span><span class="vv">任何 bandwidth-one 证书最多证到单零比例 <strong>0.6818287 + 2.55·10⁻⁶·(|r′(1)| + ∫|r″|)</strong>；稳定性不等式 <code>Zeta23.PairCeiling.ceiling_stability</code>（<code>Zeta23/PairCeiling/Stability.lean</code>，两次分部积分）</span></div>
+          <div class="row"><span class="kk">Lemma R 是紧的</span><span class="vv"><span class="math">2c·tr(P+Q) − ‖P+Q‖²_F = Σ_j k_c(m_j) + c²·b</span>，即该不等式只用这些量无法再改进（<code>Zeta23.ZeroSide.TightMult.lemmaR_tight</code>）</span></div>
+        </div>
+
+        <h3>唯一的机器信任缺口：<code>EnclOK</code></h3>
+        <p>bandwidth-one ceiling 的全部定理里，<strong>唯一显示的假设</strong>是 <code>EnclOK</code>：law 的 form factor <span class="math">S(j)</span>（<span class="math">j = 1…256</span>）落在 <code>LawN256.lean</code> 记录的 256 个整数区间内。这些区间是<strong>在 Lean 之外</strong>用区间算术、从精确有理证书算出的，证书 sha256 为 <code>cc3de9917db4d14d844630a4e97dda8387fd6e257e52b6967f430b8914584eb8</code>。</p>
+        <p>区间之后的一切确实在内核里：255 条 near-CUE 行不等式 <span class="math">|256·S(j) − j| ≤ 3×10⁻⁴⁰</span>（<span class="math">0 &lt; j &lt; 256</span>）、边界界 <span class="math">|D(1)| ≤ 0.82395317</span>、边项符号，全部由 <code>decide</code> 检查；解析不等式在 Lean 里证明。<strong>但入口的那个包络不在内核里。</strong></p>
+
+        <div class="callout co-risk">
+          <span class="ct">issue #14 说得比我说得准</span>
+          <blockquote>
+            <p>“I am not suggesting the enclosures are wrong, and the paper discloses the limitation. The gap is between the disclosure and a third party's ability to act on it.”</p>
+            <cite>anthropics/formal-math#14 · wozniczko-wq · 2026-08-20</cite>
+          </blockquote>
+          <p>具体事实是：仓库根<strong>只有</strong> <code>Zeta23/</code>、<code>comparator/</code> 与配置，<strong>没有</strong>区间算术的脚本、工具或数据文件；README 只给证书摘要不给路径；<code>NumericCert.lean</code> 自己写明区间算术在 Lean 之外、“are a displayed hypothesis”。issue #8 是同一件事的另一面：有人直接索要那个 <code>cert_N256_blk_b128m.json</code> 证书文件。</p>
+        </div>
+
+        <h3>审计账本：AUDIT.md 里那些不太好读的数字</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>检查</th><th>结果</th></tr></thead>
+            <tbody>
+              <tr><td><code>lake build</code></td><td>成功，9,016 jobs（含 Mathlib 依赖闭包）</td></tr>
+              <tr><td><code>axiom</code> 声明</td><td>0 个</td></tr>
+              <tr><td><code>#print axioms</code></td><td>23 行全部 <code>[propext, Classical.choice, Quot.sound]</code>；PairCeiling 两个刻意例外（<code>LawN256_check</code> 只有 <code>[propext]</code>，<code>LawN256_edge</code> 无公理）</td></tr>
+              <tr><td>Comparator 早期 revision</td><td>220s / 209s / 214s——<strong>但 landrun 是 pass-through 桩、<code>enable_nanoda</code> 为 false</strong></td></tr>
+              <tr><td>Comparator 后续 revision</td><td>真沙箱 + nanoda：<code>config.json</code> 299s、<code>config-xiprime.json</code> 301s</td></tr>
+              <tr><td>独立复现</td><td>第二方在另一台机器上重跑通过（暖 Mathlib 缓存、混合年代 comparator、假 landrun、nanoda 关、Lean 默认内核重放）</td></tr>
+              <tr><td>负例测试</td><td>comparator 测试套件 11 个项目全跑通，含全部负例（陈述不匹配、非法公理、类型不匹配、olean 篡改）都被正确拒绝</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <blockquote>
+          <p>“A fully sandboxed run with nanoda enabled, on an era-matched comparator build, remains the authoritative check.”</p>
+          <cite>zeta23/AUDIT.md</cite>
+        </blockquote>
+
+        <h3>归属：谁写了什么</h3>
+        <p>README 的原文是这句话，六个项目里只有它写得这么清楚：</p>
+        <blockquote>
+          <p>“all Lean code in this repository — <code>Zeta23/LinAlg/</code> included — was written by Claude (Anthropic)”</p>
+          <cite>zeta23/README.md · Provenance and attribution</cite>
+        </blockquote>
+        <p>论文作者 Levent Alpöge 与 Ralph Furman 写了被形式化的数学、指导了形式化、审阅了输出，<strong>没有手写任何 Lean</strong>；Eric Easley 统筹 Lean 工作。<code>Zeta23/FromPNTPlus/</code> 移植自 <a href="https://github.com/AlexKontorovich/PrimeNumberTheoremAnd">PrimeNumberTheoremAnd</a>（Apache 2.0，带归属头与上游 commit）。</p>
+
+        <h3>我的判断</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">326</div><div class="k">.lean 文件</div></div>
+          <div class="kpi"><div class="v">103,032</div><div class="k">行</div></div>
+          <div class="kpi"><div class="v">23</div><div class="k">条机器检查的陈述</div></div>
+        </div>
+        <p>这是六个项目里<strong>证据链最完整</strong>的一个：人类数学家写数学 → 人类专家独立审阅并另写一份浓缩证明 → AI 写形式化 → 双内核重放 → 有第三方在别的机器上复现 → 审计文档公开记录了工具链曾不完善的那一轮。</p>
+        <p>剩下的风险只有三条，且都不是「证明错了」：<strong>(1)</strong> <code>EnclOK</code> 的外部证书没有随仓库分发；<strong>(2)</strong> 定理 C 的常数走了一条与论文不同的路线；<strong>(3)</strong> 论文尚未经过期刊同行评审。前两条都被作者自己写在 README 与 <code>formalization.yaml</code> 里——<strong>一份知道自己哪里不完美的审计，比一份声称完美的审计可信得多</strong>。</p>
+      </div>
+    </div>
+  </div>
+</section>

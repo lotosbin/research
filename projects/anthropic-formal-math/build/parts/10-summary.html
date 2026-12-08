@@ -1,0 +1,102 @@
+<section id="summary">
+  <div class="wrap">
+    <h2>01 / 结论先行</h2>
+
+    <div class="callout co-key">
+      <span class="ct">一句话</span>
+      <p>六个项目都是<strong>真的 Lean 4 形式化</strong>——有可信陈述层、有 `sorry` 占位、有不依赖任何自定义公理的证明、有 Comparator 与独立内核 nanoda 的重放；<strong>但它们全都把同一件事留在了机器之外：陈述是否等于论文（或论文作者）想说的那句话</strong>。这一句在六个 README 里被作者自己明写出来。</p>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="v">6</div><div class="k">公开的 Lean 4 形式化项目</div></div>
+      <div class="kpi"><div class="v">555</div><div class="k">条被 Comparator 名册列出的定理陈述</div></div>
+      <div class="kpi"><div class="v">1,329,080</div><div class="k">行 Lean 代码（6,480 个 .lean 文件）</div></div>
+      <div class="kpi"><div class="v">0</div><div class="k">条 `axiom` 声明（全仓库 grep）</div></div>
+    </div>
+
+    <h3>六个项目，按可信度从高到低</h3>
+    <p>「可信度」在这里只指一件事：<em>形式化陈述与原始论文陈述之间的语义对齐，有多少独立于 AI 的第三方把关</em>。数学正确性不在此列——那需要逐篇独立复核，本文没有做到。</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>项目</th><th>数学主张</th><th>谁写</th><th>谁审</th><th>机器检查的陈述数</th><th>信任档</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td><td><code>zeta23</code></td>
+            <td>ζ 的 2/3 以上零点是单零且在临界线上；Montgomery–Taylor 窗口；Dirichlet 字符版</td>
+            <td>人类数学家写数学，<strong>Claude 写全部 Lean</strong></td>
+            <td>论文作者 Alpöge / Furman 审阅并背书（<code>author-verified</code>）</td>
+            <td>17（+ξ′ 6 条不提交）</td>
+            <td><span class="badge h">高</span></td>
+          </tr>
+          <tr>
+            <td>2</td><td><code>3sum-apsp</code></td>
+            <td>3SUM $O(n^{1.9992})$、(min,+) 乘积与 APSP $O(n^{2.99942})$</td>
+            <td>Alman–Vassilevska Williams 写论文，<strong>Lean 作者未在 README 署名</strong></td>
+            <td>论文作者审阅（<code>docs/REMARKS.md</code> 逐条列差异）</td>
+            <td>5 + 132</td>
+            <td><span class="badge h">高</span></td>
+          </tr>
+          <tr>
+            <td>3</td><td><code>eth</code></td>
+            <td><strong>存在 $2^{o(n)}$ 时间算法计数 k-CNF 满足赋值 → ETH 为假</strong></td>
+            <td>AI 模型发现并写论文与形式化</td>
+            <td>无人审阅；论文「to appear」</td>
+            <td>2（headline）+ 索引数百条</td>
+            <td><span class="badge l">低</span></td>
+          </tr>
+          <tr>
+            <td>4</td><td><code>vp-vnp</code></td>
+            <td><strong>每个域上 VP ≠ VNP，且 VNP ⊄ VP 的闭包</strong>（不解决 P vs NP）</td>
+            <td>AI 模型写论文与形式化</td>
+            <td><strong>无任何人类数学家检查过证明</strong></td>
+            <td>5</td>
+            <td><span class="badge l">低</span></td>
+          </tr>
+          <tr>
+            <td>5</td><td><code>lattices</code></td>
+            <td>四篇格问题/格密码论文的主定理（含积分格与模格的拟多项式量子算法）</td>
+            <td>AI 模型发现并写论文与形式化</td>
+            <td>无人审阅；<strong>不走 Palomar</strong>，仅人工 CI</td>
+            <td>385</td>
+            <td><span class="badge m">中</span></td>
+          </tr>
+          <tr>
+            <td>6</td><td><code>isp-hilbert-spaces</code></td>
+            <td><strong>$\ell^2$ 上存在有界算子，其闭不变子空间只有 $\{0\}$ 与 $\ell^2$ → 不变子空间问题否定回答</strong></td>
+            <td>AI 模型发现并写论文与形式化</td>
+            <td>Anthropic 研究员读过并确认论文论证</td>
+            <td>3</td>
+            <td><span class="badge m">中</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tw">信任档：<span class="badge h">高</span> = 人类作者审阅并背书；<span class="badge m">中</span> = 仅机构内部审阅或人工触发校验；<span class="badge l">低</span> = 明确无人检查，或作者自陈「无人类数学家检查过」。</p>
+
+    <h3>三条贯穿全局的判断</h3>
+
+    <div class="callout co-warn">
+      <span class="ct">判断一 · 形式化的可信度不等于结论的可信度</span>
+      <p>Lean 内核检查的是「<code>Solution.lean</code> 证明的东西，类型恰好是 <code>Challenge.lean</code> 声明的东西」。Comparator 检查的是这两层是否一致。两者都<strong>不涉及论文</strong>。六个项目里五个在 README 里明确写了这一点，例如 eth 的原话：</p>
+      <blockquote><p>“Lean checks the proofs, but no machine checks that this file says what the paper says.”</p><cite>eth/README.md:22</cite></blockquote>
+      <p>vp-vnp 说得更直接：“no human mathematician has checked the proof.”（vp-vnp/README.md:5）</p>
+    </div>
+
+    <div class="callout co-risk">
+      <span class="ct">判断二 · 三个「颠覆性」结论都落在最没有外部把关的那一档</span>
+      <p>ETH 被反驳、VP ≠ VNP、Hilbert 空间上的不变子空间问题被否定——这三件事如果成立，都会改写相应领域的教科书。三者恰好都是「AI 发现、AI 写、AI 比对、无外部审阅」（eth、vp-vnp）或「仅机构内部确认」（isp）。<strong>这不构成对它们的反驳</strong>——机器检查确实做了一件人类几代人都没做到的事——但它精确地标出了<strong>证据链最薄的位置</strong>：不是证明的每一步，而是「要证明的到底是不是那件事」。</p>
+    </div>
+
+    <div class="callout co-cool">
+      <span class="ct">判断三 · 生态已经开始替它做独立复核</span>
+      <p>发布后两个月，第三方已经在 GitHub issue 与 Palomar 注册库里留下可查的独立工作：把 eth 的核心代数恒等式在全部 4,384 个参数配置下枚举验证；把 vp-vnp 的 323 个模块中 319 个移植到 Lean 4.34.1 重新编译；证明 vp-vnp 的 <code>Statement.Separation</code> 与 OpenAI 的 <code>vp_ne_vnp</code> 等价；在 lattices 里把时间界从 $2^{c·rank^8·(\log n)^2}$ 收紧到 $2^{c·rank^4·(\log n)^2}$。这些<strong>比任何 README 都更能说明这些成果的实际状态</strong>——它们正在被当作可研究的材料，而不是结论。</p>
+    </div>
+
+    <div class="foot-note">
+      <strong>本报告的边界。</strong>全部结论基于对 2026-12-02 上游快照的<strong>静态阅读与静态审计</strong>（grep 统计、`scripts/layers.py --check` 实跑、逐文件比对）。<strong>本机没有执行 <code>lake build</code>、没有跑 Comparator、没有跑 nanoda</strong>，因此本报告<strong>不声称</strong>这些证明在本地通过了机器检查；所有关于「机器检查通过」的表述都是<strong>转述上游 README / AUDIT.md / CI 记录</strong>。数学正确性本身（常数、构造、推导）本文没有独立复核，只在必要处指出具体可查的疑点。
+    </div>
+  </div>
+</section>

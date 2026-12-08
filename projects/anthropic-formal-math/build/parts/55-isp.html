@@ -1,0 +1,152 @@
+<section id="isp">
+  <div class="wrap">
+    <h2>10 / 项目六：isp-hilbert-spaces<span class="h2sub">不变子空间问题，答否</span></h2>
+
+    <div class="proj">
+      <header>
+        <div class="ptitle"><span class="idx">06</span><span class="name">isp-hilbert-spaces</span><span class="slug">A counterexample to the invariant subspace problem on ℓ² · 5 页</span></div>
+        <div class="pillrow">
+          <span class="badge h">AI 发现 + AI 形式化</span>
+          <span class="badge m">Anthropic 研究员读了并确认论证</span>
+          <span class="badge l">5 页论文 · 3,753 行 Lean</span>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">论文主张：<span class="math">\ell^2(\mathbb{N},\mathbb{C})</span> 上存在一个有界线性算子 <span class="math">T</span>，<span class="math">\|T\| \le 1</span>，使得 <span class="math">\ell^2</span> 的每一个闭不变子空间只能是 <span class="math">\{0\}</span> 或整个空间。若成立，<strong>不变子空间问题在 Hilbert 空间上得到否定回答</strong>——一个开放了几十年的问题。<strong>3,753 行</strong> Lean 形式化。</p>
+
+        <div class="callout co-key">
+          <span class="ct">为什么这是六个里最值得先读的一个</span>
+          <p><strong>5 页论文 ↔ 3,753 行 Lean ↔ 116 行差异清单。</strong>一个人认真读一遍论文 §3–§5、扫一遍 Lean 的四处关键证明、读一遍 <code>DEVIATIONS.md</code>，可以在数小时内形成自己的判断。其余五个项目的复核成本都高出一到两个数量级（<code>lattices</code> 是 894,633 行）。<strong>如果一个否定百年难题的证明值得被独立核验，那它必须是这个。</strong></p>
+        </div>
+
+        <h3>它到底证了什么</h3>
+        <p>三个命题全在 <code>Statement.lean</code>（38 行，只 <code>import Mathlib</code>）。空间定义是 <code>abbrev L2 : Type := ↥(lp (fun _ : ℕ => ℂ) 2)</code>。</p>
+
+        <p><strong>一、<code>OnL2</code>（论文 Theorem 1.1）</strong></p>
+        <pre><code class="language-lean">def OnL2 : Prop := ∃ T : L2 →L[ℂ] L2, ∀ M : Submodule ℂ L2,
+    IsClosed (M : Set L2) → (∀ x ∈ M, T x ∈ M) → M = ⊥ ∨ M = ⊤</code></pre>
+        <p>存在一个有界线性算子 <span class="math">T</span>，使 <span class="math">\ell^2</span> 的<strong>每一个</strong>闭子空间：只要被 <span class="math">T</span> 映进自身，就只能是 <span class="math">\bot</span> 或 <span class="math">\top</span>。</p>
+
+        <p><strong>二、<code>ISP</code>（问题的通常形式）</strong></p>
+        <pre><code class="language-lean">def ISP : Prop := ∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  [TopologicalSpace.SeparableSpace H], ¬ FiniteDimensional ℂ H → ∀ T : H →L[ℂ] H,
+  ∃ M : Submodule ℂ H, IsClosed (M : Set H) ∧ M ≠ ⊥ ∧ M ≠ ⊤ ∧ ∀ x ∈ M, T x ∈ M</code></pre>
+        <p>对<strong>每一个</strong>完备、可分、无限维的复 Hilbert 空间 <span class="math">H</span> 与<strong>每一个</strong>有界算子 <span class="math">T</span>，都存在非平凡的闭不变子空间。三条前提与论文 Page 1 的定义逐字对应。</p>
+
+        <p><strong>三、<code>HilbertSpaceForm</code>（存在形式）</strong></p>
+        <p>存在某个完备可分无限维复 Hilbert 空间 <span class="math">H</span> 与某个 <span class="math">T</span>，使每个闭不变子空间只能是 <span class="math">\bot</span> 或 <span class="math">\top</span>。这与 <code>ISP</code> 是<strong>量词对偶</strong>：<code>ISP</code> 是「∀H ∀T ∃M」，<code>HilbertSpaceForm</code> 是「∃H ∃T ∀M」。所以 <code>¬ISP</code> 在逻辑上<strong>强于</strong> <code>HilbertSpaceForm</code>。</p>
+
+        <p>三者之间的推导只有 8 行（<code>Solution.lean:22-29</code>）：</p>
+        <pre><code class="language-lean">theorem not_ISP : ¬ ISP := by
+  intro h
+  obtain ⟨T, hT⟩ := IspMinimal.exists_no_invariant_subspace
+  have := IspMinimal.ℓ2_separable
+  obtain ⟨M, h1, h2, h3, h4⟩ := h L2 IspMinimal.ℓ2_not_finiteDimensional T
+  rcases hT M h1 h4 with h | h
+  · exact h2 h
+  · exact h3 h</code></pre>
+        <p>假设 <code>ISP</code> 成立，把它喂给 <span class="math">H := L2</span> 与这个 <span class="math">T</span>，得到一个非平凡的闭不变 <span class="math">M</span>；而 <code>onL2</code> 说这个 <span class="math">T</span> 的每个闭不变子空间都只能是 <span class="math">\bot</span> 或 <span class="math">\top</span>。矛盾。<strong>唯一用到 ℓ² 特殊性的地方是它的完备性、可分性、无限维性</strong>——后两条在 <code>Minimal/Main.lean:45-66</code> 现证，只花 22 行（可分性用 <code>lp.single</code> 张成的稠密子空间，无限维用无限标准正交系）。</p>
+
+        <h3>怎么证的：四层</h3>
+        <p>整个证明是：<strong>§2 建代数装置 → §3 一步放大引理 → §4 迭代成无穷塔并取极限 → §5 假设有不变子空间，用 Fibers / Splitting / Limit 导矛盾</strong>。</p>
+
+        <div class="kv">
+          <div class="row"><span class="kk">§2 · Block</span><span class="vv">一个 <strong>block</strong> 是有限维空间 <span class="math">K</span>（<span class="math">\dim = d</span>）上的算子 <span class="math">t</span>，满足 <span class="math">t^d = 0</span> 且带<strong>循环向量</strong> <span class="math">e</span>（<span class="math">e, te, \dots, t^{d-1}e</span> 是基，不必正交）。于是 <span class="math">\mathrm{ran}\,t^k = \mathrm{span}\{t^j e : j \ge k\}</span> 维数恰为 <span class="math">d-k</span>，且等于 <span class="math">\ker t^{d-k}</span>。关键事实：任何非零 <span class="math">v</span> 可写成 <span class="math">t^k p(t)e</span>（<span class="math">p(0) \ne 0</span>），故 <span class="math">v \in \mathrm{ran}\,t^m \iff m \le k</span>，且 <span class="math">\mathbb{C}[t]v = \mathrm{ran}\,t^k</span></span></div>
+          <div class="row"><span class="kk">§2 · 估计 (1)</span><span class="vv">令 <span class="math">I(t) = t^2\mathbb{C}[t]</span>、<span class="math">I_1(t)</span> 是它的单位球；在 <span class="math">I(t)</span> 上定义范数 <span class="math">A \mapsto \sum (i+1)|c_i|</span>，取 <span class="math">L(t)</span> 为其在 <span class="math">I_1(t)</span> 上的最大值与 1 的较大者。对压缩算子 <span class="math">X,Y</span> 有 <span class="math">\|X^k - Y^k\| \le k\|X-Y\|</span>，由此得三条估计：<span class="math">\|p_A(X)\| \le L</span>、<span class="math">\|p_A(X) - p_A(Y)\| \le L\|X-Y\|</span>、<span class="math">\|p_A(X)X^2 - p_A(Y)Y^2\| \le 2L\|X-Y\|</span>。<strong>这是整个证明的 Lipschitz 预算</strong></span></div>
+          <div class="row"><span class="kk">Lemma 3.1 · 乘子</span><span class="vv">对 <span class="math">d \ge 1</span> 与 <span class="math">\tau \in (0,1]</span>，存在 <span class="math">D \ge 2d+1</span> 与复数 <span class="math">u_0 = -1, u_{D-1} = 1</span>、其余 <span class="math">|u_j| \le \tau</span>，使 <span class="math">\prod_j (1 - u_j z) \equiv 1 \pmod{z^d}</span>。构造用二项级数 <span class="math">(1-w)^{-1/\nu}</span> 的截断再分解成一次因子；取 <span class="math">\nu \ge d\tau^{-d}</span> 逼出所有根的倒数 <span class="math">|\lambda_i| \le \tau</span></span></div>
+          <div class="row"><span class="kk">Lemma 3.2 · 一步放大</span><span class="vv">把 <span class="math">K</span> 复制成 <span class="math">D</span> 份正交和 <span class="math">K^D</span>，<span class="math">x = t \otimes 1</span>，<span class="math">(yv)_j = u_j t v_j + \tau v_{j-1}</span>。<strong>(a)</strong> 造 <span class="math">S = x + \varepsilon R</span> 使 <span class="math">S^d = \varepsilon y</span>、<span class="math">S^Q = 0</span>（<span class="math">Q = dD</span>）、<span class="math">\|S - x\| \le \tau</span>；<strong>(b) Reach</strong>：块内部能「区分任意两个向量」，即某 <span class="math">A \in I_1(S)</span> 使 <span class="math">\mathrm{Re}\langle Av, w\rangle \ge \mu</span>；<strong>(c) Split</strong>：<span class="math">\|G - (A_- \oplus 0 \oplus \cdots \oplus 0 \oplus A_+)\| \le 24L\tau</span></span></div>
+          <div class="row"><span class="kk">§4 · 塔</span><span class="vv"><span class="math">K_0 = \mathbb{C}</span>、<span class="math">T_0 = 0</span>、<span class="math">\tau_0 = \mu_0 = 1</span>。每步取 <span class="math">\tau_{n+1} \le \tau_n/2</span> 使 <span class="math">\gamma_{n+1} := 24L_n\tau_{n+1} \le 2^{-n-3}\min(\mu_0,\dots,\mu_n)</span>；<span class="math">K_{n+1} = K_n^{D_n}</span>、<span class="math">T_{n+1} = S</span>。嵌入 <span class="math">b \mapsto ([b]_0 + [b]_{D-1})/\sqrt{2}</span>，得 <span class="math">\tfrac12\sum_\pm\|V^\pm_m v\|^2 = \|v_0\|^2 + \|v_{D-1}\|^2 \le \|v\|^2</span>。因 <span class="math">\dim K_{m+1} \ge 3\dim K_m</span>，并集稠密且无限维</span></div>
+          <div class="row"><span class="kk">§4 末 · 极限</span><span class="vv"><span class="math">\|T_{n+1} - T_n \otimes 1\| \le \tau_{n+1}</span>，故 <span class="math">T = \lim \hat T_n</span> 存在，<span class="math">\|T\| \le 1</span>，<span class="math">\|T - \hat T_n\| \le 2\tau_{n+1}</span></span></div>
+          <div class="row"><span class="kk">§5 · 三步反证</span><span class="vv">设 <span class="math">M</span> 非平凡闭不变，取单位 <span class="math">\xi \in M</span>、<span class="math">\zeta \perp M</span>，则对一切多项式 <span class="math">q</span> 有 <span class="math">\langle q(T)\xi, \zeta\rangle = 0</span>。<strong>Fibers</strong> 造出一族「几乎正交」的算子 <span class="math">A_s</span>，平均后得 <span class="math">\mathrm{Re}\langle Cv,w\rangle \ge \mu/2</span>；<strong>Splitting</strong> 用 Split 逐层把这个 <span class="math">C</span> 抬到第 <span class="math">N</span> 层，代价 <span class="math">\rho_N = \sum_{n<m\le N}\gamma_m</span>；<strong>Limit</strong> 用 <span class="math">\langle q(T)\xi,\zeta\rangle</span> 与 <span class="math">\langle Av,w\rangle</span> 的差被 <span class="math">\gamma_{N+1} + \delta_N</span> 控制，得 <span class="math">\mathrm{Re}\langle q(T)\xi,\zeta\rangle \ge \mu/4 - \delta_N > 0</span>，矛盾</span></div>
+        </div>
+
+        <div class="callout co-key">
+          <span class="ct">构造的全部艺术，在这一个张力上</span>
+          <p>如果 <span class="math">S = t \otimes 1</span> 完全不扰动，那么 <span class="math">K_{n+1}</span> 就是 <span class="math">D</span> 份互不相干的 <span class="math">K_n</span> 的正交和，「不变子空间」显然存在（任取一份拷贝）。扰动 <span class="math">\varepsilon R</span> 恰恰是<strong>破坏这种直和结构</strong>的东西：它把不同拷贝「串起来」。而 Lemma 3.1/3.2 保证这种串联<strong>足够弱</strong>（<span class="math">\varepsilon\|R\| \le \tau</span>，塔仍收敛）<strong>又足够强</strong>（<span class="math">S^d = \varepsilon y \ne 0</span>，每层内部不产生平凡的不变子空间）。<strong>「弱到能收敛、强到不平凡」</strong>——整个证明就活在这条缝里。</p>
+        </div>
+
+        <h3>形式化工程：密度异常高</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>论文 §节</th><th>Lean 文件</th><th class="num">行</th></tr></thead>
+            <tbody>
+              <tr><td>§2 blocks / I₁(t) / L(t) / 估计 (1) / 事实 (B)</td><td><code>Minimal/Blocks.lean</code></td><td class="num">474</td></tr>
+              <tr><td>§2 K^D 记号 + §4 嵌入与 (3)</td><td><code>Minimal/Slots.lean</code></td><td class="num">363</td></tr>
+              <tr><td>Lemma 3.1（乘子）</td><td><code>Minimal/Lemma1.lean</code></td><td class="num">355</td></tr>
+              <tr><td>Lemma 3.2 至 (a)：x, y, y^D = 0, g_ij, R, S = x + εR, S^d = εy</td><td><code>Minimal/Lemma2Setup.lean</code></td><td class="num">441</td></tr>
+              <tr><td>Lemma 3.2(b) Reach</td><td><code>Minimal/Lemma2Reach.lean</code></td><td class="num">133</td></tr>
+              <tr><td>Lemma 3.2(c) Split</td><td><code>Minimal/Lemma2Split.lean</code></td><td class="num">382</td></tr>
+              <tr><td>Lemma 3.2 组装</td><td><code>Minimal/Lemma2.lean</code></td><td class="num">85</td></tr>
+              <tr><td>§4 构造交付的事实 + §5 Fibers/Splitting</td><td><code>Minimal/Tower.lean</code></td><td class="num">508</td></tr>
+              <tr><td>§4 递归构造</td><td><code>Minimal/Construction.lean</code></td><td class="num">218</td></tr>
+              <tr><td>§4 K_m ⊂ ℓ² / P_m / T 与 (4) + §5 Limit</td><td><code>Minimal/Limit.lean</code></td><td class="num">600</td></tr>
+              <tr><td>Theorem 1.1</td><td><code>Minimal/Main.lean</code> / <code>Statement.lean</code> / <code>Solution.lean</code></td><td class="num">81 / 38 / 35</td></tr>
+              <tr><td>Comparator 基准（3 条 <code>by sorry</code>）</td><td><code>Challenge.lean</code></td><td class="num">24</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>合计 <strong>16 个 <code>.lean</code> / 3,753 行</strong>（若只数库文件 15 个 / 3,743 行）。<strong>5 页论文 ↔ 3,753 行 Lean，约 750 行 Lean / 页</strong>——这个比例在形式化项目里异常高，原因是论文极度浓缩：§2–§5 全压进 5 页，每一步只留证明主干。</p>
+
+        <p><strong>Comparator 配置很干净</strong>：<code>theorem_names</code> 恰好是三条（<code>Solution.onL2</code>、<code>Solution.not_ISP</code>、<code>Solution.hilbert_space_form</code>），<code>definition_names: []</code>（陈述里<strong>不含任何自定义定义</strong>，全部用 Mathlib 的 <code>lp</code>、<code>Submodule</code>、<code>IsClosed</code>、<code>ContinuousLinearMap</code> 表述），<code>enable_nanoda: true</code>。这让 Comparator 的「陈述比对」几乎无歧义空间——是六个项目里陈述层最干净的一个。</p>
+        <p>论文 §6 还记录了外部复核：「Besides Lean's own kernel, two external checkers of Lean kernel exports, <code>con-leche</code> and its Rust port <code>con-ron</code>, accepted the export of the main theorems.」</p>
+        <p>静态审计：<code>sorry</code> 全目录仅 <strong>3 处</strong>，全在 <code>Challenge.lean</code>（<code>:16</code>、<code>:19</code>、<code>:22</code>）；<code>Minimal/</code>、<code>Statement.lean</code>、<code>Solution.lean</code> <strong>零 <code>sorry</code></strong>；<code>axiom</code> 声明为 0。</p>
+
+        <h3>116 行差异清单：作者自己把差别写下来了</h3>
+        <p><code>DEVIATIONS.md</code> 是这个项目最值得读的文件。它自称：「This file lists <strong>every place found</strong> where the <em>proof route</em> or the <em>form of a statement</em> differs from the paper, so that the difference between what Lean checks and what the text says can be weighed item by item.」</p>
+        <p>关键差异（技术性最强的那几条）：</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>编号</th><th>差异</th><th>是否改变结论</th></tr></thead>
+            <tbody>
+              <tr><td><strong>F1</strong></td><td><strong><span class="math">\hat A</span> 未构造</strong>。论文用「<span class="math">A \mapsto \hat A</span> 等距幺同态」把低层算子代数地提升到全空间；Lean 改为「在有限维层上算估计 + 取强极限」</td><td><span class="badge m">路线替换</span> 论文 Limit 步需要两条事实（<span class="math">\|q(T) - \hat A\| \le 4L_N\tau_{N+1}</span> 与 <span class="math">\|\hat A\| \le 1</span>），Lean 用 <code>IsLimit.aeval_inter</code> 与 <code>aeval_norm</code> 承担；代价是常数变差</td></tr>
+              <tr><td><strong>F1′</strong></td><td>嵌入用<strong>嵌套正交基</strong>而非「完备化 + 酉等价」</td><td><span class="badge h">更直接</span> 直接造相容等距 <span class="math">J_n : K_n \to \ell^2</span>，避免存在性论证</td></tr>
+              <tr><td><strong>F1″</strong></td><td><span class="math">T</span> 是<strong>强极限</strong>而非范数极限</td><td><span class="badge h">不影响</span> 证明只需 <span class="math">q(T)</span> 在 <span class="math">K_N</span> 上的行为</td></tr>
+              <tr><td><strong>R3</strong></td><td><span class="math">\mu</span> 由有限子覆盖产生（取 <span class="math">1/(n+1)</span>），而非 <span class="math">\varphi</span> 的最小值</td><td><span class="badge h">不影响</span> 只让 <span class="math">\mu</span> 更小，塔更长</td></tr>
+              <tr><td><strong>R5</strong></td><td>Fibers 的计数折成一条逐点不等式，而非两次 Chebyshev + 「至少一半的 s 好」</td><td><span class="badge h">常数完全相同</span> 核对：<span class="math">\mu(1 - 16/64 - 16/64) = \mu/2</span> ✓</td></tr>
+              <tr><td><strong>R6</strong></td><td>Limit 步最后的不等式出来是 <span class="math">2\delta_N</span> 而论文是 <span class="math">\delta_N</span></td><td><span class="badge h">无害</span> <span class="math">\delta_N \to 0</span> 两种都出矛盾</td></tr>
+              <tr><td><strong>R1</strong></td><td>Lemma 3.1 的 <span class="math">\nu</span> 门槛用 <span class="math">N'\tau^{-2N'}</span>（<span class="math">N' = \lfloor (d-1)/2\rfloor</span>）而非 <span class="math">d\tau^{-d}</span>，故 <span class="math">D</span> 不同</td><td><span class="badge h">不影响</span> 下游只用 <span class="math">D \ge 2d+1</span></td></tr>
+              <tr><td><strong>R2</strong></td><td>§2 的 <span class="math">\mathrm{ran}\,t^k = \ker t^{d-k}</span> 与事实 (B) 未被单独陈述，只保留消费形式 <code>IsBlock.reach</code></td><td><span class="badge h">不影响</span> 推导留在证明内部</td></tr>
+              <tr><td><strong>F4</strong></td><td>若干假设减弱 / 结论增加（<code>IsBlock</code> 改写为湮灭理想表述、<code>CoeffBound</code> 不断言 <span class="math">p_A</span> 唯一性等）</td><td><span class="badge h">不影响</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>其中最值得注意的一点：<strong>Lemma 3.2 的常数与论文完全一致，包括 <span class="math">24</span> 这个决定全局误差预算的数</strong>。差异清单原文逐项列了 <span class="math">\|y-Z\| \le 2\tau</span>、<span class="math">\|y\| \le 2</span>、<span class="math">\|W_\pm - x^2E_\pm\| \le \tfrac12(6\tau + 3\tau)</span>、<span class="math">\|G_0 - C\| \le 2(9/2+1)L\tau \le \beta = 12L\tau</span>、<span class="math">G = G_0/(1+\beta)</span>、<span class="math">\|G-C\| \le 24L\tau</span>——逐条对上。这是形式化最可信的部分之一。</p>
+
+        <h3>第三方：一个逐行审计，结论是「无懈可击」</h3>
+        <p>issue <strong>#75</strong>（<code>fREeN0O1</code>，2026-12-04）是这个项目收到的最重要的外部工作：对 5 页预印本（Hexagon <code>2612.00240v1</code>）与 3,640 行 Lean 形式化做了<strong>逐行数学审计</strong>，结论是——<strong>确认论文核心论证（Blocks、Multipliers、Reach、Split、Fibers、Splitting、Limit）数学上无懈可击，且与标准 Hilbert 空间 ISP 陈述一致</strong>。他另外提出三个原创更新，其中最实质的是 <strong>Theorem A</strong>：Newton-Sum 下界与锐 Even-Polynomial 压缩，<span class="math">D_{\min}(d,\tau) \ge 2 + 2\tau - 2\lfloor (d-1)/2\rfloor</span>，把 Claude 的槽乘性压缩最多改进 <strong>742.34 倍</strong>。</p>
+        <p>这类反馈的性质要看清：它确认的是<strong>论证结构</strong>，不是「我独立重证了定理」；它给出的改进是<strong>效率上的</strong>（让塔长得更慢），不是结论上的。但这已经是六个项目里收到的<strong>最接近真正数学审阅</strong>的第三方工作。</p>
+
+        <h3>必须一起读的三条背景</h3>
+        <div class="callout co-warn">
+          <span class="ct">一、Banach 空间上早有反例，Hilbert 空间上一直开放</span>
+          <p>论文 §1 原话：「For Banach spaces the answer is negative: Enflo [Enf87] and Read [Rea84, Rea85] constructed bounded operators without non-trivial closed invariant subspaces, Read's examples including one on <span class="math">\ell^1</span>, while on the space of Argyros and Haydon [AH11] every bounded operator has one. In the other direction, Lomonosov's theorem [Lom73] gives a non-trivial closed invariant subspace, indeed a hyperinvariant one, for every non-scalar operator that commutes with a non-zero compact operator. <strong>On Hilbert space the problem has remained open.</strong>」</p>
+        </div>
+        <div class="callout co-warn">
+          <span class="ct">二、公开文献里同时存在「相反结论」的预印本</span>
+          <p>论文 §7 自己记录了：「In 2023, two preprints by Enflo [Enf23] and Neville [Nev23] announced <strong>a positive solution</strong> of the invariant subspace problem on Hilbert space, which is the opposite conclusion to Theorem 1.1.」也就是说，「ISP 在 Hilbert 空间上有正例」与「有反例」两类声称同时存在于公开文献。<strong>本报告未核实那两个预印本的接受状态</strong>，只陈述「论文如此记录」这一事实。</p>
+        </div>
+        <div class="callout co-note">
+          <span class="ct">三、灵感来源也是 AI 生成的</span>
+          <p>论文 §7：「On November 5, 2026, while working on this proof, Claude read a construction from OpenAI's October 2026 result on hyperinvariant subspaces [Xie26, §9.4.3]. Claude took inspiration from the construction of [OAI26]... Their construction separates the blocks with projections that commute with the operator, <strong>which an operator without invariant subspaces cannot have</strong>; we instead couple copies of a block by small perturbations, chosen so that polynomials in <span class="math">T</span> can still act almost independently on them.」</p>
+          <p>这段自述很有信息量：作者主动做了与 OpenAI 那份构造的<strong>技术区分</strong>（那份用交换投影分块，而无不变子空间的算子不允许有这类投影；本工作改用小扰动耦合）。这既是可信度信号（主动划清差别），也是风险信号（关键构件两边都是 AI 产出的）。</p>
+        </div>
+
+        <h3>我的判断</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">16</div><div class="k">.lean 文件</div></div>
+          <div class="kpi"><div class="v">3,753</div><div class="k">行</div></div>
+          <div class="kpi"><div class="v">3</div><div class="k">条机器检查的陈述</div></div>
+        </div>
+        <p><strong>这是六个项目里规模最小、人工复核成本最低、但数学含量最高的一个。</strong>三重机器检查（Lean 内核 + 独立 <code>nanoda</code> + Comparator）覆盖了整条证明链，连陈述本身都被单独抽成 24 行的 <code>Challenge.lean</code> 交给 Comparator 比对；<code>DEVIATIONS.md</code> 116 行逐项登记差异；第三条定理的陈述里没有任何自定义定义，Comparator 比对的歧义空间最小。加上 issue #75 那份逐行审计的正面结论，<strong>这是六个里证据链最完整的一个</strong>。</p>
+        <p>但它仍然不是「已确立的定理」：</p>
+        <ul>
+          <li><strong>没有同行评审。</strong>README 写的是「<a href="https://hexagonmath.org/">Hexagon</a> link to appear」，论文尚未发表。</li>
+          <li><strong>「Anthropic researchers read and confirmed」是内部背书。</strong>被审阅的是<strong>论文的论证</strong>，不是 3,753 行 Lean；且审阅者与被审对象同属 Anthropic。这不是外部同行评审。</li>
+          <li><strong><code>DEVIATIONS.md</code> 是自审。</strong>「every place found」= 由发现这些差异的同一流程自己找的。它诚实且详尽（逐条给出 Lean 文件:行号），但仍然不是第三方审计。</li>
+          <li><strong>本报告没有编译。</strong><code>lake build</code> 成功、<code>#print axioms</code> 只列三公理、Comparator 打印 <code>Your solution is okay!</code>、<code>con-leche</code>/<code>con-ron</code> 接受导出——这些全部依赖 README 与论文 §6 的陈述，本篇未在本机复现。</li>
+        </ul>
+        <p>所以正确的读法是：<strong>「机器可验证 + 待独立人工背书」，不是「已确立的定理」。</strong>不要因为「AI 做的」「没发表」就否定，也不要因为「已形式化」就采信。如果要自己形成判断，路径很短：读论文 §3–§5，然后抽查 Lean 里 <code>lemma2</code>、<code>Tower.fibers</code>、<code>Tower.splitting</code>、<code>Tower.limit_step</code> 四处的证明。<strong>这是六个项目里唯一一个「一个人一个下午就能做出独立判断」的。</strong></p>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,80 @@
+<section id="openai">
+  <div class="wrap">
+    <h2>13 / 对照：OpenAI 的并发产物<span class="h2sub">同一批问题，两套答案</span></h2>
+
+    <p>要判断 Anthropic 这六个项目的分量，一个必要的参照是：<strong>同一时期，另一个实验室在同一批问题上做了什么</strong>。OpenAI 有一个公开的 <code>openai/math</code> 仓库，规模比 Anthropic 的这个大一个数量级，而两者在几个关键问题上<strong>独立地得出了同类结论</strong>。</p>
+
+    <h3>两个仓库的基本面</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th></th><th>anthropics/formal-math</th><th>openai/math</th></tr></thead>
+        <tbody>
+          <tr><td>创建</td><td>2026-08-06</td><td>2026-10-06</td></tr>
+          <tr><td>最后 push</td><td>2026-12-02</td><td>2026-12-05</td></tr>
+          <tr><td>许可证</td><td>Apache-2.0</td><td>Apache-2.0</td></tr>
+          <tr><td>Stars</td><td>2,239</td><td>19,056</td></tr>
+          <tr><td>仓库大小</td><td>约 93 MB（本地快照）</td><td>约 1,012,505 KB</td></tr>
+          <tr><td>产物形态</td><td><strong>6 个</strong>独立的 Lake 项目，每个是一个 Lean 形式化</td><td><strong>736 篇</strong>稿件 / <strong>376 个</strong>家族，约 42% 顶级结果已形式化</td></tr>
+          <tr><td>作者说明</td><td>逐项目标注（人类 / AI / 混合）</td><td>「an unnamed internal OpenAI model」</td></tr>
+          <tr><td>自我定位</td><td>「Machine-checked Lean 4 formalizations」</td><td>「these manuscripts are best understood as a form of raw research data, rather than polished academic papers」</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>两个仓库的自我定位差别很大，而且这个差别是<strong>有意的</strong>：Anthropic 把六个项目打磨成可提交 Palomar 的形式（<code>formalization.yaml</code>、Comparator 配置、<code>AUDIT.md</code>、CI），OpenAI 则明确说自己产出的是<strong>原始研究数据</strong>。前者在「可验收性」上投入，后者在「吞吐量」上投入。</p>
+
+    <h3>三处「撞车」——这是最有信息量的部分</h3>
+    <p>如果两个实验室独立地在同一个问题上得出同类结论，那么「这个结论是某个模型的幻觉」这个假设的权重就会下降。<strong>反过来，如果两边都错，那说明错误来自共同的数学直觉，而不是某个模型的毛病。</strong>无论哪种，都比单方声明更有信息量。</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>问题</th><th>Anthropic</th><th>OpenAI</th><th>关系</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>ETH 为假</strong></td>
+            <td><code>eth/</code>：确定性算法在 <span class="math">2^{O(\min\{k^2n\log\log n/\sqrt{\log n},\ km/\sqrt{\log m}\})}</span> 步内<strong>精确计数</strong>任意 k-CNF 的满足赋值。显式证明 <code>ETHIsFalse</code></td>
+            <td>「The Exponential Time Hypothesis is False」：确定性算法精确计数任意 k-CNF 的满足赋值数，对每个固定 <span class="math">k \ge 2</span>，时间 <span class="math">(n+m)^{O_k(1)}\cdot 2^{n/(\log n)^{1/2+o(1)}}</span>，多项式空间</td>
+            <td><span class="badge l">独立并发</span> 时间界形式不同（Anthropic 的 <span class="math">n\log\log n/\sqrt{\log n}</span> 比 OpenAI 的 <span class="math">(\log n)^{1/2+o(1)}</span> 更锐）</td>
+          </tr>
+          <tr>
+            <td><strong>VP ≠ VNP</strong></td>
+            <td><code>vp-vnp/</code>：每个域上 HC 多项式需 <span class="math">m^{c(\log m)^{1/3}}</span> 门；特征 ≠ 2 时 permanent 同样。<span class="math">c = 1/1600^2</span></td>
+            <td>「Paths, trees and grids separate Valiant's hierarchy」：<span class="math">VP \ne VNP</span> over every field，见证是 n×n 方格 state sum，需 <span class="math">n^{\Omega((\log n)^{1/12})}</span> 大小的算术电路</td>
+            <td><span class="badge l">独立并发</span> 指数不同（<span class="math">1/3</span> 对 <span class="math">1/12</span>），且有人（issue #63）证明了两个陈述<strong>等价</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Hamiltonian cycle 下界</strong></td>
+            <td>同 <code>vp-vnp/</code>（HC 与 permanent 并列，这是「每个域」版本的关键）</td>
+            <td>「Circuit lower bounds for Hamiltonian cycle and the permanent」：每个域上 order N 的有向 HC 多项式需至少 <span class="math">\exp(c(\log N)^2/(\log\log N)^2)</span> 个门（充分大 N，<span class="math">c &gt; 0</span> 绝对常数，阈值只依赖特征）；特征 2 外 permanent 同下界；<strong>逼近电路同样成立</strong></td>
+            <td><span class="badge l">独立并发</span> 两边都覆盖了逼近电路</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout co-key">
+      <span class="ct">这个「撞车」该怎么读</span>
+      <p>两件事同时为真：<strong>(1)</strong> 两个实验室独立得出同类结论，降低了「单个模型的幻觉」这一解释的权重；<strong>(2)</strong> 它们<strong>不是</strong>独立验证——没有人读透过任何一边的证明，两边的形式化都建立在「陈述忠实」这个未经机器检查的前提上。</p>
+      <p>所以正确的读法是：<strong>这提高了「值得认真检查」的优先级，而不是提高了「结论正确」的置信度。</strong>如果一个结论只有一方声称，你可能会等；两方独立声称，你就必须去查——但「必须去查」和「查过了」是两件事。</p>
+    </div>
+
+    <p>另外值得一提：OpenAI 那边也有一处「反向」的记录。<code>CONTENTS.md</code> 里明确提到，他们的例外包括<strong>黎曼 zeta 零自由区与 CM abelian variety 的 Hodge 猜想</strong>，其中 <span class="math">\mathrm{Re}(s) &gt; 11/12</span> 零自由区的写作<strong>由人工编辑了可读性</strong>。这与 Anthropic 的 zeta23（人类数学家写数学）形成有意思的对称：<strong>两个实验室都在「零点分布」这个题材上引入了人类</strong>，而在「复杂性理论」题材上都没有。</p>
+
+    <h3>形式化程度的对比</h3>
+    <p>这里要小心，因为两边的计量口径不同。</p>
+    <div class="kv">
+      <div class="row"><span class="kk">Anthropic</span><span class="vv">6 个项目<strong>全部</strong>是完全形式化的 Lake 项目，每个都有 <code>Challenge</code> / <code>Solution</code> / comparator 配置，合计 6,480 个 <code>.lean</code> / 1,329,080 行。没有「部分形式化」的项目</span></div>
+      <div class="row"><span class="kk">OpenAI</span><span class="vv">736 篇稿件中约 <strong>42%</strong> 的顶级结果已形式化——即<strong>过半没有</strong>。形式化集中在 <code>lean/</code> 下（递归 tree 的 53,979 条路径几乎全在此），有 <code>lean/formalization.yaml</code> 与 <code>lean/docs/</code>，以及 <code>lean/ComparatorChallenges/</code> 下与 Anthropic 直接对应的挑战文件（<code>MultitapeWeakETH.lean</code>、<code>SATComputability.lean</code>、<code>SATSharpness.lean</code>、<code>SATVariance.lean</code>、<code>SubexponentialSAT.lean</code>、<code>VPVNP.lean</code> 等，各配 <code>.json</code>）</span></div>
+    </div>
+    <p><strong>「42%」这个数字是理解 OpenAI 那份工作的关键</strong>：它意味着大部分稿件只有 PDF，没有机器检查。而 Anthropic 的六个项目全部有。所以如果要比「有多少条结论被机器验证过」，Anthropic 的比例高得多；如果要比「覆盖了多少结论」，OpenAI 的绝对量大得多。</p>
+
+    <h3>两边都没有的东西</h3>
+    <p>把两个仓库放在一起看，最醒目的是它们的<strong>共同缺失</strong>：</p>
+    <ul>
+      <li><strong>没有一篇经过同行评审。</strong>Anthropic 的六篇都标 Hexagon 链接（zeta23 除外，它有 arXiv 号），OpenAI 的 736 篇是「raw research data」。</li>
+      <li><strong>没有一份「陈述↔论文」的机器检查。</strong>Anthropic 明说「no machine checks that this file says what the paper says」；OpenAI 的形式化同样需要人（或 AI）来判断陈述是否忠实。</li>
+      <li><strong>没有推理过程可供分块审阅。</strong>issue #71 对 Anthropic 的批评「只发布单个 commit」，对 OpenAI 同样成立甚至更甚——736 篇稿件以成品形式出现。</li>
+      <li><strong>没有披露模型型号与推理预算的完整对应。</strong>OpenAI 说「平均每个结果 3 小时 ChatGPT Pro thinking compute，模型被提约 4,000 道题」；Anthropic 只在 eth 的 README 里提到「Claude Opus 5.5 at high effort 能重推 ETH 的反驳」，其余项目未披露。</li>
+    </ul>
+    <p>这四条缺失加在一起，指向同一个结论：<strong>2026 年底的这批「AI 数学」，在机器可验证性上取得了实质进展，在学术共同体的接受机制上还没有入场。</strong>两个实验室的做法不同（一个精耕六个项目、一个铺开七百多篇），但这个共同缺失是一样的。</p>
+  </div>
+</section>

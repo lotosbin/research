@@ -1,0 +1,135 @@
+<section id="audit">
+  <div class="wrap">
+    <h2>12 / 第三方审计<span class="h2sub">外部到底做了什么、没做什么</span></h2>
+
+    <p>判断一个 AI 产出的证明可不可信，最硬的证据不是它自己的 README，而是<strong>别人拿它做了什么</strong>。这一节把 GitHub 上能查到的第三方工作按性质分档——因为「有人提了 issue」与「有人独立验证了」完全不是一回事。</p>
+
+    <div class="callout co-note">
+      <span class="ct">分档标准</span>
+      <p><strong>T1 独立复核</strong>＝第三方重放了机器检查或重证了等价/更强的陈述，并报告了结果；<strong>T2 实质技术批评</strong>＝指出具体的数学或形式化问题，附可检验的细节；<strong>T3 增量贡献</strong>＝在原有形式上做出改进并通过检查；<strong>T4 提问/请求</strong>＝索要材料、指出可复现性问题。<strong>没有任何一条达到「独立审阅了论文数学」的档位。</strong></p>
+    </div>
+
+    <h3>T1 · 独立复核</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>条目</th><th>对象</th><th>做了什么</th><th>结论 / 限制</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>#50</strong><br><span class="tw">3453-315h · 2026-11-18</span></td>
+            <td>eth<br><span class="tw">commit 16a5ce4</span></td>
+            <td>四阶段审计：① <strong>Kernel Replay &amp; Axiom Closure</strong>：<code>lake build</code> 9,768 jobs，<code>PrintAxioms.lean</code> 确认两条定理只依赖 <code>propext</code>/<code>Classical.choice</code>/<code>Quot.sound</code>，只有 <code>Challenge.lean</code> 两处故意 <code>sorry</code>。② <strong>代数收缩恒等式</strong>：独立验证单比特 un-crossing 分解 <span class="math">X_1(x,y,u,v) = I_1(x,y,u,v) - s(x,y)s(u,v)</span>，多比特对角展开在<strong>全部 4,384 个参数配置</strong>（λ ∈ {1,2,3}）上与直接枚举零差异。③ <strong>陈述与契约审计</strong>。④ 与 OpenAI 并发产物比较</td>
+            <td><span class="badge h">PASS ×2</span> 前两阶段通过；第③阶段<strong>确认了边界</strong>：到标准 word-RAM 的模拟归约仍是内核之外的非形式桥接；第④阶段认为 Anthropic 版本更锐（<span class="math">n\log\log n/\sqrt{\log n}</span> 对 OpenAI 的 <span class="math">(\log\log n)^2</span>）</td>
+          </tr>
+          <tr>
+            <td><strong>#64</strong><br><span class="tw">szeider · 2026-11-29</span></td>
+            <td>vp-vnp<br><span class="tw">commit 11b6c7e</span></td>
+            <td>把 323 个模块中的 <strong>319 个</strong>移植到 OpenAI 的版本（Lean 4.34.1 / Mathlib <code>d13f23b</code>），与 <code>openai/math</code>（commit <code>3344da5</code>）一起编译。移植改动 17 个文件 43 行（<code>coeff d p</code> → <code>p.coeff d</code> 这类 API 变化）</td>
+            <td><span class="badge h">通过双内核</span> 得到 <code>flat_every_field (K : Type) [Field K] : Paper.Flat K</code> 与 <code>perm_all_every_field</code>（<strong>无 m₀ 阈值</strong>）；HC 同样成立；只依赖三公理；Lean 4.35.0-rc2 下 con-ron 与 NanoDa 接受（20,364 与 21,619 声明）。<strong>自陈限制</strong>：未读两侧 Lean 证明、未跑第二内核、收缩假设仍开放</td>
+          </tr>
+          <tr>
+            <td><strong>#63</strong><br><span class="tw">barangaroo</span></td>
+            <td>vp-vnp</td>
+            <td>在 Lean 4.33.1 + Mathlib <code>0df444a</code> 上证明 <code>Statement.Separation</code> <strong>等价于</strong> OpenAI 的 <code>vp_ne_vnp</code>（<code>openai/math</code> 的 <code>lean/ComparatorChallenges/VPVNP.lean</code>）</td>
+            <td><span class="badge h">通过双内核</span> 只依赖三公理；Lean 4.35.0-rc2 下 con-ron 与 NanoDa 接受；附 Zenodo DOI <code>10.5281/zenodo.24628869</code></td>
+          </tr>
+          <tr>
+            <td><strong>#75</strong><br><span class="tw">fREeN0O1 · 2026-12-04</span></td>
+            <td>isp<br><span class="tw">hexagon:2612.00240v1</span></td>
+            <td>对 5 页预印本与 <strong>3,640 行</strong> Lean 做<strong>逐行数学审计</strong></td>
+            <td><span class="badge h">确认无懈可击</span> 核心论证（Blocks / Multipliers / Reach / Split / Fibers / Splitting / Limit）数学上无懈可击，且与标准 Hilbert 空间 ISP 陈述一致。另提三个原创更新，最实质的是 Theorem A：<span class="math">D_{\min}(d,\tau) \ge 2+2\tau - 2\lfloor (d-1)/2\rfloor</span>，把槽乘性压缩最多改进 <strong>742.34×</strong></td>
+          </tr>
+          <tr>
+            <td><strong>#36</strong><br><span class="tw">TSavo · 2026-10-28</span></td>
+            <td>eth</td>
+            <td>写了一个桥定理把 OpenAI 的 ETH 声明接到 <code>MainResults.ETHIsFalse</code>（代码在 <code>TSavo/eth-bridge</code>，内核已检查）</td>
+            <td><span class="badge m">桥本身通过</span> 但作者明说：「I haven't verified that <code>MainResults.lean</code> means ETH」。<strong>连写桥的人都说自己没验证那座桥</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>T2 · 实质技术批评</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>条目</th><th>对象</th><th>批评内容</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>#57</strong><br><span class="tw">nousentllc · 2026-11-26</span></td>
+            <td>vp-vnp</td>
+            <td>论文 Lemma K.3（pp.56–57）的形式化子句构造会从<strong>结束标记后的位置</strong>带来额外因子。三行二元例子：显示构造给 <span class="math">A</span>，子句构造给 <span class="math">A(1+X_{2,0}+X_{2,1}+X_{2,#})</span>；一位词 <code>0</code> 的规范码上两者都是 1，但开启第二行第二结束标记后有理数上分别为 <strong>1 与 2</strong>。另指 Proposition I.1（p.50）无支持的生成器查表可让源接受游程系数为零</td>
+            <td><span class="badge l">未见回应</span> 若成立，影响收缩情形的一个引理，不是整个结论。但这类局部反驳正是「形式化对了、陈述弱了」之外最难自动排除的东西</td>
+          </tr>
+          <tr>
+            <td><strong>#71</strong><br><span class="tw">senft-research</span></td>
+            <td>全部</td>
+            <td>批评只发布<strong>单个 commit</strong>，没有推理过程可供分块审阅</td>
+            <td><span class="badge m">结构性问题</span> 这一点无法通过任何形式化手段弥补——你只能看到终点，看不到路径</td>
+          </tr>
+          <tr>
+            <td><strong>#55</strong><br><span class="tw">iamvolshi / Darren Hall</span></td>
+            <td>vp-vnp</td>
+            <td>这是<strong>普遍性断言</strong>，不解决逐实例记录的情形</td>
+            <td><span class="badge h">技术正确</span> 与论文自身的量词结构一致，属澄清而非反驳</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>T3 · 增量贡献</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>条目</th><th>对象</th><th>做了什么</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>#70</strong><br><span class="tw">ad3002 / Aleksey Komissarov · 2026-12-01</span></td>
+            <td>lattices<br><span class="tw">commit 487d559</span></td>
+            <td>指出 <code>PaperDefs/P01/Cases.lean</code> 的 <code>ModuleSISTheorem</code>（:461）与 <code>ModuleLWETheorem</code>（:495）时间上界 <span class="math">2^{c\cdot rank^8\cdot n\log_2^2 n}</span> 可收紧到 <span class="math">2^{c\cdot rank^4\cdot n\log_2^2 n}</span>。路径：<code>QL/Minimal/ModuleSIS.lean</code> → <code>QL/Minimal/ToldDegree.lean:50</code>（<code>levelAll_shape_le</code>），预算指数 <span class="math">(s^2a+s^4)^2</span>（<code>QL/P01/Oracle/GivenSolver.lean:29</code>）在 <code>levelAll_pow_le</code> 里先被松弛成 <span class="math">s^2a+s^4 \le 2s^4a</span> 再平方；用 <span class="math">(s^2a+s^4)^2 \le 2(s^4a^2+s^8)</span> 可直接编译</td>
+            <td><span class="badge h">双内核通过</span> 五条收紧陈述在 <code>PaperDefs/P01/Rank4Compression.lean</code>；Comparator 在默认 Lean 4.34.1 内核与 nanoda 下接受 <code>comparator-rank4.json</code>（<code>Your solution is okay!</code>）。另附 <code>proof/QL/Minimal/AlgebraicAudit.lean</code> 9 条定理审计 Part 3：dimV 松弛致 <span class="math">(\log\dim V)^2</span> 代理膨胀 16×/9×/64÷9×；残留 <span class="math">+O(rank^8)</span> 来自 <code>QL/P01/Boot/Slack.lean:164</code></td>
+          </tr>
+          <tr>
+            <td><strong>#17</strong><br><span class="tw">mdumitrean（仍开放）</span></td>
+            <td>zeta23</td>
+            <td>给出 0.6727556 的六平移 Montgomery–Taylor 罚项，新增 Union / LineDecimal 主题</td>
+            <td><span class="badge m">未合并</span> PR 仍开放</td>
+          </tr>
+          <tr>
+            <td><strong>#65</strong><br><span class="tw">muayyad-alsadi（仍开放）</span></td>
+            <td>zeta23</td>
+            <td>「simplify Zeta23」，去掉约 55% 的代码行</td>
+            <td><span class="badge m">未合并</span> 若被接受，会成为「AI 写的证明可被人类简化」的样本</td>
+          </tr>
+          <tr>
+            <td><strong>#45</strong><br><span class="tw">JacobSiemaszko</span></td>
+            <td>zeta23</td>
+            <td>观察到定理 B 给出 Hurwitz 交宽改进 <span class="math">P(N) \le N^{\sqrt{2}+o(1)}</span>（论文 Lemma 2 给 <span class="math">O(N^{11/6})</span>，已知最好约 1.615 指数，Hrubeš CCC 2024）。笔记由 Claude Sonnet 5.5 与 Claude Fable 5.1 写成</td>
+            <td><span class="badge m">部分验证</span> 只验证了最小参数的精确计算</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>T4 · 可复现性质疑</h3>
+    <p>这一档最值得读，因为它触及的是「别人能不能自己查」这个问题，而不是「结论对不对」。</p>
+    <div class="callout co-risk">
+      <span class="ct">#14 · wozniczko-wq（2026-08-20）· zeta23 唯一显示假设</span>
+      <p><code>Zeta23/PairCeiling/CeilingLaw256.lean</code> 把 <code>EnclOK LawN256.K S 0 LawN256.encl</code> 当假设（<code>hS</code>）。<code>NumericCert.lean</code> 明说区间算术「verified outside Lean by interval arithmetic」，是「a displayed hypothesis」。<code>LawN256.lean</code> 说区间运算在 Lean 之外完成、区间之后的一切由内核检查。</p>
+      <p>但——<strong>仓库根只有 <code>Zeta23/</code>、<code>comparator/</code> 与配置文件，没有区间算术的脚本、工具或数据文件</strong>。README 只给证书摘要（sha256 <code>cc3de9917db4d14d844630a4e97dda8387fd6e257e52b6967f430b8914584eb8</code>）不给路径；<code>AUDIT.md</code> 是面向审计者的文档，却未说明 <code>EnclOK</code> 要求什么、证书在哪、审计者该跑什么。</p>
+      <p>他的总结原话：<strong>「I am not suggesting the enclosures are wrong, and the paper discloses the limitation. The gap is between the disclosure and a third party's ability to act on it.」</strong>——问题不在披露，而在「披露了之后第三方仍然无从下手」。</p>
+      <p><strong>#8</strong>（<code>by1992114-max</code>，2026-08-12）是同一件事的另一面：直接索要证书文件 <code>cert_N256_blk_b128m.json</code>，并说明拿到后要做什么——校验 sha256、重建 256 周期标记配置的精确有理 LP（变量 <span class="math">w_c</span>，约束 <span class="math">\sum_c w_c = 1</span>、<span class="math">w_c \ge 0</span>、每配置 <span class="math">\sum_i m_{c,i} = 256</span> 且 <span class="math">m \in \{1,2\}</span>、near-CUE shape factor 约束），重算单点比例 <span class="math">p_0</span>，再与 256 个整数区间交叉核对。<strong>这是一份完整的复现方案，缺的只是那个文件。</strong></p>
+    </div>
+    <p>这条批评的分量在于它<strong>同时命中两个维度</strong>：既有未 discharge 的假设，又没有对应的 comparator 陈述文件。也就是说，<code>EnclOK</code> 既不在「被证明」的那一侧，也不在「被机器检查」的那一侧——它是整条证据链上唯一一个<strong>只能靠信任</strong>的环节。而它恰好是 PairCeiling 主题（ceiling 上限 0.6818287 + 2.55·10⁻⁶·(|r′(1)| + ∫|r″|)）的地基。</p>
+
+    <h3>把六条串起来看</h3>
+    <div class="kpis k3">
+      <div class="kpi"><div class="v">0</div><div class="k">独立审阅了论文数学的人</div></div>
+      <div class="kpi"><div class="v">4</div><div class="k">通过了双内核的第三方形式化</div></div>
+      <div class="kpi"><div class="v">1</div><div class="k">逐行审计并给出正面结论</div></div>
+    </div>
+    <p>这个分布很说明问题：<strong>第三方生态在「形式化」这一侧非常活跃，在「数学」这一侧几乎空白。</strong>四次通过双内核的第三方工作（#64、#63、#70、#75 的形式化部分）都是关于 Lean 代码的；唯一一次触到数学的是 #75 的逐行审计，而它审计的对象是六个项目里最短的一篇论文（5 页）。</p>
+    <p>这不是批评，而是一个<strong>结构性事实</strong>：形式化把参与门槛降低了（你不需要是解析数论专家也能检查 Lean 代码是否通过内核），但把「判断定理是否有意义」的门槛原封不动地留着。所以生态自然会长在前面那一侧。</p>
+    <div class="callout co-key">
+      <span class="ct">最该被记住的一条</span>
+      <p><strong>#71 的批评可能是其中最锋利的一句：只发布单个 commit，没有推理过程可供分块审阅。</strong>它说的是——即使所有陈述都对、所有证明都通过内核，外部读者仍然只看到一个终点。而数学共同体审阅一个证明的方式，恰恰是沿着推理的路径走一遍，在每一步问「为什么可以这样」。这条路，在当前这些仓库里不存在。</p>
+    </div>
+  </div>
+</section>

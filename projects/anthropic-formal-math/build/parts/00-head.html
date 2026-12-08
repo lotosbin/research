@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anthropic 公布的六个数学证明：逐个深研 | LOTOSBIN / RESEARCH</title>
+<meta name="description" content="对 anthropics/formal-math 仓库中六个 Lean 4 形式化数学证明项目（zeta23、3sum-apsp、eth、vp-vnp、lattices、isp-hilbert-spaces）的逐个深研：精确陈述、证明思路、形式化工程、信任边界与风险。">
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <span class="brand">LOTOSBIN / RESEARCH</span>
+    <a class="n" href="#summary">结论</a>
+    <a class="n" href="#method">方法</a>
+    <a class="n" href="#overview">全景</a>
+    <a class="n" href="#mechanism">验证机制</a>
+    <a class="n" href="#zeta23">zeta23</a>
+    <a class="n" href="#three-sum">3sum-apsp</a>
+    <a class="n" href="#eth">eth</a>
+    <a class="n" href="#vp-vnp">vp-vnp</a>
+    <a class="n" href="#lattices">lattices</a>
+    <a class="n" href="#isp">isp</a>
+    <a class="n" href="#compare">横向对比</a>
+    <a class="n" href="#audit">第三方审计</a>
+    <a class="n" href="#openai">OpenAI 对照</a>
+    <a class="n" href="#palomar">Palomar</a>
+    <a class="n" href="#conclusion">结论</a>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">ANTHROPIC FORMAL MATH · 六个证明逐个深研</div>
+    <h1>Anthropic 公布的六个数学证明，逐个拆开看</h1>
+    <p class="lede">
+      2026 年 8 月到 12 月，Anthropic 在 <code>anthropics/formal-math</code> 公开仓库里陆续放出六个 Lean 4 形式化数学证明：黎曼 zeta 函数零点的临界线定理、3SUM 与 APSP 的次平方/次三次界、<strong>反驳 ETH 的 3-SAT 算法</strong>、<strong>每个域上的 VP ≠ VNP</strong>、四篇格问题与格密码论文、以及<strong>不变子空间问题的否定回答</strong>。
+      本报告对六者逐个做静态深研：精确陈述、证明思路、形式化工程、机器检查到底保证了什么、以及最关键的——<strong>它没有保证什么</strong>。
+    </p>
+    <div class="byline">
+      <span>研究对象：<code>github.com/anthropics/formal-math</code></span>
+      <span>快照：2026-12-02 上游 main（6,584 文件 / 93 MB）</span>
+      <span>方法：静态阅读 + 静态审计，未本地编译</span>
+      <span>本机时间：2026-12-08</span>
+    </div>
+  </div>
+</header>

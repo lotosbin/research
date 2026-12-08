@@ -1,0 +1,90 @@
+<section id="conclusion">
+  <div class="wrap">
+    <h2>15 / 结论<span class="h2sub">哪些是真的，哪些还不知道</span></h2>
+
+    <p>六份深研读下来，我得到的判断可以压成一句话：<strong>这六个项目在「证明被机器检查」这一层是扎实的，在「结论值得相信」这一层是分档的，而在「结论已被外部接受」这一层，一个都还没有。</strong>下面把这三层分开说。</p>
+
+    <h3>第一层：机器检查了什么</h3>
+    <p>这一层的答案是清楚的，而且可以核验：</p>
+    <ul>
+      <li><strong>零条 <code>axiom</code> 声明。</strong>六个项目全仓库搜下来，<code>axiom</code> 的 3 处命中全在注释或 docstring 里（<code>zeta23/Zeta23/FromPNTPlus/Tactic/AdditiveCombination.lean:183-184</code> 的示例代码、<code>zeta23/Zeta23/Hypotheses.lean:15</code> 的散文句）。</li>
+      <li><strong><code>sorry</code> 只在可信陈述层。</strong>合计 564 处，全部落在「只 import Mathlib、陈述写 <code>:= by sorry</code>」的那一类文件里：zeta23 29、3sum-apsp 137、eth 3、vp-vnp 6、lattices 385、isp 4。这正是 Comparator 设计上要的那种布局——<strong>陈述可以被承认，证明必须自己站住</strong>。</li>
+      <li><strong>6,480 个 <code>.lean</code> / 1,329,080 行</strong>，555 条 Comparator 名册内的陈述。这不是小规模的玩具形式化。</li>
+      <li><strong>CI 有真跑过的记录。</strong>isp 的 run <code>46938503872</code>（2026-12-02 18:19 main push）verify job 18:20:02 → 18:28:06 success；vp-vnp 的 run <code>45272623486</code>（11-23 21:43）success；lattices 的 run <code>46534464019</code>（11-30 23:12 手动）四个 job 全 success。</li>
+    </ul>
+    <p>但要同等地记住反向的事实：<strong>run <code>46530557673</code> 与 <code>46010706002</code> 的 verify job 名字是没展开的 <code>verify (${{ matrix.name }})</code>，结论是 <code>skipped</code>——那两次等于什么都没验；大量 PR run 的结论是 <code>action_required</code>，即需要人工批准才会跑。</strong>「CI 绿」这件事在这个仓库里要逐条看跑的是哪个 job，不能看汇总的勾。</p>
+
+    <h3>第二层：结论的可信度分档</h3>
+    <p>这是本报告最核心的判断。按「谁写了数学 + 谁审过 + 审到什么程度」排，六个项目清楚地分成三档：</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>档</th><th>项目</th><th>为什么在这一档</th><th>我对结论的置信度</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="badge h">A · 有外部学术把关</span></td>
+            <td><code>zeta23</code></td>
+            <td>数学是人类解析数论专家写的（Levent Alpöge、Ralph Furman），他们「写了被形式化的数学、指导并审阅」，并由其中一位<strong>独立写出一份浓缩证明</strong>作为交叉验证；<code>formalization.yaml</code> 的 <code>review.status</code> 是 <code>author-verified</code>。Lean 代码全部由 Claude 写（README 原话：「all Lean code in this repository — <code>Zeta23/LinAlg/</code> included — was written by Claude (Anthropic)」）</td>
+            <td><strong>高</strong>（限于「形式化忠实于论文」；论文本身仍未经期刊评审）</td>
+          </tr>
+          <tr>
+            <td><span class="badge h">A− · 人类论文，但 AI 写形式化的角色未写明</span></td>
+            <td><code>3sum-apsp</code></td>
+            <td>论文是人类数学家 Alman–Vassilevska Williams 的工作（arXiv:2610.06783），形式化由 Anthropic 发布。但 <code>README</code> 从未说 Lean 代码是谁写的——<strong>这一点与 zeta23 的明文形成对照，属未核实</strong>。另外 README 原话是「<strong>This README records no run of the tool.</strong>」——作者没有记录任何一次 Comparator 实跑</td>
+            <td><strong>中高</strong>（数学是人类成果，但形式化链条的自证弱于 zeta23）</td>
+          </tr>
+          <tr>
+            <td><span class="badge m">B · AI 发现，有人读过</span></td>
+            <td><code>isp-hilbert-spaces</code></td>
+            <td>结果与 Lean 都由 AI 写，但 README 明说「Anthropic researchers read and confirmed the paper's argument and worked with Claude to improve the presentation」。论文只有 5 页，论证短到一个人一个下午能独立判断</td>
+            <td><strong>中</strong>（论证短、可快速复核；且已有第三方逐行审计确认核心无懈可击）</td>
+          </tr>
+          <tr>
+            <td><span class="badge m">B− · AI 发现，声明有人读但无细节</span></td>
+            <td><code>lattices</code></td>
+            <td>AI 发现 + AI 形式化。README 的信任声明写得很老实：「That the statements say what the papers say is for the reader to judge; AI readers have compared them with the text.」<strong>明确说只由 AI 读者比对过</strong></td>
+            <td><strong>中低</strong>（385 条陈述、四篇论文、894,633 行，没有任何人能整体复核）</td>
+          </tr>
+          <tr>
+            <td><span class="badge l">C · AI 发现，明确无人检查</span></td>
+            <td><code>eth</code>、<code>vp-vnp</code></td>
+            <td>两份 README 都写明结果由内部研究模型发现、论文与 Lean 均由 AI 写。<code>vp-vnp</code> 的句子是最直白的：「<strong>Both were written by AI models, and no human mathematician has checked the proof.</strong>」</td>
+            <td><strong>低到中</strong>（见下）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>第三层：为什么 C 档最需要警惕</h3>
+    <p>不是因为它们「更可能是错的」，而是因为<strong>三个风险同时叠在它们身上，而每一个风险都无法靠读 README 消除</strong>：</p>
+
+    <div class="callout co-risk">
+      <span class="ct">风险叠加</span>
+      <p><strong>① 陈述忠实性完全没有机器检查。</strong>每个项目的 README 都承认这一点，<code>eth</code> 的措辞最准确：「Lean checks the proofs, but no machine checks that this file says what the paper says.」</p>
+      <p><strong>② 结论的颠覆性与把关强度成反比。</strong>ETH 为假会动摇 800+ 篇仅在 ETH 下成立的细粒度下界；VP ≠ VNP 是复杂度理论的核心分离。这两个恰好是「零人类数学家检查」的两个。</p>
+      <p><strong>③ 已知的具体技术疑点还没有答复。</strong><code>vp-vnp</code> 的 issue #57（nousentllc）指出 Lemma K.3（论文 pp.56-57）的构造会从结束标记后位置带来额外因子——三行二元例子给出 1 与 2 两个不同的值，并指出 Proposition I.1（p.50）缺支持的生成器查表可让游程系数为零。<strong>这是对一个具体引理的具体反驳，不是「我不信」。</strong>到本报告写作时，仓库方没有公开答复。</p>
+    </div>
+
+    <p>反过来说，也有两个理由<strong>不该</strong>简单判定它们是错的：</p>
+    <ul>
+      <li><strong>OpenAI 独立得出了同类结论。</strong>ETH 为假、VP ≠ VNP、HC 下界三处都撞车（见第 13 节），而且 <code>vp-vnp</code> 与 OpenAI 的 <code>vp_ne_vnp</code> 之间的等价性已被第三方（issue #63）在 Lean 里证明。两边同时幻觉出同一结论的概率，低于单边。</li>
+      <li><strong>有人真的做了内核级复核。</strong>issue #50 对 <code>eth</code> 的四阶段审计里，前两阶段（Kernel Replay &amp; Axiom Closure PASS：<code>lake build</code> 9,768 jobs、只依赖三公理；代数收缩恒等式的独立验证：单比特 <code>X_1(x,y,u,v) = I_1(x,y,u,v) - s(x,y)·s(u,v)</code>，多比特展开在全部 4,384 个参数配置下与直接枚举零差异）是<strong>Ethereum 式的硬验证</strong>。第三阶段则明确划出了边界：到标准 word-RAM 的模拟归约<strong>是非形式散文桥接，在内核之外</strong>。</li>
+    </ul>
+
+    <h3>该拿这份材料做什么</h3>
+    <p>如果读者想自己推进，我建议的优先级是这样的：</p>
+    <div class="kv">
+      <div class="row"><span class="kk">最值得先读</span><span class="vv"><code>isp-hilbert-spaces</code>。5 页论文、3,753 行 Lean、3 条陈述，一个下午能读完论证并自己判断。<strong>它是唯一一个「成本低到可以自己结论」的项目</strong></span></div>
+      <div class="row"><span class="kk">最值得复核</span><span class="vv"><code>vp-vnp</code> 的 Lemma K.3 与 Proposition I.1（issue #57 的两处）。如果那两处站得住，这个项目的可信度会实质上升；如果站不住，它就是一个具体可定位的裂缝</span></div>
+      <div class="row"><span class="kk">最值得等</span><span class="vv"><code>eth</code>。它需要的不是更多内核重放（那已经有第三方做了），而是<strong>一位细粒度复杂性专家读一遍论文</strong>——尤其是从 <code>procedure Sat</code> 到 <code>FinTM2</code> 的那段散文桥接</span></div>
+      <div class="row"><span class="kk">最值得质疑流程</span><span class="vv"><code>zeta23</code> 的 <code>EnclOK</code>。不是质疑数值，而是质疑「唯一显示假设对应的证书文件在仓库里找不到」这件事（issue #14 / #8）</span></div>
+      <div class="row"><span class="kk">最需要决心才碰</span><span class="vv"><code>lattices</code>。894,633 行、四篇论文、385 条陈述、没有 Palomar 外部验收——<strong>没有任何单个人能整体复核它</strong>，这是它结构性的问题</span></div>
+    </div>
+
+    <div class="callout co-key">
+      <span class="ct">最后一句</span>
+      <p>这六个项目里最值得记住的，不是「AI 证明了什么大定理」，而是一个<strong>方法论上的位移</strong>：过去「我证明了这个」的可信度来自作者声誉与同行评审；现在多了一条<strong>不依赖作者声誉</strong>的路径——把陈述和证明分开、让内核检查证明、让独立内核重放、让 Comparator 比对陈述。</p>
+      <p>这条路走通的部分是真的走通了（零 axiom、<code>sorry</code> 只在陈述层、独立内核重放、第三方已在复用它）。它<strong>没</strong>走通的部分也是真的没走通——<strong>从「内核承认的命题」到「论文声称的定理」那最后一步，仍然只能靠人。</strong>而这批工作最诚实的价值，或许正在于它把这一步的边界画得比以往任何时候都清楚。</p>
+    </div>
+  </div>
+</section>

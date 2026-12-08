@@ -1,0 +1,84 @@
+<section id="notes">
+  <div class="wrap">
+    <h2>16 / 附注：这份报告是怎么做出来的<span class="h2sub">可复现的清单</span></h2>
+
+    <p>这份报告的每一条事实都应当可以核验。下面把方法、素材、命令和已知局限一次说清。</p>
+
+    <h3>素材快照</h3>
+    <p>研究对象是 <code>github.com/anthropics/formal-math</code> 的 <code>main</code> 分支。没有 clone（仓库含 Mathlib 依赖闭包，体积过大），而是按 GitHub 的 git trees API 拿到全量路径清单后，逐文件从 <code>raw.githubusercontent.com</code> 拉取到本地，<strong>并在拉取后逐条比对上游记录的 size</strong>。</p>
+    <div class="kv">
+      <div class="row"><span class="kk">快照规模</span><span class="vv"><strong>6,584 个文件 / 93 MB</strong>，覆盖上游树的全部路径，只刻意跳过 7 个 <code>.github/</code> 下的 CI 配置与 pins 文件</span></div>
+      <div class="row"><span class="kk">比对结果</span><span class="vv">六个项目逐个核对「上游 blob 数 / 本地文件数」，全部 missing = 0：zeta23 333、3sum-apsp 440、eth 1,058、vp-vnp 329、lattices 4,343、isp-hilbert-spaces 23</span></div>
+      <div class="row"><span class="kk">PDF</span><span class="vv">7 个 PDF 全部抽出纯文本（<code>pypdf</code>）：<code>eth/paper.pdf</code> 49 页、<code>vp-vnp/paper.pdf</code> 70 页、<code>isp-hilbert-spaces/paper.pdf</code> 5 页、<code>lattices/papers/01..04</code> 分别 283 / 114 / 95 / 49 页</span></div>
+      <div class="row"><span class="kk">文本统计口径</span><span class="vv"><code>.lean</code> 文件数与 <code>wc -l</code> 行数，均在本快照上实测，不含 <code>.lake/</code> 构建产物</span></div>
+    </div>
+
+    <h3>做了什么</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>动作</th><th>覆盖范围</th></tr></thead>
+        <tbody>
+          <tr><td>逐字通读 README</td><td>六个项目的 README 全文 + 仓库根 README（24 行）</td></tr>
+          <tr><td>逐字通读审计文档</td><td><code>zeta23/AUDIT.md</code>(277 行)、<code>zeta23/formalization.yaml</code>、<code>isp/DEVIATIONS.md</code>、<code>lattices/docs/departures.md</code>(44 行七节)、<code>lattices/docs/INDEX.md</code>(196,998 字节)、<code>3sum-apsp/docs/</code> 全部 8 个文件（含 <code>REMARKS.md</code> 76,203 字节、<code>MACHINE.md</code> 88,607 字节、<code>VERIFYING.md</code> 23,063 字节）</td></tr>
+          <tr><td>逐条读陈述层</td><td>六个项目的 <code>Statement.lean</code> / <code>Challenge.lean</code> / <code>Solution.lean</code>，以及全部 <code>comparator*.json</code>（zeta23 两份、3sum-apsp 两份、eth 一份、vp-vnp 一份、lattices 三份、isp 一份）</td></tr>
+          <tr><td>PDF 全文</td><td>六篇论文（eth 49 页、vp-vnp 70 页、isp 5 页、lattices 四篇 283/114/95/49 页）的关键章节，尤重主定理陈述、附录的 Lean 对照表、以及「与印刷版差异」的段落</td></tr>
+          <tr><td>静态审计（grep）</td><td>全仓库扫 <code>axiom</code> / <code>sorry</code> / <code>admit</code>，逐条确认命中是代码还是注释；统计各目录文件数与行数</td></tr>
+          <tr><td>实跑脚本</td><td><code>3sum-apsp/scripts/layers.py --check</code>（退出码 0，无分层违规，12 层 MAY_IMPORT 表）</td></tr>
+          <tr><td>GitHub 一手数据</td><td>仓库元数据（stars 2,239 / forks 284 / Apache-2.0 / created 2026-08-06 / pushed 2026-12-02 / open_issues 40）、全部 PR（合并 13 条 + 开放 15 条）、CI runs 逐条 jobs、issue #8 #14 #17 #26 #36 #45 #48 #50 #55 #57 #63 #64 #65 #67 #70 #71 #75</td></tr>
+          <tr><td>Palomar 注册库</td><td><code>api/v1/results</code> 检索、<code>repositories/anthropics/formal-math.json</code>、<code>feed.xml</code>、<code>recent.json</code>、第三方条目详情</td></tr>
+          <tr><td>OpenAI 对照</td><td><code>openai/math</code> 元数据、递归 tree（53,979 条路径）、README、<code>CONTENTS.md</code>（9,323 行）中与六项目撞车的条目</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>没做什么（这一节比上一节重要）</h3>
+    <div class="callout co-warn">
+      <span class="ct">明确的局限</span>
+      <ul>
+        <li><strong>没有本地编译任何项目。</strong><code>lake build</code> 一个项目就要十几分钟到一小时多（lattices 约 1 小时多 / 12 核 / 12 GB / 21 GB 磁盘），六个项目全编不现实。所以本报告引用的「编译成功」全部<strong>来自上游的 CI 记录与 AUDIT.md</strong>，不是我自己跑出来的。</li>
+        <li><strong>没有跑 Comparator、nanoda、con-ron 或 landrun。</strong>「<code>Your solution is okay!</code>」这句话在本报告里一律是<strong>引用</strong>，不是我的观察。</li>
+        <li><strong>没有独立复核任何数学推导。</strong>我读的是陈述、结构、审计文档和差异记录，不是逐行验证证明。凡涉及「证明对不对」，我引用的都是第三方审计（issue #50 / #63 / #64 / #75）的结论，并注明来源。</li>
+        <li><strong>没有复现 zeta23 的区间证书。</strong><code>EnclOK</code> 背后的 256 个整数区间包络在仓库里找不到生成脚本与数据文件（issue #14 的核心指控），我也无法独立重算。</li>
+        <li><strong>没有读 <code>lattices</code> 的 894,633 行证明。</strong>这部分只读了陈述层、<code>docs/</code> 与 issue #70 指向的具体路径。</li>
+      </ul>
+    </div>
+
+    <h3>事实的三类标注</h3>
+    <p>正文里凡涉及关键判断，我都尽量标出信息来自哪一类，读者可以据此决定信到什么程度：</p>
+    <div class="kv">
+      <div class="row"><span class="kk">(a) 论文原话</span><span class="vv">PDF 抽取文本的原文，标注页码或行号。这类是<strong>可逐字核对</strong>的</span></div>
+      <div class="row"><span class="kk">(b) Lean 形式陈述</span><span class="vv">仓库里 <code>.lean</code> 文件的原文，标注文件与行号。这类也是<strong>可逐字核对</strong>的</span></div>
+      <div class="row"><span class="kk">(c) 解读</span><span class="vv">我对 (a)(b) 的翻译、归纳与判断。<strong>这类可能有错</strong>，尤其是涉及「这个陈述是否等于论文那句话」时——那正是所有人都说「由人来判断」的那一步</span></div>
+    </div>
+
+    <h3>怎么自己复核</h3>
+    <p>最短路径是三条：</p>
+    <pre><code class="language-bash"># 1. 拿快照（不 clone，只取需要的文件）
+gh api repos/anthropics/formal-math/git/trees/main?recursive=1 > tree.json
+
+# 2. 静态审计：零 axiom、sorry 只在陈述层
+grep -rn "^axiom \|^  axiom " --include=*.lean . | grep -v "^Binary"
+grep -rn "sorry" --include=*.lean . | cut -d: -f1 | sort | uniq -c | sort -rn
+
+# 3. 看 CI 到底跑了哪个 job（别只看汇总的勾）
+gh api repos/anthropics/formal-math/actions/runs --paginate \
+  | jq -r '.workflow_runs[] | "\(.id) \(.conclusion) \(.created_at) \(.display_title)"'</code></pre>
+    <p>如果要真正验证数学，唯一的路是 <code>lake build</code> 加 Comparator——按仓库 README 的说明，构建需要匹配 <code>lean-toolchain</code> 的 Lean、对应 commit 的 Mathlib、以及 <code>leanprover/comparator</code> 与其依赖的 <code>lean4export</code>。<code>zeta23/AUDIT.md</code> 里记录了一个具体的坑：comparator 的 <code>Lean4Checker</code> 依赖需要打补丁（<code>Kernel.Environment.addDeclCore</code> 新增 <code>maxRecDepth</code> 参数，设 512）。</p>
+
+    <h3>本报告的文件位置</h3>
+    <div class="kv">
+      <div class="row"><span class="kk">报告</span><span class="vv"><code>projects/anthropic-formal-math/report.html</code>（单文件，离线可双击打开，不依赖任何 CDN 或绝对路径）</span></div>
+      <div class="row"><span class="kk">分片源</span><span class="vv"><code>projects/anthropic-formal-math/build/parts/*.html</code> + <code>build/style.css</code> + <code>build/math.js</code>（自写的迷你 TeX 渲染器，不用 KaTeX/MathJax），由 <code>build/build.py</code> 拼装</span></div>
+      <div class="row"><span class="kk">逐项目笔记</span><span class="vv"><code>projects/anthropic-formal-math/notes/{zeta23,3sum-apsp,eth,vp-vnp,lattices,isp}.md</code>，六份，每份七节（一句话结论 / 精确陈述 / 证明思路 / 形式化工程 / 保证了什么 / 疑点风险 / 关键数字）</span></div>
+      <div class="row"><span class="kk">抓取与抽取脚本</span><span class="vv"><code>projects/anthropic-formal-math/scripts/{fetch_sources,fetch_missing,fetch_rest,extract_pdf}.py</code></span></div>
+      <div class="row"><span class="kk">原始资产</span><span class="vv"><code>assets/anthropic-formal-math/</code>（6,584 文件 / 93 MB，按仓库约定不入版本库）</span></div>
+    </div>
+
+    <h3>两点提醒</h3>
+    <div class="callout co-note">
+      <span class="ct">关于时效与关于同名</span>
+      <p><strong>时效：</strong>本报告的事实截止到 <strong>2026-12-08</strong>（Palomar 检索、CI 记录、issue 状态都基于这一刻）。这个领域正在快速变化——新 issue、新提交、Palomar 登记都可能改变结论，尤其是第 14 节的「未登记」。</p>
+      <p><strong>同名：</strong>本仓库另有一份 2026-11-20 的黎曼猜想报告（<code>riemann-graph/</code>）。那份讲的是 Alpöge 主导的另一个大规模项目，与本次的 <code>anthropics/formal-math</code> <strong>不是同一件事</strong>，数字与结论不可混用。</p>
+    </div>
+  </div>
+</section>

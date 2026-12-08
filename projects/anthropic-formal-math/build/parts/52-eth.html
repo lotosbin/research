@@ -1,0 +1,116 @@
+<section id="eth">
+  <div class="wrap">
+    <h2>07 / 项目三：eth<span class="h2sub">「指数时间假设是错的」</span></h2>
+
+    <div class="proj">
+      <header>
+        <div class="ptitle"><span class="idx">03</span><span class="name">eth</span><span class="slug">A 2^o(n) Time Algorithm for 3-SAT · 49 页</span></div>
+        <div class="pillrow">
+          <span class="badge h">AI 发现 + AI 形式化</span>
+          <span class="badge m">无人类数学家检查</span>
+          <span class="badge l">结论会推翻 800+ 篇论文的地基</span>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">论文主张：存在确定性算法，在 <span class="math">2^{o(n)}</span> 时间内解 3-SAT——不止判定，而且是更难的问题 #3-SAT（数满足赋值的个数）。若成立，指数时间假设 ETH 与 SETH 都假。<strong>152,420 行</strong> Lean 形式化。</p>
+
+        <div class="callout co-risk">
+          <span class="ct">先把话说清楚：这条主张的分量</span>
+          <p>ETH 是细粒度复杂性理论的<strong>地基</strong>。据论文自己的说法，有 800 多篇论文的下界只在 ETH（或蕴含 ETH 的假设）成立的前提下才成立。这条主张若成立，它们全部失效。这是六个项目里<strong>后果最大</strong>的一条——也是本篇报告要格外小心处理的一条。</p>
+        </div>
+
+        <h3>它到底证了什么</h3>
+        <p>形式化的两个命题在 <code>MainResults.lean</code>（182 行，只 <code>import Mathlib</code>，<strong>没有定理、没有证明</strong>，全是定义）。</p>
+
+        <p><strong>命题一：<code>MainTheorem</code>（计数版）</strong></p>
+        <div class="display">∃ M C, ∀ k n φ, 1 ≤ k → IsKCNF k φ → 2 ≤ |φ| → 4 ≤ n → AllOccur φ → CountsWithin M k φ (timeMin C k |φ| n)</div>
+        <p>翻译成中文：存在<strong>一台</strong>确定性多栈图灵机 <span class="math">M</span>（Mathlib 的 <code>Turing.FinTM2</code>）与<strong>一个自然数常数</strong> <span class="math">C</span>，二者<strong>都在 k 与公式之前选定</strong>，使得对任意 <span class="math">k ≥ 1</span>、<span class="math">n ≥ 4</span>、任意公式 φ，只要每条子句至多 k 个字面量、无重复子句、至少 2 条子句、每个变量都出现，则 <span class="math">M</span> 从编码输入出发，在</p>
+        <div class="display">\Big\lfloor 2^{\,C\cdot\min\left\{\frac{km}{\sqrt{\log m}},\ \frac{k^2 n\log\log n}{\sqrt{\log n}}\right\}} \Big\rfloor</div>
+        <p>步内停机，输出 φ 的满足赋值个数（<span class="math">n+1</span> 位，低位在前）。</p>
+        <ul>
+          <li>输入编码：<span class="math">1^k\,0\,1^n\,0</span> 后接每条子句 k 个槽位，每槽 <span class="math">⌊\log_2(2n)⌋+1</span> 位（空位写 0、<span class="math">¬x_i</span> 写 <span class="math">2i+1</span>、<span class="math">x_i</span> 写 <span class="math">2i+2</span>）。</li>
+          <li><strong><span class="math">C</span> 是个 <code>ℕ</code>，且证明不给它的值</strong>。论文原话：「Lean names the absolute constant of the O(·): one number C, whose value the proof does not give」。</li>
+          <li>时间界向下取整，<strong>不再加任何项</strong>——这是「纯 2 的幂」的强形式，因为 <span class="math">C</span> 吸收一切常数因子。</li>
+        </ul>
+
+        <p><strong>命题二：<code>ETHIsFalse</code></strong></p>
+        <p>定义链很干净：<code>InTime k δ</code>（存在机器在 <span class="math">⌊c·2^{δn}⌋</span> 步内决定 k-SAT）→ <span class="math">s_k := \inf\{δ ≥ 0 : InTime(k,δ)\}</span> → <code>ETH := 0 &lt; s 3</code> → <code>ETHIsFalse := ¬ ETH</code>。因 <span class="math">s_3 ≥ 0</span>，等价于 <span class="math">s_3 = 0</span>：<strong>对每个 <span class="math">δ &gt; 0</span> 都存在一台机器在 <span class="math">2^{δn}</span> 步内决定 3-SAT</strong>。</p>
+        <p>这里有个细节值得注意：<span class="math">s_3</span> 是用 <strong>Mathlib 图灵机的步数</strong>定义的，作者在注释里说明「按通常意义算法的 <span class="math">s_3</span> 不大于这里定义的 <span class="math">s_3</span>」，所以这里的 <span class="math">s_3 = 0</span> 能推出通常意义的结论。这个方向是对的——但这一步是<strong>散文，不在内核里</strong>。</p>
+
+        <h3>怎么证的：一条能把人看懂的摘要</h3>
+        <p>作者自己给了一段「可被 AI 模型直接消化的浓缩描述」，README 原文照录，我原样引用——这是理解整篇论文最快的入口：</p>
+        <blockquote>
+          <p>“The exponential time hypothesis is false!</p>
+          <p>Let <span class="math">2^{e(K)·K²λ}·poly(λ)</span> be the time to contract tensor networks on <span class="math">K_K</span> with λ bits per edge and arbitrary node tensors. Then <span class="math">e(9K^{16}) ≤ 0.9·e(K) + O(1/K)</span>. Put the nodes on a grid: the two diagonals of each rectangle form a swap. Per bit, <span class="math">SWAP = I − 2·singlet</span>; grouping by the number of singlets gives <span class="math">λ+1</span> operators with (row rank)·(column rank) ≤ <span class="math">12^λ</span>. For each choice of operators, merge each row or each column into one node, whichever is cheaper, and regroup these into <span class="math">K</span> balanced classes.</p>
+          <p>Prove it.”</p>
+          <cite>eth/README.md · 作者给模型的提示原文</cite>
+        </blockquote>
+        <p>并附带一句限定：「What it rederives is only that 3-SAT can be decided in time <span class="math">O(2^{δn})</span> for every <span class="math">δ &gt; 0</span>, not the sharper bounds at the top of this page.」</p>
+
+        <h4>展开成六步</h4>
+        <div class="kv">
+          <div class="row"><span class="kk">0 · 变成张量网络</span><span class="vv">用<strong>保计数</strong>的稀疏化引理归约到 <span class="math">m = O(n)</span>；把 CNF 看成图，子句是节点、边是共享变量的相等测试，每条边 t 位。整篇论文要算的是闭合张量网络的收缩值 <span class="math">Z = Σ_z ∏_a W_a(z_a) ∏_{a,b} Ψ_{a,b}</span></span></div>
+          <div class="row"><span class="kk">1 · 切割与「costs c bits」</span><span class="vv">若 <span class="math">F(z_a,z_b) = Σ_{θ∈\{0,1\}^c} f(z_a,θ)f′(z_b,θ)</span> 则称它 costs c bits，等价于矩阵秩 ≤ <span class="math">2^c</span>。切割交换求和顺序把问题一分为二递归——<strong>但朴素分治不够</strong>：对随机 CNF 这类稀疏 expander，任何平衡二切都有 <span class="math">Ω(n)</span> 位跨切，任何固定切割树的算法都是 <span class="math">2^{Ω(n)}</span></span></div>
+          <div class="row"><span class="kk">2 · 层级与 <span class="math">K_ℓ</span></span><span class="vv"><span class="math">K₀ = 64</span>，<span class="math">K_ℓ = 9·K_{ℓ−1}^{16}</span>；<span class="math">g = 3K⁸</span>、<span class="math">K_ℓ = g²</span>、<span class="math">t = ⌈λ/3⌉</span>。level 0 暴力枚举 <span class="math">T₀(S) ≤ 2^S poly(λ)</span>，故 <span class="math">e₀ = 1</span></span></div>
+          <div class="row"><span class="kk">3 · 网格 + 八平方恒等式</span><span class="vv">把 <span class="math">g²</span> 个节点摆到 g×g 网格。每个矩形的两条对角线 <strong>就是一个 swap</strong>。用八平方恒等式（Degen 1818 / Graves 1843，八元数范数乘性的等价形式，对全部 4096 种 12-bit 设置可验）把相等测试换成可取负值的整函数，每个矩形可选「行合并」（3 位）或「列合并」（6 位），<strong>总量恒为 11t 而非 12t</strong> → <span class="math">ρ = 11/12</span></span></div>
+          <div class="row"><span class="kk">4 · 一层递归</span><span class="vv"><span class="math">T_ℓ(S) ≤ \frac{(t+1)g⁴}{4}·2^{5S/K_{ℓ−1}}·poly(λ)·T_{ℓ−1}(S′)</span>，<span class="math">S′ ≤ (11/12 + 2/K_{ℓ−1})S</span>；节点数从 <span class="math">K_ℓ</span> 降回 <span class="math">K_{ℓ−1}</span></span></div>
+          <div class="row"><span class="kk">5 · 指数递推到 0</span><span class="vv"><span class="math">e_ℓ = (11/12 + 2/K_{ℓ−1})e_{ℓ−1} + 5/K_{ℓ−1}</span>，得 <span class="math">e_ℓ ≤ 1.12·(11/12)^ℓ</span>。<strong><span class="math">K_ℓ</span> 双指数增长而 <span class="math">e_ℓ</span> 几何衰减，故 <span class="math">e(K) → 0</span></strong>——这是整个证明的心脏</span></div>
+        </div>
+
+        <div class="callout co-key">
+          <span class="ct">一个反直觉的细节</span>
+          <p><span class="math">e₁ = 11/12 + 7/64 ≈ 1.03 &gt; e₀ = 1</span>。<strong>第一层递归反而变慢了</strong>，因为 <span class="math">K₀ = 64</span> 太小。直到 level 2 起（<span class="math">K₁ = 9·2^{96}</span>）指数才真正下降。这个「先变差再变好」的曲线是整篇论文最容易被误读的地方——它不是单调改进，而是<strong>渐近地趋于 0，代价是天文数字的常数</strong>。</p>
+        </div>
+
+        <h3>代价：这个算法在任何机器上都跑不起来</h3>
+        <p>论文自己给了量化，毫不掩饰：对 <span class="math">m = 5n</span> 的公式，所证界要优于穷举 <span class="math">2^n</span> 需要 <span class="math">n &gt; 10^{10000}</span>；只看 n 的界需要 <span class="math">n &gt; 10^{108}</span>。原话：「Our result is purely asymptotic … our result says nothing about solving formulas in practice.」</p>
+        <p>所以这条结果的性质是：<strong>一个纯渐近的、常数大到不可想象的、但逻辑上足以推翻整个细粒度下界体系的结论</strong>。它的价值与它的可疑程度成正比。</p>
+
+        <h3>形式化的特殊难点：三套独立的成本模型</h3>
+        <p>这个项目的形式化工作量在六个里排第二（152,420 行），而难点不在数学，在<strong>「一次操作算几步」这件事必须被证明</strong>。</p>
+        <p><code>proof/README.md</code> 说明了架构：<code>MainResults.lean</code> import 整个 Mathlib，其上的文件编译慢且吃内存，所以证明站在 <code>statements/</code> 的窄 import 陈述文件上。<strong>§3/§5/§6 与 Algorithm 1 在 <code>Paper</code> 与 <code>Eight</code> 里各开发了一次</strong>，另有 <code>Exits</code>（逐行在 step machine 上跑 Algorithm 1）、<code>Printed</code>（从 Definition 4 出发，一次表查询算一个操作，加多项式内存界）、<code>Given</code>（把 Definition 2 条款 (iii) 读作网络的一个性质）三条独立路径。而最关键的一句是：<strong>Main Theorem 的证明不使用 Lemma 1 / Proposition 3 / Theorem 2 的 Lean 陈述</strong>——它是从更底层重新走一遍的。</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>子目录</th><th>内容</th><th class="num">文件</th><th class="num">行</th></tr></thead>
+            <tbody>
+              <tr><td><code>rates/</code></td><td>附录 A、B：递推、pieces、八平方的算子构造</td><td class="num">369</td><td class="num">55,854</td></tr>
+              <tr><td><code>consequences/</code></td><td>§7：由算法推出电路下界等后果</td><td class="num">151</td><td class="num">20,155</td></tr>
+              <tr><td><code>variables/</code></td><td>附录 D：n 的界、稀疏化后计数</td><td class="num">124</td><td class="num">18,493</td></tr>
+              <tr><td><code>machines/</code></td><td>成本模型：StepMachines、ToTuring、Wrap、Tower</td><td class="num">118</td><td class="num">17,988</td></tr>
+              <tr><td><code>networks/</code></td><td>§3–§5：张量网络、八平方、方差</td><td class="num">114</td><td class="num">15,473</td></tr>
+              <tr><td><code>sparsification/</code></td><td>附录 C</td><td class="num">75</td><td class="num">8,207</td></tr>
+              <tr><td><code>threesat/</code></td><td>§6、§8</td><td class="num">45</td><td class="num">6,115</td></tr>
+              <tr><td><code>statements/</code></td><td>仅定义与命题，窄 import</td><td class="num">32</td><td class="num">4,195</td></tr>
+              <tr><td><code>maintheorem/</code></td><td>MinOfBounds、MainRoute、CountedRoute</td><td class="num">18</td><td class="num">2,329</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>在 Mathlib 之上从零搭起来的概念包括：<strong>step machine</strong>（状态 + 起点 + 一步函数 + 输出，「X 次操作」读作 X 步，一步可以是任意 Lean 函数，故必须配 <code>PolyTimeSteps</code> 才有意义）、<strong>pad</strong>（每个指数循环按 pad 长度截断，使程序对「输入+pad」是多项式时间的）、<strong>certificate</strong>、<strong>solver</strong>、<strong>schedule of levels</strong>、<strong>tensor network 的值</strong>、<strong>pieces</strong>、<strong>query machine / tower machine / two machines / wrap</strong>。</p>
+
+        <h3>最该被追问的三件事</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>问题</th><th>证据状态</th></tr></thead>
+            <tbody>
+              <tr><td>Lean 的 <code>MainTheorem</code> 等于论文 Theorem 1 吗？</td><td><span class="badge l">只有 AI 比对</span> 论文原话：「AI models, not a mechanical check, compared the Lean proof with the printed one」；README：「Lean checks the proofs, but no machine checks that this file says what the paper says」</td></tr>
+              <tr><td>word RAM / 随机访问机上也能跑这么快吗？</td><td><span class="badge m">内核之外</span> 形式化建立在 Mathlib 多栈 TM（<code>FinTM2</code>）上，到标准 word-RAM 的模拟归约是<strong>非形式散文桥接</strong></td></tr>
+              <tr><td>谁来独立复现？</td><td><span class="badge x">没有</span> Hexagon 标注 "to appear"，无同行评审、无独立复现、模型型号未披露</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>第三方 issue #50（<code>3453-315h</code>，2026-11-18）做了一件很有价值的事：对 commit <code>16a5ce4</code> 分四阶段独立审计。<strong>前两阶段 PASS</strong>——<code>lake build</code> 9,768 jobs、两条定理只依赖三公理、只有 <code>Challenge.lean</code> 两处故意 <code>sorry</code>；单比特 un-crossing 分解 <span class="math">X_1(x,y,u,v) = I_1(x,y,u,v) − s(x,y)s(u,v)</span> 与多比特对角展开在<strong>全部 4,384 个参数配置</strong>（λ ∈ {1,2,3}）上与直接枚举零差异。<strong>第三阶段确认了边界</strong>：成本模型到 word-RAM 的桥接不在内核里。<strong>第四阶段做了一个横向对比</strong>：与 OpenAI 并发的 <code>openai/math/378.md</code> 相比，Anthropic 在 Lean 里更锐（<span class="math">n\log\log n/\sqrt{\log n}</span> 对 OpenAI 的 <span class="math">(\log\log n)^2</span> 指数）、对所有 <span class="math">k ≥ 1</span> 用一台机器保证一致性，且显式证明了被否定的命题 <code>ETHIsFalse</code>。</p>
+        <p>还有 issue #36（<code>TSavo</code>，2026-10-28）：他写了一个桥定理把 OpenAI 的 ETH 声明接到 <code>MainResults.ETHIsFalse</code>（代码在 <code>TSavo/eth-bridge</code>，内核已检查），但自己说明：「I haven't verified that <code>MainResults.lean</code> means ETH」。<strong>连写桥的人都说自己没验证那座桥。</strong></p>
+
+        <h3>我的判断</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">1,052</div><div class="k">.lean 文件</div></div>
+          <div class="kpi"><div class="v">152,420</div><div class="k">行</div></div>
+          <div class="kpi"><div class="v">2</div><div class="k">条机器检查的陈述</div></div>
+        </div>
+        <p>这是六个里<strong>投入产出比最悬殊</strong>的一个：152,420 行 Lean，撑起<strong>两条</strong>陈述。但这个悬殊本身是合理的——它要形式化的是一个全新的成本模型和一整套算法，而不是复用已有数学。</p>
+        <p>真正需要警惕的不是「Lean 里有没有洞」（<code>sorry</code> 只有 <code>Challenge.lean</code> 那两处，<code>axiom</code> 为 0，这一点很硬），而是<strong>这条主张的外部状态</strong>：一条会推翻 800+ 篇论文地基的结果，目前的人类把关度是零。三位独立审计者做的事情都很有价值（内核重放、恒等式枚举、边界确认），但<strong>没有一个人声称自己检查了「这条定理是不是真的」</strong>。</p>
+        <p>我的结论是：<strong>形式化质量高，结论状态未知。</strong>这两件事必须分开说。如果哪天有人类专家逐条核对了论文的数学与 Lean 陈述的对应关系，这条结果的分量会被重新评估；在那之前，它是一条「被机器验证了证明、但没被任何人验证了意义」的主张。</p>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,64 @@
+<section id="method">
+  <div class="wrap">
+    <h2>02 / 方法与素材</h2>
+
+    <h3>素材从哪来</h3>
+    <p>所有事实来自一手来源：<code>github.com/anthropics/formal-math</code> 的 <code>main</code> 分支。仓库创建于 2026-08-06，最后一次 push 是 2026-12-02，Apache-2.0 许可，公开时约 2,239 stars / 284 forks。</p>
+
+    <p>本地快照用脚本抓取（<code>scripts/fetch_sources.py</code> → <code>fetch_missing.py</code> → <code>fetch_rest.py</code>），最终 <strong>6,584 个文件 / 93 MB</strong>，逐路径与上游 git tree 比对 size 一致，仅仓库级 <code>.github/</code> 的 7 个文件按设计跳过。7 篇 PDF 用 <code>pypdf</code> 抽成同名 <code>.txt</code> 以便检索。</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>项目</th><th class="num">.lean 文件</th><th class="num">行数</th><th>Lean 工具链</th><th>Mathlib</th><th>论文</th></tr></thead>
+        <tbody>
+          <tr><td><code>zeta23</code></td><td class="num">326</td><td class="num">103,032</td><td>v4.33.0-rc2</td><td><code>51e6992e</code></td><td>arXiv:2608.13637</td></tr>
+          <tr><td><code>3sum-apsp</code></td><td class="num">434</td><td class="num">102,310</td><td>v4.33.1</td><td><code>0df444a3</code></td><td>arXiv:2610.06783</td></tr>
+          <tr><td><code>eth</code></td><td class="num">1,052</td><td class="num">152,420</td><td>v4.33.1</td><td><code>0df444a3</code></td><td>49 页 preprint</td></tr>
+          <tr><td><code>vp-vnp</code></td><td class="num">324</td><td class="num">72,932</td><td>v4.33.1</td><td><code>0df444a3</code></td><td>70 页 preprint</td></tr>
+          <tr><td><code>lattices</code></td><td class="num">4,328</td><td class="num">894,633</td><td>v4.34.1</td><td><code>d13f23b7</code></td><td>283/114/95/49 页 ×4</td></tr>
+          <tr><td><code>isp-hilbert-spaces</code></td><td class="num">16</td><td class="num">3,753</td><td>v4.34.1</td><td><code>d13f23b7</code></td><td>5 页 preprint</td></tr>
+          <tr style="background:#f7f4ef"><td><strong>合计</strong></td><td class="num"><strong>6,480</strong></td><td class="num"><strong>1,329,080</strong></td><td colspan="4"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>本地做了什么、没做什么</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>做了</th><th>没做（因而本报告不做相应断言）</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <ul>
+                <li>全仓 <code>sorry</code> / <code>axiom</code> / <code>admit</code> 的 grep 静态审计，逐路径定位</li>
+                <li>六个 README、AUDIT.md、formalization.yaml、DEVIATIONS.md、docs/ 全文精读</li>
+                <li>论文 PDF 抽取全文，按论文编号定位定理与差异</li>
+                <li>逐条读取各项目的 <code>Statement.lean</code> / <code>Challenge.lean</code> / <code>Solution.lean</code> / comparator 配置</li>
+                <li>实跑 <code>3sum-apsp/scripts/layers.py --check</code>（退出码 0，无分层违规）</li>
+                <li>GitHub API 查 CI runs 的 job 结论、issue 与 PR 全文</li>
+                <li>Palomar 注册库 API 检索核实登记状态</li>
+              </ul>
+            </td>
+            <td>
+              <ul>
+                <li><strong>没有执行 <code>lake build</code></strong>（六个项目合计需数小时、数十 GB 依赖）</li>
+                <li>没有跑 Comparator、没有跑 nanoda、没有跑 con-leche / con-ron</li>
+                <li>没有独立复核任何一篇论文的数学推导（常数、构造、归纳步）</li>
+                <li>没有复现 <code>zeta23</code> 的区间算术外部证书</li>
+                <li>没有尝试推翻任何一条结论——本文的目标是<strong>刻画证据链</strong>，不是重做研究</li>
+              </ul>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>一条贯穿全文的标注约定</h3>
+    <p>每个单点分析里，凡引自原文（README、论文、Lean 源码、issue）的内容标 <strong>(a)</strong> 原文出处，凡形式化里的 Lean 陈述标 <strong>(b)</strong> 文件:行号，凡我的推断标 <strong>(c)</strong>。本报告正文统一采用「引用块 + 文件路径」的写法，不再逐句加标记，以免阅读负担掩盖内容。</p>
+
+    <div class="callout co-note">
+      <span class="ct">关于数字</span>
+      <p>本报告出现的每一个规模数字（文件数、行数、<code>sorry</code> 计数、<code>axiom</code> 计数、Comparator 名册条数）都是<strong>本地对 2026-12-02 快照实测</strong>的结果，不是转述上游。注意早期抓取曾因超时截断（<code>lattices</code> 一度缺 3,982 个文件），所有数字已用 <code>git trees</code> 递归 API 补齐后重测。</p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,75 @@
+<section id="overview">
+  <div class="wrap">
+    <h2>03 / 全景：仓库怎么长出来的</h2>
+
+    <h3>时间线</h3>
+    <p>六个项目在四个月内依次合入 <code>main</code>，每一个都是一个独立的 Lake 工程（自己的 <code>lakefile.toml</code>、<code>lean-toolchain</code>、<code>lake-manifest.json</code>），按 Palomar 模板布局。</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>日期</th><th>项目</th><th>合并 PR</th><th>那一刻它主张了什么</th></tr></thead>
+        <tbody>
+          <tr><td class="num">2026-08-06</td><td colspan="3">仓库创建</td></tr>
+          <tr><td class="num">2026-08-28</td><td><code>zeta23</code></td><td>#24 <code>rfurman</code></td><td>ζ 的 2/3 零点在临界线上（按 Palomar 模板布局）</td></tr>
+          <tr><td class="num">2026-10-06</td><td><code>3sum-apsp</code></td><td>#28 <code>ecprice-ant</code></td><td>3SUM $O(n^{1.9992})$、APSP $O(n^{2.99942})$</td></tr>
+          <tr><td class="num">2026-10-27</td><td><code>eth</code></td><td>#31 <code>ecprice-ant</code></td><td>ETH 被反驳</td></tr>
+          <tr><td class="num">2026-11-23</td><td><code>vp-vnp</code></td><td>#51 <code>steinke-ant</code></td><td>每个域上 VP ≠ VNP</td></tr>
+          <tr><td class="num">2026-11-30</td><td><code>lattices</code></td><td>#66 <code>zygi-anthropic</code></td><td>四篇格论文主定理</td></tr>
+          <tr><td class="num">2026-12-02</td><td><code>isp-hilbert-spaces</code></td><td>#72 <code>aaronlevin</code></td><td>不变子空间问题的否定回答</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tw">日期取自 GitHub commits 的 Atom feed（均为合并到 <code>main</code> 的记录）。</p>
+
+    <div class="callout co-warn">
+      <span class="ct">顺序不是随机的</span>
+      <p>前两个（zeta23、3sum-apsp）是<strong>已有论文的形式化</strong>——数学是人类的；后四个（eth、vp-vnp、lattices、isp）是<strong>AI 端到端产出的新结果</strong>——论文与证明都是 AI 写的。仓库的分界线正在这里。形式化难度本身并未随时间上升（isp 只有 3,753 行），上升的是<strong>主张的原创性与颠覆性</strong>。</p>
+    </div>
+
+    <h3>CI 实际跑过什么</h3>
+    <p>仓库的 CI 用矩阵跑每个项目。通过标准是：<code>lake build</code> 成功且 <code>sorry</code> 只出现在可信陈述文件；Palomar 验收检查（Comparator + 与工具链匹配的 lean4export + 独立 nanoda 内核 + landrun 沙箱）对每个声明的 comparator 配置打印 <code>Your solution is okay!</code>。</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Run</th><th>时间</th><th>结论</th><th>实际做了什么</th></tr></thead>
+        <tbody>
+          <tr><td><code>46938503872</code></td><td>2026-12-02 18:19</td><td><span class="badge h">success</span></td><td>isp verify job，18:20:02 → 18:28:06</td></tr>
+          <tr><td><code>46534464019</code></td><td>2026-11-30 23:12</td><td><span class="badge h">success</span></td><td>lattices 四个 job 全绿：build → 次日 01:48、comparator-paper1 → 01:44、comparator-papers2to4 → 00:54、comparator-machine → 23:22</td></tr>
+          <tr><td><code>45272623486</code></td><td>2026-11-23 21:43</td><td><span class="badge h">success</span></td><td>vp-vnp verify，21:44 → 22:05</td></tr>
+          <tr><td><code>46530557673</code></td><td>2026-11-30 22:47</td><td><span class="badge m">skipped</span></td><td><strong>verify job 名字是未展开的 <code>verify (${{ matrix.name }})</code>，结论 skipped——等于没验</strong></td></tr>
+          <tr><td><code>46010706002</code></td><td>2026-11-27 13:51</td><td><span class="badge m">skipped</span></td><td>同上，verify job 未展开，skipped</td></tr>
+          <tr><td>多个 PR run</td><td>—</td><td><span class="badge l">action_required</span></td><td>需人工批准才跑；2026-12-02 18:17 的 isp PR run 是 cancelled</td></tr>
+          <tr><td>#27 / #22 / #21 / #10 / #9</td><td>2026-08-30、2026-10-08 等</td><td><span class="badge l">failure</span></td><td>失败记录，多为 PR 上的 CI 配置与工具链不匹配</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tw">数据来自 GitHub Actions API，逐条查过 jobs 的 conclusion。</p>
+
+    <div class="callout co-note">
+      <span class="ct">怎么读这张表</span>
+      <p>三个主线 push 的 verify job 都真的绿了——这是硬证据。但<strong>大量 PR run 处于 <code>action_required</code></strong>（未获批准，压根没跑），加上两次矩阵表达式未展开导致的 <code>skipped</code>，说明<strong>「CI 全绿」这句话在这份 CI 上要打折读</strong>：能确认的只是那几个具体 run，而不是「每次改动都被验证过」。</p>
+    </div>
+
+    <h3>静态审计：<code>sorry</code> 与 <code>axiom</code></h3>
+    <p>用 grep 对全仓做静态统计，结果如下（<code>sorry</code> 含 <code>:= by sorry</code>、<code>admit</code> 与 <code>sorryAx</code> 形态）：</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>项目</th><th class="num"><code>sorry</code> 出现</th><th>位置</th><th class="num"><code>axiom</code> 声明</th></tr></thead>
+        <tbody>
+          <tr><td><code>zeta23</code></td><td class="num">29</td><td><code>Challenge.lean</code> 17 + <code>Challenge/XiPrime.lean</code> 6 + 6 处注释示例</td><td class="num">0</td></tr>
+          <tr><td><code>3sum-apsp</code></td><td class="num">137</td><td>全部在 <code>Challenge/EndStatement.lean</code>(5) 与 <code>Challenge/PaperStatements.lean</code>(132)</td><td class="num">0</td></tr>
+          <tr><td><code>eth</code></td><td class="num">3</td><td><code>Challenge.lean</code> 的 2 处 + 1 处提及</td><td class="num">0</td></tr>
+          <tr><td><code>vp-vnp</code></td><td class="num">6</td><td>全部在 <code>Challenge.lean</code>（对应 5 个定理）</td><td class="num">0</td></tr>
+          <tr><td><code>lattices</code></td><td class="num">385</td><td>全部在 <code>Challenge/</code>：<code>Paper1.lean</code>(185)、<code>Papers2to4.lean</code>(137)、<code>Machine.lean</code>(63)</td><td class="num">0</td></tr>
+          <tr><td><code>isp-hilbert-spaces</code></td><td class="num">4</td><td><code>Challenge.lean</code> 的 3 处 <code>:= by sorry</code> + 1 处 docstring 提及</td><td class="num">0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout co-ok">
+      <span class="ct">读法</span>
+      <p><strong><code>sorry</code> 出现的每一处都在「可信陈述层」里</strong>——那正是设计如此：<code>Challenge.lean</code> 就是要用 <code>sorry</code> 占位、等着 <code>Solution.lean</code> 去填的。<code>sorry</code> 的<strong>位置</strong>比它的<strong>数量</strong>更有信息量：只要它不越出 Challenge 文件，说明「库本身无洞」。<code>axiom</code> 声明全仓为 0，grep 的三处命中全是注释里的示例代码与散文句——这是很强的一条：<strong>没有任何项目偷偷引入自定义公理</strong>。</p>
+    </div>
+  </div>
+</section>

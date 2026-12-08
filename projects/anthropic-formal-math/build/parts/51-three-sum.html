@@ -1,0 +1,84 @@
+<section id="three-sum">
+  <div class="wrap">
+    <h2>06 / 项目二：3sum-apsp<span class="h2sub">3SUM 与 APSP 的千分级改进</span></h2>
+
+    <div class="proj">
+      <header>
+        <div class="ptitle"><span class="idx">02</span><span class="name">3sum-apsp</span><span class="slug">arXiv:2610.06783</span></div>
+        <div class="pillrow">
+          <span class="badge h">人类写数学</span>
+          <span class="badge m">AI 作者未在 README 明文</span>
+          <span class="badge m">README 未记录 Comparator 实跑</span>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">Josh Alman 与 Virginia Vassilevska Williams 的《Truly Subquadratic 3SUM and Truly Subcubic APSP via Triangles in Sparse Lopsided Graphs》，<strong>102,310 行</strong> Lean 形式化，全部落在「论文的算法真的能在一个明确的 word RAM 上跑出来」这件事上。</p>
+
+        <h3>五条 headline，指数只动了千分之几</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>问题</th><th>时间界</th><th>Lean 声明</th></tr></thead>
+            <tbody>
+              <tr><td>Exact Triangle</td><td><span class="math">O(n^{3 − ε_T})</span>，<span class="math">ε_T = 0.0017</span></td><td><code>endStatement_theorem_19</code></td></tr>
+              <tr><td>3SUM</td><td><span class="math">O(n^{1.9992})</span></td><td><code>endStatement_theorem_22_3SUM</code></td></tr>
+              <tr><td>(min,+)-product</td><td><span class="math">O(n^{2.99942})</span></td><td><code>endStatement_theorem_22_MinPlus</code></td></tr>
+              <tr><td>APSP</td><td><span class="math">O(n^{2.99942})</span></td><td><code>endStatement_theorem_22_APSP</code></td></tr>
+              <tr><td>Zero-Weight k-Clique（<span class="math">k ≥ 3</span>）</td><td><span class="math">O(n^{k − 0.0017⌊k/3⌋})</span></td><td><code>endStatement_corollary_39_zeroWeight</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>这五条<strong>全部集中在一个 139 行、零 import、零证明的文件里</strong>（<code>EndStatement.lean</code>）。这是「可信陈述层」的教科书式做法：要判断这五条说了什么，只需要读这一个文件。</p>
+
+        <h3>为什么只能改进千分之几</h3>
+        <p>核心是「稀疏不对称图上的三角形」：一个无权无向三部图，两部 A、B 各 <span class="math">n</span> 个顶点，中间部 M <strong>至多 D 个顶点</strong>。因为中间部薄，判定经过 M 的三角形就是一个<strong>薄矩阵乘积</strong>（<span class="math">N×D</span> 乘 <span class="math">D×N</span>），而薄乘积有次立方算法。</p>
+        <p>但收益被 <span class="math">D^{1/18}</span> 这个因子卡死了：<span class="math">D ≈ n^ε</span> 且 ε 必须取极小（<span class="math">D = n^{1/18}</span> 量级），节省的指数约与 <span class="math">ε/18</span> 同阶，递归与分块的开销又吃掉大部分，于是只剩千分级。这个「为什么这么小」的因果链，比「改进了」这个事实本身更值得记住。</p>
+
+        <h3>形式化的主战场：把「程序」落到机器上</h3>
+        <p>这个项目在六个里最特殊——它的形式化工作量不在数学，而在<strong>把算法真正编译到一台机器上数步数</strong>。</p>
+        <div class="kv">
+          <div class="row"><span class="kk">机器模型</span><span class="vv">9 类指令：<code>one</code>/<code>add</code>/<code>sub</code>/<code>mul</code>/<code>load</code>/<code>store</code>/<code>bltz</code>/<code>accept</code>/<code>reject</code>。内存以整数（含负数）为地址、存 W 位 word；<strong>没有除法、没有移位、没有位运算、除 1 外没有其他常数</strong></span></div>
+          <div class="row"><span class="kk">分数幂怎么办</span><span class="vv">Lean 核心没有分数幂，<code>BigO</code> 写成两边取 <code>r.den</code> 次幂：<span class="math">T(n)^{den} ≤ K·n^{num}</span>。例：<span class="math">1.9992 = 2499/1250</span> 即 <span class="math">T(n)^{1250} ≤ K·n^{2499}</span></span></div>
+          <div class="row"><span class="kk">「所有实例」怎么写</span><span class="vv">量词顺序 <span class="math">∀κ ∃P b T</span>：先对输入数值的指数 κ 全称，再存在<strong>一个</strong>程序、一个字长阈值、一个时间界，然后对每个规模 n（含 n=0）的每个实例、每个 <span class="math">W ≥ b(⌊log₂n⌋+1)</span> 位字长都必须在 T(n) 步内正确停机</span></div>
+          <div class="row"><span class="kk">小程序语言</span><span class="vv"><code>Light</code>：整数变量、内存、加减乘、比较、if/while、过程调用与递归。每执行一个操作计 1 步，受 <code>word</code>/<code>space</code>/<code>depth</code> 三重限制，<strong>越界的那次运行根本不存在</strong></span></div>
+          <div class="row"><span class="kk">编译器定理</span><span class="vv"><code>compileProgram_correct</code>（<code>Lang/Compiler/WholeProgram.lean:224</code>）：Light 程序 c 步的运行编译成 <span class="math">ramSteps P dec c = startCost + stepsPerStep·c</span> 步的机器运行，<strong>两个系数只依赖程序文本</strong></span></div>
+        </div>
+        <p>累计 <code>Programs/</code> 层 <strong>191 文件 / 52,645 行</strong>——超过全项目的一半。这个分布本身就说明了这个项目的性质：<strong>数学在论文里，工程在 Lean 里</strong>。</p>
+
+        <h3>验证文档写得极诚实</h3>
+        <p><code>docs/VERIFYING.md</code> 开篇一句话：</p>
+        <blockquote><p>“You need not trust it: Lean checks every theorem that is mentioned here, and the statements of <code>EndStatement.lean</code> and <code>PaperStatements.lean</code> speak of the word RAM only, not of the notions below.”</p></blockquote>
+        <p>里面最漂亮的设计是时间记账：</p>
+        <blockquote><p>“<strong>Time is handed on, not added up.</strong>”</p></blockquote>
+        <p>规则要求单条语句成本至多 T，并把 T 减去该成本后留给其余部分——所以<strong>证明里不写任何单条语句的步数计数</strong>。调用规则只给调用者被调者的 contract，于是调用者的证明不依赖被调者的函数体。</p>
+        <p><code>docs/REMARKS.md</code>（76 KB）有一节直接叫「What is not proved」，列出 12 类未证条目。最要紧的是这三条：</p>
+        <ul>
+          <li><strong>真实输入不是整数</strong>：Theorem 35 与 Theorem 2 的真实输入一半是 real RAM 上的 Las Vegas 算法，Corollary 38 与 Lemma 37 的输入是实数。「机器只有整数字、无随机比特，故这些运行时间在任何机器上都未被证明」。</li>
+          <li><strong>三个条件引理只是演绎</strong>：它们是库里的引理而非陈述，只检查论文从一条运行时间句子到下一条的演绎，「三条都不证明任何运行时间，也都不是论文的定理」。</li>
+          <li><strong>矩阵乘法的指数 ω、α、μ 与矩形指数未定义</strong>，论文凡用到其界处一律写成显式假设或数字。Corollary 40 的「三猜想之一失败」意思是：把矩形指数换成任意实数、只要求满足所列下界，则程序达到比猜想更小的指数；<strong>「真实指数满足这些下界」未被证明</strong>。</li>
+        </ul>
+        <p>另有 <span class="math">n^{1/18} &lt; n^{0.12}</span> 区间的三角形问题（论文说 "for every ε &lt; 0.1204"）未证：到 <span class="math">n^{1/18}</span> 为止是 Corollary 16，超出则 Theorem 25 与 Corollary 32 只对方阵陈述。</p>
+
+        <div class="callout co-warn">
+          <span class="ct">README 里那句话很刺眼</span>
+          <p>原文：“<strong>This README records no run of the tool.</strong>” 也就是说这份文档<strong>没有记录任何一次 Comparator 的实际运行</strong>。而 <code>scripts/check.sh</code>（约 10 分钟、8 核）跑 <code>generate.py --check</code>、<code>index.py --check --names</code>、<code>layers.py --check</code>、<code>lake build</code>，并且明确写着：“It fails on an error and on a warning outside <code>Challenge/</code>. <strong>It does not run Comparator.</strong>”</p>
+          <p>读者因此只能信任作者对工具行为的描述，无法从文档里确认「Comparator 真的跑通过」。这不是说没跑过，而是说<strong>这条证据没有留下</strong>。</p>
+        </div>
+
+        <h3>归属上的一个空白</h3>
+        <p>六个项目里，其余五个的 README 都直接写了 Claude / AI models。这个没写：</p>
+        <blockquote><p>“This formalization accompanies the paper <em>Truly Subquadratic 3SUM and Truly Subcubic APSP via Triangles in Sparse Lopsided Graphs</em> <strong>by Josh Alman and Virginia Vassilevska Williams</strong>.”</p><cite>3sum-apsp/README.md</cite></blockquote>
+        <p>父仓库的项目表对它的标注也只是「(Alman–Vassilevska Williams, arXiv:2610.06783)」，不像兄弟条目那样写「(Claude, …)」。硬证据只有归属头：<code>NOTICE</code> 写 “Copyright 2026 Anthropic, PBC”，全部 <code>.lean</code> 文件头写 “Copyright (c) 2026 Anthropic, PBC”。</p>
+        <p><strong>所以「论文由人类数学家撰写、Lean 形式化由 Anthropic 发布」是确证的；「Lean 代码由 Claude 写出」这一点在 3sum-apsp 的文档里没有明文</strong>——与 zeta23 那句直白的「all Lean code … was written by Claude」形成对照。这一条我标为「未核实」，而不是「已证伪」。</p>
+
+        <h3>我的判断</h3>
+        <div class="kpis k3">
+          <div class="kpi"><div class="v">434</div><div class="k">.lean 文件</div></div>
+          <div class="kpi"><div class="v">102,310</div><div class="k">行</div></div>
+          <div class="kpi"><div class="v">137</div><div class="k">条机器检查的陈述</div></div>
+        </div>
+        <p>这是六个里<strong>文档密度最高</strong>的一个：<code>docs/</code> 六个文件加起来约 360 KB，专门用来回答「哪条陈述对应论文哪一条、哪里不一样」。而它也是唯一一个<strong>把「我没证什么」写成 12 条清单</strong>的项目——「三个条件引理都不证明任何运行时间」这种句子，作者完全可以选择不写。</p>
+        <p>它的可信度短板有两个，都属「证据缺失」而非「证据矛盾」：Comparator 实跑没有记录；Claude 的作者身份没有明文。加上 <code>REMARKS</code> 自己承认有 12 类未证条目，正确读法是：<strong>这五条 headline 是真的在 word RAM 上被证明了，但论文里更细的一批运行时间主张只有一部分被搬进机器。</strong></p>
+      </div>
+    </div>
+  </div>
+</section>

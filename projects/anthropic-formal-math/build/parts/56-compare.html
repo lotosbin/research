@@ -1,0 +1,126 @@
+<section id="compare">
+  <div class="wrap">
+    <h2>11 / 横向对比<span class="h2sub">六个项目放在一张表上</span></h2>
+
+    <p>逐个项目看完，有几个模式只有在横向摆开时才显出来。这一节做三件事：一张总表、四条横向观察、一份「可信度评分」的自我说明。</p>
+
+    <h3>总表</h3>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>项目</th><th class="num">行数</th><th class="num">陈述</th><th>谁写数学</th><th>谁审</th><th>Palomar</th><th>结论的分量</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>zeta23</strong><br><span class="tw">黎曼 ζ 零点</span></td>
+            <td class="num">103,032</td><td class="num">23</td>
+            <td>人类（Alpöge–Furman）</td>
+            <td><span class="badge h">人类专家背书</span></td>
+            <td><span class="badge h">提交</span></td>
+            <td>超过 2/3 的零点单零且在临界线上（含 ξ′ 与窗口改进）</td>
+          </tr>
+          <tr>
+            <td><strong>3sum-apsp</strong><br><span class="tw">细粒度复杂度</span></td>
+            <td class="num">102,310</td><td class="num">137</td>
+            <td>人类（Alman–Vassilevska Williams）</td>
+            <td><span class="badge m">论文已发表</span></td>
+            <td><span class="badge h">提交</span></td>
+            <td>3SUM <span class="math">O(n^{1.9992})</span>、APSP <span class="math">O(n^{2.99942})</span></td>
+          </tr>
+          <tr>
+            <td><strong>eth</strong><br><span class="tw">指数时间假设</span></td>
+            <td class="num">152,420</td><td class="num">2</td>
+            <td>AI</td>
+            <td><span class="badge l">无人类检查</span></td>
+            <td><span class="badge h">提交</span></td>
+            <td><strong>ETH 为假</strong>：<span class="math">2^{o(n)}</span> 解 3-SAT</td>
+          </tr>
+          <tr>
+            <td><strong>vp-vnp</strong><br><span class="tw">代数复杂度</span></td>
+            <td class="num">72,932</td><td class="num">5</td>
+            <td>AI</td>
+            <td><span class="badge l">README 明文否认有人检查</span></td>
+            <td><span class="badge h">提交</span></td>
+            <td><strong>VP ≠ VNP 在每个域上</strong>（不解决 P vs NP）</td>
+          </tr>
+          <tr>
+            <td><strong>lattices</strong><br><span class="tw">格密码</span></td>
+            <td class="num">894,633</td><td class="num">385</td>
+            <td>AI</td>
+            <td><span class="badge l">无人类检查</span></td>
+            <td><span class="badge x">不提交</span></td>
+            <td>四篇论文的全部主定理 + 被引结果</td>
+          </tr>
+          <tr>
+            <td><strong>isp</strong><br><span class="tw">不变子空间</span></td>
+            <td class="num">3,753</td><td class="num">3</td>
+            <td>AI</td>
+            <td><span class="badge m">Anthropic 研究员读了</span> + <span class="badge h">第三方逐行审计</span></td>
+            <td><span class="badge h">提交</span></td>
+            <td><strong>ℓ² 上 ISP 答否</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tw">「陈述」= Comparator 配置里 <code>theorem_names</code> 的条数（zeta23 另有一个不提交的 ξ′ 主题，6 条）。「行数」为本地实测的 <code>.lean</code> 总行数。</p>
+
+    <h3>观察一：代码量与结论分量不成正比</h3>
+    <div class="kpis k3">
+      <div class="kpi"><div class="v">894,633</div><div class="k">行 → 385 条陈述（lattices）</div></div>
+      <div class="kpi"><div class="v">3,753</div><div class="k">行 → 3 条陈述（isp）</div></div>
+      <div class="kpi"><div class="v">238×</div><div class="k">最大与最小的行数比</div></div>
+    </div>
+    <p>lattices 是 isp 的 238 倍大，但 isp 否定的是一个开放了几十年的问题，lattices 改进的是一串归约的因子。这不是「谁更重要」的判断，而是<strong>形式化工时与数学分量之间没有关系</strong>的证明：前者取决于要重建多少基础设施（lattices 连被引结果都连证明一起形式化了），后者取决于问题本身有多难。</p>
+    <p>更极端的是 eth：<strong>152,420 行撑起 2 条陈述</strong>。而 isp 用 3,753 行撑起 3 条。差别在于 eth 要从零搭三套成本模型（Paper / Eight / Exits / Printed / Given）并证明它们互相一致。</p>
+
+    <h3>观察二：信任档位与结论的颠覆性成反比</h3>
+    <p>这是全篇报告最值得记住的一条。把六个项目按「结论有多颠覆」排序，再按「外部把关有多强」排序，两个顺序几乎是反的：</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>结论的颠覆性</th><th>项目</th><th>外部把关</th></tr></thead>
+        <tbody>
+          <tr><td>★★★★★ 推翻 800+ 篇论文的地基</td><td>eth</td><td><span class="badge l">零</span> 只有 AI 比对陈述，无人类数学家</td></tr>
+          <tr><td>★★★★☆ 分离 VP/VNP（不涉 P vs NP）</td><td>vp-vnp</td><td><span class="badge l">零</span> README 明文「no human mathematician has checked」</td></tr>
+          <tr><td>★★★★☆ 否定 Hilbert 空间 ISP</td><td>isp</td><td><span class="badge m">内部阅读 + 第三方逐行审计</span></td></tr>
+          <tr><td>★★★☆☆ 格密码归约因子改进</td><td>lattices</td><td><span class="badge l">零</span>，且不提交 Palomar</td></tr>
+          <tr><td>★★☆☆☆ 已有结果的更强版本</td><td>3sum-apsp</td><td><span class="badge h">人类论文已发表</span></td></tr>
+          <tr><td>★★☆☆☆ 零点比例从 41% 提到 67%</td><td>zeta23</td><td><span class="badge h">人类专家背书 + 作者独立重证</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>这个反比关系有几个可能的解释，都能自圆其说：</p>
+    <ul>
+      <li><strong>越颠覆的结果越难找到愿意背书的专家。</strong>没有人愿意为一个可能错的结果署名，所以 AI 只能自己发。</li>
+      <li><strong>人类数学家参与的，本来就是「已经想清楚了」的问题。</strong>zeta23 与 3sum-apsp 的形式化对象是已成文的论文，AI 做的是翻译工作，风险天然低。</li>
+      <li><strong>也可能的解释是：越颠覆的结果越需要人类把关，而这一步被跳过了。</strong>这是最不舒服但最该被提出来的解释。</li>
+    </ul>
+    <p>无论哪个解释成立，<strong>读者的采信标准应该跟着调整</strong>：对 zeta23 / 3sum-apsp，可以主要看形式化质量；对 eth / vp-vnp / lattices，必须把「陈述忠实性」当成未验证的前提。</p>
+
+    <h3>观察三：三种不同的「信任缺口」</h3>
+    <p>「没有人类检查」这句话在六个项目里指的不是同一件事。细看之下有三种形态：</p>
+    <div class="kv">
+      <div class="row"><span class="kk">缺口 A · 陈述↔论文</span><span class="vv"><strong>全部六个项目都有。</strong><code>Lean checks the proofs, but no machine checks that this file says what the paper says.</code> 内核验证的是「<code>Solution</code> 证明了 <code>Challenge</code>」，不是「<code>Challenge</code> 说出了论文的话」。这一层的替代品是 <code>DEVIATIONS.md</code> / <code>docs/REMARKS.md</code> / <code>docs/departures.md</code> 这类自审文档</span></div>
+      <div class="row"><span class="kk">缺口 B · 论文数学本身</span><span class="vv"><strong>eth / vp-vnp / lattices 有，zeta23 / 3sum-apsp 没有。</strong>前三个的论文是 AI 写的，没有任何人类数学家读过证明；后两个的论文由人类数学家撰写并（对 zeta23）经专家审阅</span></div>
+      <div class="row"><span class="kk">缺口 C · 形式化↔论文的路线差异</span><span class="vv"><strong>lattices / isp / 3sum-apsp 有。</strong>lattices 明确说被引子程序改用「作者自研方法」、程序只「按顺序记录印刷值」；isp 的 F1 把「代数同态提升」换成「有限维估计 + 强极限」；3sum-apsp 说 [VW13]/[VW18] 的程序是「本形式化自建构造、未与那两篇论文比对」</span></div>
+    </div>
+    <p>三个缺口叠起来，才是「这个形式化到底保证了什么」的完整答案。<strong>只回答缺口 A 是不够的</strong>——那是六个 README 反复强调的那一句，也是被引用得最多的一句，但它只覆盖了三分之一。</p>
+
+    <h3>观察四：外部生态已经开始自己长出来</h3>
+    <p>一个比「Anthropic 说了什么」更有信息量的信号是：<strong>别人拿这些形式化做了什么</strong>。</p>
+    <ul>
+      <li>有人把 vp-vnp 的 323 个模块移植到另一套工具链，与 OpenAI 的版本一起编译（issue #64）。</li>
+      <li>有人证明了 vp-vnp 的 <code>Separation</code> 与 OpenAI 的 <code>vp_ne_vnp</code> 等价，附 Zenodo DOI（issue #63）。</li>
+      <li>有人在 3sum-apsp 的形式化基础上改动几处，做出新的 Palomar 条目（<code>PALOMAR-2026-10-08-000003</code>）。</li>
+      <li>有人基于 isp 的反例造出「无真闭不变子集」的有界算子（<code>PALOMAR-2026-12-05-000022</code>）。</li>
+      <li>有人把 zeta23 的显式公式移植到 Lean 4.35.0 并做出新的 Palomar 条目（<code>PALOMAR-2026-12-06-000030</code>）。</li>
+      <li>有人指出 lattices 的 <span class="math">rank^8</span> 可收紧到 <span class="math">rank^4</span>，写出可编译的五条新陈述并在双内核下通过（issue #70）。</li>
+      <li>有人对 isp 做了逐行审计并给出效率改进（issue #75）。</li>
+    </ul>
+    <p>这些工作的共同点：<strong>它们都在形式化层面进行</strong>，而不是在论文层面。没有人说「我读了论文，我认为第 12 页的引理错了」；大家说的是「我把你的 Lean 移植过去了」「我证了它等价于另一个形式化」「我把这个常数改小了」。这既是形式化的成功（可移植、可重放、可增量改进），也是它的局限——<strong>它把讨论的场地搬到了内核能检查的那一层，而最难的那一层（这段文字是否真的意味着这个命题）仍然留在外面。</strong></p>
+
+    <div class="callout co-key">
+      <span class="ct">如果只记一句话</span>
+      <p>这六个项目把「证明是否正确」这个问题的成本压到了极低，同时把「证明的是什么」这个问题原封不动地留给了读者。前者是真实的进步，后者是真实的缺口，<strong>而两者不能用同一句话概括</strong>。</p>
+    </div>
+  </div>
+</section>
