@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拆解《裂变打卡送礼，换来的除了“打卡成功”，还剩什么？》· 激励买到动作，买不到表达</title>
+<meta name="description" content="对人人都是产品经理文章《裂变打卡送礼》的逐环拆解：原文论点、学术证据核验、说过头的地方、可复用的判定表，以及对远景科技记账小程序、五色玉匣、企业AI与手串DIY小工具的直接做法。">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --paper:#F7F3E8; --paper2:#FCF9F1; --paper3:#F1EADB;
+  --ink:#201E1A; --ink2:#5B564C; --ink3:#8A8377;
+  --cinnabar:#C6362A; --cinnabar-soft:rgba(198,54,42,.10);
+  --gold:#A67C1A; --gold-soft:#E6B422;
+  --bamboo:#6B8459; --indigo:#42506B; --cyan:#5FA8B5; --jade:#4E9E8A;
+  --line:rgba(32,30,26,.13); --line2:rgba(32,30,26,.26);
+  --toc-w:246px; --maxw:752px;
+  --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font:15.5px/1.85 var(--sans);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 520px at 78% -8%,rgba(95,168,181,.10),transparent 62%),
+    radial-gradient(760px 460px at 4% 22%,rgba(166,124,26,.07),transparent 66%),
+    radial-gradient(700px 700px at 92% 88%,rgba(107,132,89,.06),transparent 70%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.22;
+  background-image:radial-gradient(rgba(32,30,26,.16) .5px,transparent .5px);
+  background-size:4px 4px;
+}
+#progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;
+  background:linear-gradient(90deg,var(--cinnabar),var(--gold-soft),var(--cyan));transition:width .1s linear}
+
+#sound{position:fixed;right:22px;top:18px;z-index:60;display:flex;align-items:center;gap:7px;
+  border:1px solid var(--line);background:rgba(252,249,241,.82);backdrop-filter:blur(8px);
+  color:var(--ink2);font:12px/1 var(--sans);padding:8px 12px;border-radius:999px;cursor:pointer;
+  transition:border-color .3s,color .3s,box-shadow .3s}
+#sound:hover{border-color:var(--line2);color:var(--ink);box-shadow:0 4px 18px rgba(32,30,26,.08)}
+#sound .dot{width:6px;height:6px;border-radius:50%;background:var(--ink3);transition:background .3s,box-shadow .3s}
+#sound.on .dot{background:var(--cinnabar);box-shadow:0 0 0 4px var(--cinnabar-soft)}
+
+nav#toc{
+  position:fixed;left:0;top:0;bottom:0;width:var(--toc-w);z-index:40;
+  padding:46px 20px 30px 26px;overflow-y:auto;
+  border-right:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(252,249,241,.92),rgba(247,243,232,.80));
+  backdrop-filter:blur(10px);
+}
+#toc .brand{display:flex;align-items:center;gap:9px;margin-bottom:26px}
+#toc .brand .seal-mini{
+  width:26px;height:26px;border-radius:5px;background:var(--cinnabar);color:#FBF8F0;
+  font:15px/26px var(--serif);text-align:center;
+  box-shadow:0 2px 10px rgba(198,54,42,.28)
+}
+#toc .brand b{font:14px/1.3 var(--serif);letter-spacing:.14em;color:var(--ink)}
+#toc .brand span{display:block;font-size:10px;letter-spacing:.18em;color:var(--ink3);margin-top:2px}
+#toc ol{list-style:none;margin:0;padding:0}
+#toc li{margin:1px 0}
+#toc a{
+  position:relative;display:block;padding:7px 10px 7px 14px;border-radius:6px;
+  color:var(--ink2);text-decoration:none;font-size:13px;line-height:1.5;
+  transition:color .25s,background .25s
+}
+#toc a::before{
+  content:"";position:absolute;left:2px;top:50%;transform:translateY(-50%);
+  width:3px;height:0;border-radius:2px;background:var(--cinnabar);transition:height .25s
+}
+#toc a:hover{color:var(--ink);background:rgba(32,30,26,.04)}
+#toc a.on{color:var(--cinnabar);background:var(--cinnabar-soft)}
+#toc a.on::before{height:16px}
+#toc .foot{margin-top:22px;padding-top:14px;border-top:1px dashed var(--line);
+  font-size:11px;line-height:1.7;color:var(--ink3)}
+#tocToggle{display:none}
+
+main{margin-left:var(--toc-w);position:relative;z-index:1}
+article{max-width:var(--maxw);margin:0 auto;padding:64px 28px 120px}
+
+.kicker{font:11px/1 var(--mono);letter-spacing:.2em;color:var(--cinnabar);margin-bottom:18px}
+.kicker span{margin-right:10px}
+h1{font:600 34px/1.35 var(--serif);letter-spacing:.02em;margin:0 0 18px}
+.lede{font-size:17px;line-height:1.9;color:var(--ink2);margin:0 0 26px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--ink3);
+  padding:14px 0 0;border-top:1px solid var(--line);margin-top:26px}
+.meta b{font-weight:600;color:var(--ink2)}
+
+h2{font:600 24px/1.4 var(--serif);letter-spacing:.02em;margin:64px 0 16px;
+  padding-top:18px;position:relative;scroll-margin-top:20px}
+h2 .no{position:absolute;left:-46px;top:22px;width:32px;height:32px;border-radius:6px;
+  background:var(--cinnabar);color:#FBF8F0;font:16px/32px var(--serif);text-align:center;
+  box-shadow:0 3px 12px rgba(198,54,42,.24)}
+h3{font:600 17px/1.5 var(--sans);margin:34px 0 10px;letter-spacing:.01em}
+h4{font:600 14.5px/1.5 var(--sans);margin:22px 0 6px;color:var(--ink)}
+p{margin:0 0 14px}
+a{color:var(--cinnabar);text-decoration:none;border-bottom:1px solid rgba(198,54,42,.3)}
+a:hover{border-bottom-color:var(--cinnabar)}
+ul,ol{margin:0 0 16px;padding-left:1.4em}
+li{margin:5px 0}
+strong{font-weight:600}
+code{font:13px/1.6 var(--mono);background:rgba(32,30,26,.06);padding:1px 5px;border-radius:4px}
+sup{font-size:10px;color:var(--ink3);margin-left:2px}
+
+.term{
+  border-bottom:1px dashed rgba(198,54,42,.55);cursor:help;
+  transition:background .2s;border-radius:3px;padding:0 1px
+}
+.term:hover{background:var(--cinnabar-soft)}
+.term:focus-visible{outline:2px solid rgba(198,54,42,.4);outline-offset:2px}
+
+.callout{
+  position:relative;margin:20px 0 24px;padding:16px 20px 14px 22px;
+  background:var(--paper2);border:1px solid var(--line);border-left:3px solid var(--cinnabar);
+  border-radius:0 10px 10px 0;box-shadow:0 6px 24px rgba(32,30,26,.04)
+}
+.callout .tag{font:11px/1 var(--mono);letter-spacing:.14em;color:var(--cinnabar);display:block;margin-bottom:8px}
+.callout p:last-child{margin-bottom:0}
+.callout.jade{border-left-color:var(--jade)}
+.callout.jade .tag{color:var(--jade)}
+.callout.gold{border-left-color:var(--gold)}
+.callout.gold .tag{color:var(--gold)}
+
+.concl{margin:24px 0 8px;padding:22px 24px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(252,249,241,.96),rgba(247,243,232,.9));
+  border:1px solid var(--line);box-shadow:0 10px 34px rgba(32,30,26,.05)}
+.concl h3{margin:0 0 10px;font:600 16px var(--sans)}
+.concl ol{margin:0;padding-left:1.25em}
+.concl li{margin:7px 0}
+
+table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:13.6px;line-height:1.7}
+th{font-weight:600;text-align:left;color:var(--ink2);font-size:12px;letter-spacing:.04em;
+  padding:9px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:hover td{background:rgba(32,30,26,.025)}
+td.k{font-weight:600;color:var(--ink)}
+.lvl{display:inline-block;font:11px/1 var(--mono);padding:3px 6px;border-radius:4px;letter-spacing:.04em;white-space:nowrap}
+.lvl.red{background:var(--cinnabar-soft);color:var(--cinnabar)}
+.lvl.gold{background:rgba(230,180,34,.18);color:var(--gold)}
+.lvl.jade{background:rgba(78,158,138,.14);color:var(--jade)}
+.lvl.ink{background:rgba(32,30,26,.07);color:var(--ink2)}
+
+blockquote{margin:12px 0 16px;padding:2px 0 2px 16px;border-left:2px solid var(--line2);
+  color:var(--ink2);font-size:14.5px}
+blockquote p{margin:0 0 6px}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0 22px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 22px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--paper2)}
+.card h4{margin:0 0 6px;font:600 14px var(--sans);color:var(--ink)}
+.card p{margin:0;font-size:13.4px;color:var(--ink2)}
+.card .num{font:600 24px/1.2 var(--serif);color:var(--cinnabar);display:block;margin-bottom:4px}
+
+.diagram{margin:22px 0 26px;padding:18px 16px 12px;border:1px solid var(--line);border-radius:12px;
+  background:var(--paper2);box-shadow:0 6px 24px rgba(32,30,26,.04)}
+.diagram svg{display:block;width:100%;height:auto}
+.diagram .cap{font-size:12px;color:var(--ink3);text-align:center;margin-top:8px}
+
+.srcs{list-style:none;padding:0;margin:14px 0 0;counter-reset:s}
+.srcs li{position:relative;padding:9px 0 9px 34px;border-bottom:1px dashed var(--line);font-size:13.4px}
+.srcs li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:10px;
+  width:20px;height:20px;border-radius:4px;background:rgba(32,30,26,.07);color:var(--ink2);
+  font:11px/20px var(--mono);text-align:center}
+.srcs span.u{display:block;color:var(--ink3);font-size:12px;word-break:break-all}
+
+#termCard{
+  position:fixed;right:26px;top:50%;transform:translate(14px,-50%) scale(.98);
+  width:300px;z-index:70;padding:18px 20px 16px;border-radius:12px;
+  background:rgba(252,249,241,.97);border:1px solid var(--line2);
+  box-shadow:0 18px 50px rgba(32,30,26,.16);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s
+}
+#termCard.show{opacity:1;transform:translate(0,-50%) scale(1);pointer-events:auto}
+#termCard .tc-head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+#termCard .tc-seal{width:22px;height:22px;border-radius:4px;background:var(--cinnabar);color:#FBF8F0;
+  font:12px/22px var(--serif);text-align:center;flex:none}
+#termCard h6{margin:0;font:600 14px var(--sans);letter-spacing:.02em}
+#termCard .en{font:11px var(--mono);color:var(--ink3);margin-left:auto;text-align:right}
+#termCard p{margin:0;font-size:13.4px;line-height:1.85;color:var(--ink2)}
+#termCard .close{position:absolute;right:10px;top:8px;border:0;background:none;color:var(--ink3);
+  font-size:18px;line-height:1;cursor:pointer;padding:4px}
+#termCard .close:hover{color:var(--cinnabar)}
+#termCard .tc-src{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);
+  font-size:11px;color:var(--ink3)}
+
+footer{margin-top:70px;padding-top:20px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--ink3);line-height:1.8}
+
+@media (max-width:1180px){
+  #termCard{right:14px;width:270px}
+}
+@media (max-width:980px){
+  nav#toc{transform:translateX(-100%);transition:transform .28s ease;width:260px}
+  body.toc-open nav#toc{transform:none;box-shadow:0 0 60px rgba(0,0,0,.25)}
+  #tocToggle{display:block;position:fixed;left:14px;top:16px;z-index:65;
+    border:1px solid var(--line);background:rgba(252,249,241,.9);border-radius:999px;
+    font:12px var(--sans);padding:8px 12px;color:var(--ink2);cursor:pointer}
+  main{margin-left:0}
+  article{padding:74px 20px 100px}
+  h2 .no{position:static;display:inline-block;margin-right:10px;vertical-align:middle}
+  #sound{right:14px;top:16px}
+  #termCard{top:auto;bottom:18px;right:14px;left:14px;width:auto;transform:translate(0,20px) scale(.98)}
+  #termCard.show{transform:none}
+  .grid2,.grid3{grid-template-columns:1fr}
+}
+@media print{
+  nav#toc,#sound,#tocToggle,#progress,#termCard{display:none}
+  body{background:#fff} main{margin:0}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<button id="tocToggle" aria-label="目录">☰ 目录</button>
+<button id="sound" class="on" aria-pressed="true"><span class="dot"></span>声</button>
+
+<nav id="toc" aria-label="目录">
+  <div class="brand">
+    <div class="seal-mini">拆</div>
+    <div><b>裂变打卡送礼 · 拆解</b><span>ARTICLE TEARDOWN · 2026-12-19</span></div>
+  </div>
+  <ol>
+    <li><a href="#s0">0 · 结论</a></li>
+    <li><a href="#s1">1 · 原文在说什么</a></li>
+    <li><a href="#s2">2 · 论证链逐环核验</a></li>
+    <li><a href="#s3">3 · 站得住的部分：实验证据</a></li>
+    <li><a href="#s4">4 · 说过头的部分</a></li>
+    <li><a href="#s5">5 · 可复用的判定表</a></li>
+    <li><a href="#s6">6 · 对远景三条业务线</a></li>
+    <li><a href="#s7">7 · 今晚能做的三件事</a></li>
+    <li><a href="#s8">8 · 来源与未核实</a></li>
+  </ol>
+  <div class="foot">点击带虚线的术语看释义。<br>带 ↑ 的编号对应文末来源。</div>
+</nav>
+
+<main>
+<article>
+
+<div class="kicker"><span>ARTICLE TEARDOWN</span><span>2026-12-19</span><span>调研人 · Alma</span></div>
+<h1>《裂变打卡送礼，换来的除了“打卡成功”，<br>还剩什么？》拆解</h1>
+<p class="lede">一句话：原文说对了一件重要的事——<strong>激励能买到动作，买不到表达</strong>；峰值会衰减，只有让人动手的「经历」才留得下来。但它有两处说过头了：把「被标价就死」讲成绝对规律，也完全没提推荐奖励在获客上的真实效力。下面逐环核验证据，并给出对远景三条业务线的直接改法。</p>
+<div class="meta">
+  <span><b>原文</b> 人人都是产品经理 · 2026-12-19 13:12</span>
+  <span><b>作者</b> 鑫酱（公众号「鑫酱的西瓜王国」）</span>
+  <span><b>原文体量</b> 16 分钟阅读</span>
+  <span><b>本报告</b> 约 15 分钟</span>
+</div>
+
+<!-- ===================== 0 ===================== -->
+<h2 id="s0"><span class="no">0</span>结论</h2>
+
+<div class="concl">
+  <h3>先看结论</h3>
+  <ol>
+    <li><strong>核心论断成立，也有实验撑腰：</strong>用奖励去换「夸一句」，会把<span class="term" data-term="neizaidongji">内在动机</span>挤出成任务动机。这就是<span class="term" data-term="guoduliyou">过度理由效应</span>（Lepper 1973）和 Deci 等 1999 年 128 项研究的元分析结论。<sup>1,2</sup></li>
+    <li><strong>「买到的只是动作」这句最值钱：</strong>它把「曝光/发文量」和「信任/口碑」切开，指出前者可计数可购买、后者不可。对我们所有做内容和小工具的人，这是一条能拿来直接判作业的标准。</li>
+    <li><strong>它说过头了：</strong>「表达一旦被标价当场就死」不成立为绝对规律——奖励是否挤出，取决于奖励类型、是否预期、是否与任务绑定；口头表扬与质量奖不挤出。<sup>2</sup></li>
+    <li><strong>它漏了另一半账：</strong>奖励换不到「真话」，但换得到「获客」。<span class="term" data-term="tuijian">推荐奖励计划</span>带来的客户终身价值比非推荐客户高至少 16%（Schmitt 2011）。<sup>3</sup> 激励不是没用，是只能用在它管得着的地方。</li>
+    <li><strong>它的「资产检验法」可以直接抄：</strong>闭上眼，三年后脑子里还会自动浮现画面的才是资产；画面里有「我」和「我亲手做的事」的才是经历（<span class="term" data-term="kefushu">可复述性</span>）。<sup>4</sup></li>
+    <li><strong>对远景：</strong>我们现有的设计三条都碰巧走在对的一边（签到买动作、分享无奖励、图鉴是亲手攒的）；要改的是「品牌互动小工具」的卖法——别卖「打卡送礼」，卖「让人动手、能出画面、主角是商家自己」的体验工具。</li>
+  </ol>
+</div>
+
+<!-- ===================== 1 ===================== -->
+<h2 id="s1"><span class="no">1</span>原文在说什么</h2>
+
+<p>原文六节，是一条很清楚的论证链。它的证据形态是案例 + 类比（对应我们的 <span class="term" data-term="ugc">UGC</span> 那一节），不是数据。用一句话概括：<strong>用钩子（打卡送礼、联名装置、网红墙）去换传播，在机制上就拿错了东西。</strong></p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-label="激励只能作用于动作层，表达层在其之后">
+  <defs>
+    <linearGradient id="gAct" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C6362A" stop-opacity=".16"/><stop offset="1" stop-color="#C6362A" stop-opacity=".04"/>
+    </linearGradient>
+    <linearGradient id="gExp" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4E9E8A" stop-opacity=".14"/><stop offset="1" stop-color="#4E9E8A" stop-opacity=".03"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="34" width="250" height="92" rx="12" fill="url(#gAct)" stroke="#C6362A" stroke-opacity=".45"/>
+  <text x="32" y="66" font-size="15" font-weight="600" fill="#201E1A">动作层 · 可计数</text>
+  <text x="32" y="90" font-size="12" fill="#5B564C">拍了、发了、@了、领券了</text>
+  <text x="32" y="110" font-size="12" fill="#5B564C">钩子能直接作用的部分</text>
+
+  <rect x="16" y="176" width="250" height="92" rx="12" fill="url(#gExp)" stroke="#4E9E8A" stroke-opacity=".5"/>
+  <text x="32" y="208" font-size="15" font-weight="600" fill="#201E1A">表达层 · 不可计数</text>
+  <text x="32" y="232" font-size="12" fill="#5B564C">为什么发、说给谁听、想成为谁</text>
+  <text x="32" y="252" font-size="12" fill="#5B564C">信任 / 种草 / 口碑藏在这里</text>
+
+  <path d="M272 80 C330 80 340 118 382 128" fill="none" stroke="#C6362A" stroke-width="2.2" stroke-dasharray="5 5" marker-end="url(#arrR)"/>
+  <path d="M276 222 C336 222 346 196 384 190" fill="none" stroke="#4E9E8A" stroke-width="2.2" stroke-dasharray="5 5" marker-end="url(#arrG)"/>
+  <defs>
+    <marker id="arrR" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#C6362A"/></marker>
+    <marker id="arrG" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#4E9E8A"/></marker>
+  </defs>
+
+  <rect x="392" y="64" width="150" height="128" rx="64" fill="#FCF9F1" stroke="#A67C1A" stroke-opacity=".5"/>
+  <text x="467" y="120" font-size="14" font-weight="600" text-anchor="middle" fill="#201E1A">品牌记得住的</text>
+  <text x="467" y="144" font-size="13" text-anchor="middle" fill="#A67C1A">动作 → 不出画面</text>
+
+  <rect x="392" y="212" width="150" height="60" rx="12" fill="#FCF9F1" stroke="#4E9E8A" stroke-opacity=".5"/>
+  <text x="467" y="238" font-size="13" text-anchor="middle" fill="#201E1A">经历 → 会被复述</text>
+  <text x="467" y="257" font-size="11" text-anchor="middle" fill="#8A8377">画面里有「我」</text>
+
+  <line x1="556" y1="70" x2="556" y2="250" stroke="#201E1A" stroke-opacity=".15" stroke-dasharray="3 4"/>
+  <text x="572" y="130" font-size="12" fill="#5B564C">可复述</text>
+  <text x="572" y="150" font-size="12" fill="#5B564C">→ 资产</text>
+  <text x="572" y="228" font-size="12" fill="#5B564C">不可复述</text>
+  <text x="572" y="248" font-size="12" fill="#5B564C">→ 峰值</text>
+</svg>
+<div class="cap">图 1 · 原文的骨架：钩子落在动作层，真正值钱的东西在表达层；中间隔着一整套不同的系统。</div>
+</div>
+
+<h3>原文的六个论点</h3>
+<ol>
+  <li><strong>动作 ≠ 表达。</strong>「发了一条动态」包含两件事：动作（行为完成，可计数可兑换）和表达（为什么发、想说给谁听）。激励只能调动前者。</li>
+  <li><strong>表达被标价，当场就死。</strong>真心夸一句和为了抽周边夸一句，看着是同一句话，性质相反——原文称之为<span class="term" data-term="xiangbian">相变</span>：一旦知道「我这句话有价」，人就给成本最低、最安全的废话。</li>
+  <li><strong>还在透支<span class="term" data-term="shejiao-xinyong">社交信用</span>。</strong>发一条动态花的是用户在朋友面前的脸；高频率用钩子逼分享，是把他的信用低价兑成你的一次曝光。</li>
+  <li><strong>还有一堵安静的墙。</strong>「反应过来」的不只品牌——用户的表达库本身也被热词和复读掏空，一句「绝绝子」谁都说得出来，品牌连「谁是真的被打动」都分不出来。</li>
+  <li><strong>峰值会衰减。</strong>打卡装置、发笔记送礼都擅长造峰值、不擅长沉淀；网红打卡点平均寿命不足三周（原文说法，未给来源）；顶峰过去，装置拆走，赞助方连名字都没留在记忆里。</li>
+  <li><strong>把峰值变成资产。</strong>三件事：让用户动手（别让他围观）；让动作「能出画面」（三年后他还能讲出来）；让画面的主角是品牌自己（不是赠品、不是借来的 IP）。</li>
+</ol>
+
+<blockquote>
+  <p>「占有会被遗忘，经历会被复述。」——原文</p>
+</blockquote>
+
+<!-- ===================== 2 ===================== -->
+<h2 id="s2"><span class="no">2</span>论证链逐环核验</h2>
+
+<p>原文是观点文，没有给一手数据。下面把它每一环拿去对学术证据和公开事实，看哪几环站得住、哪几环只是漂亮话。</p>
+
+<table>
+  <thead><tr><th>原文论点</th><th>证据</th><th>判定</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="k">① 动作与表达是两套系统，激励只够得着动作</td>
+      <td>与心理学里「外在动机 vs 内在动机」的传统一致：Deci &amp; Ryan 的<span class="term" data-term="neizaidongji">自我决定理论</span>把动机分为受控（外在）和自决（内在）两类。<sup>2</sup></td>
+      <td><span class="lvl jade">站得住</span></td>
+    </tr>
+    <tr>
+      <td class="k">② 给「夸」标价，真话立刻变废话</td>
+      <td><span class="term" data-term="guoduliyou">过度理由效应</span>（Lepper 1973）：预期内的奖励会削弱原本有兴趣的活动上的内在动机。Deci 1999 元分析 128 项研究：<strong>预期内的、与任务绑定的实体奖励显著削弱</strong>内在动机。<sup>1,2</sup></td>
+      <td><span class="lvl gold">方向上站得住，但被说成绝对</span></td>
+    </tr>
+    <tr>
+      <td class="k">③ 拿了钩子，是在透支用户的社交信用</td>
+      <td>间接支持：Ariely, Bracha &amp; Meier 2009 发现货币激励会挤出「<span class="term" data-term="xingxiang-dongji">形象动机</span>」（想被他人看好的愿望），且<strong>在公开行为上挤出效应最强</strong>——公开场合的分享正是最贵的一类。<sup>5</sup></td>
+      <td><span class="lvl jade">站得住</span></td>
+    </tr>
+    <tr>
+      <td class="k">④ 用户的表达库被热词掏空，连真假都分不出</td>
+      <td>现象有调查佐证（<span class="term" data-term="shiyu">文字失语</span>：中国青年报 2022 调查，2002 名受访者中 76.5% 感觉语言越来越贫乏；豆瓣「文字失语者互助联盟」27 万人），但没有实验证明「连真假都分不出」。<sup>6,7</sup></td>
+      <td><span class="lvl gold">现象成立，推论未证</span></td>
+    </tr>
+    <tr>
+      <td class="k">⑤ 打卡装置峰值短命（三个月→三周）</td>
+      <td>「平均寿命不足三周」检索不到一手来源，原文也未给；泡泡玛特王府井 APM 店确有「近 400 平、从三层搬到一层、放地铁车厢」事实（设计档案：建筑面积 377㎡，2020 年竣工）。<sup>8</sup></td>
+      <td><span class="lvl ink">案例基本属实，数据未核实</span></td>
+    </tr>
+    <tr>
+      <td class="k">⑥ 让人动手、能出画面、主角是品牌</td>
+      <td>三个方向都有研究支持：<span class="term" data-term="yijia">宜家效应</span>（自己动手组装的东西，人会给它估更高的价）<sup>9</sup>；<span class="term" data-term="tiyan-xiaofei">体验型消费</span>更能进入自我认同、更值得讲述<sup>4</sup>；<span class="term" data-term="shengcheng-xiaoying">生成效应</span>（自己生成的记忆更牢）。<sup>10</sup></td>
+      <td><span class="lvl jade">站得住</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ===================== 3 ===================== -->
+<h2 id="s3"><span class="no">3</span>站得住的部分：六项实验证据</h2>
+
+<h3>3.1 过度理由效应：奖励会让「想做」变成「为了拿」</h3>
+<p>Lepper, Greene &amp; Nisbett（1973）让本来爱画画的孩子画画，其中一组提前被告知「画了有奖励」。之后几天在自由活动时间观察：拿过预期奖励的孩子，主动画画的时间明显下降。结论：当外部奖励把行为「过度理由化」，原本的内在动机就贬值了。<sup>1</sup></p>
+<p>Deci, Koestner &amp; Ryan（1999）汇总 128 项实验：<strong>与参与、完成、表现绑定的可预期实体奖励</strong>都会削弱内在动机（效应量大）；<strong>口头表扬</strong>和与质量挂钩的非预期奖励反而增强。这条差别是第一根「原文说过头」的刺——我们到第 4 节再讲。</p>
+
+<h3>3.2 <span class="term" data-term="dongji-jichu">动机挤出</span>：奖励会把「价值」重新标价，罚款是一种价格</h3>
+<p>Gneezy &amp; Rustichini（2000）在以色列的托儿所做了一个著名实验：对晚接孩子的家长罚款，迟到率反而<strong>上升</strong>并长期不降——家长把「内疚」换成了「付费」，把职业道德问题重新理解成价格问题。<sup>11</sup> 这就是原文说的「相变」的实证版本：<strong>一旦进入金钱记账，行为就从「守不守承诺」变成了「买不买时间」</strong>。</p>
+
+<h3>3.3 钱会挤出「想被看好」的动机，越是公开越明显</h3>
+<p>Ariely, Bracha &amp; Meier（2009）把「公众可见 × 是否给钱」组合起来，发现<strong>在公开可被看见时，货币激励显著降低了利他行为</strong>。用户之所以愿意公开分享，本来就已经得到了「形象收益」；你再塞一份钱，反而等于告诉他「你是为了钱做的」。</p>
+
+<h3>3.4 <span class="term" data-term="jili-pinglun">激励评论</span>：平台自己都认定它没有信息量</h3>
+<p>亚马逊 2016-10-03 修改社区规则，<strong>禁止一切激励评论（除 Vine 计划外）</strong>。<sup>12</sup> 学术侧，Costa 等（2019）发现激励评论与自发评论在评分分布和语言上有系统差异，可用于识别；结论是这类评论的可用性较低。<sup>13</sup> 原文的论据（「几千条动态加起来信息量约等于零」）在这一段是过硬的。</p>
+
+<h3>3.5 经历比占有更深地进入「我是谁」</h3>
+<p>Gilovich &amp; Kumar 等（2015）的研究总结：<span class="term" data-term="tiyan-xiaofei">体验型消费</span>比物质商品更接近自我认同，更容易被讲述、被回味，也更让人感到「和别人连在一起」。<sup>4</sup> 原文的「占有会被遗忘，经历会被复述」正是这条的实验版。</p>
+
+<h3>3.6 自己动手的东西，更有分量（<span class="term" data-term="shencheng">生成与记忆</span>）</h3>
+<p>Norton, Mochon &amp; Ariely（2012）的<span class="term" data-term="yijia">宜家效应</span>：让人亲手拼装的东西，他们愿意付的价格远高于现成的（前提是<strong>终于把它拼完了</strong>——拼失败的那组，喜爱度不升反降）。<sup>9</sup> 这条既支持原文的「让用户动手」，也提示了一个原文没写的前提：动手必须成功、有反馈、能拿走。</p>
+
+<!-- ===================== 4 ===================== -->
+<h2 id="s4"><span class="no">4</span>说过头的部分</h2>
+
+<div class="callout gold">
+  <span class="tag">核验结论</span>
+  <p>原文是一篇有洞察力的观点稿，不是研究综述。它把三件事说重了——下面逐条给出反证或边界；这不影响我们照着它的「资产三法」做事，但影响我们对「激励」的判断不能一刀切。</p>
+</div>
+
+<h3>4.1 「表达一旦被标价，当场就死」不是绝对规律</h3>
+<p>Deci 等 1999 的元分析里（<span class="term" data-term="waiyu-jiangli">预期内 vs 非预期奖励</span>），<strong>削弱</strong>内在动机的只是「预期内的」+「与任务绑定」+「实体」的奖励；<strong>口头表扬</strong>、<strong>非预期奖励</strong>、以及「不是为完成任务，而是为高于某个水平的质量」的奖励，效应为正。也就是说：</p>
+<ul>
+  <li>用钱换「你夸我」，挤出风险最高；</li>
+  <li>用<strong>认可、署名、曝光</strong>换创作，挤出风险低；</li>
+  <li>对本来就<strong>没兴趣</strong>的任务（比如「填完一张信息收集表」），奖励仍然有用。</li>
+</ul>
+<p>所以准确的表述不是「标价即死」，而是：<strong>标价可以让本来就有的表达死亡，也可以让本来没有的行为发生——看你的奖励落在哪一类动机上。</strong></p>
+
+<h3>4.2 它漏了另一半账：奖励换不到「真话」，但换得到「获客」</h3>
+<p>Schmitt, Skiera &amp; Van den Bulte（2011）对一万多名客户做的一手研究：通过<span class="term" data-term="tuijian">推荐计划</span>来的客户，<strong>客户终身价值比同背景的非推荐客户至少高 16%</strong>，留存也更久。<sup>3</sup> 拼多多、瑞幸的「分享得券」也不靠真话，靠的是「分享 = 双方得利」的结构。这就是<span class="term" data-term="tuijian-reward">推荐奖励的效果边界</span>：它买得到获客，买不到口碑。</p>
+<p>原文其实自己说了一半：「你买到的只是动作」。问题是——<strong>如果你的 KPI 就是动作（拉新、激活、曝光），那买到动作就等于完成了任务。</strong>错的是拿动作去冒充信任，而不是拿奖励去换动作。</p>
+
+<h3>4.3 「<span class="term" data-term="fengzhong">峰值</span> vs 资产」被写成了二选一</h3>
+<p>二者不是互斥关系：很多资产的第一次露面必须靠峰值（新店开业、新歌上线、新剧首播）；峰值只是「租来的流量」，资产是「已经存进用户记忆里的画面」——前者是入口，后者是留存。文章要杀的是「只有峰值没有资产」，不是「峰值没用」。这个区别决定了我们<strong>做活动不是不做，而是要给活动留一个可被复述的记忆钩子</strong>。</p>
+
+<h3>4.4 事实层面的两处存疑</h3>
+<ul>
+  <li><strong>「网红打卡点平均寿命不足三周」</strong>——检索不到一手数据源，原文也只写「有数据显示」，无法核实，<strong>不要引用</strong>。</li>
+  <li><strong>「泡泡玛特王府井 APM 近 400 平」</strong>——设计档案记录的<span class="term" data-term="pingxiao">坪效</span>改造故事：建筑面积 377㎡、2020 年竣工、由三层搬到一层；「地铁车厢」细节有媒体报道印证，基本属实。<sup>8</sup></li>
+</ul>
+
+<h3>4.5 一个原文没提的反例：品牌「和消费者一起动手」也可能翻车</h3>
+<p>宜家效应的边界是「<strong>必须成功完成</strong>」：拼到一半散架的家具没有人喜欢。<sup>9</sup> 同样，「让用户动手」如果难度过高、步骤太多、或让用户感觉在「给你干活」，就成了成本而不是经历。设计时必须满足：<strong>10 分钟内出结果、失败可重来、做完有可带走的成品</strong>。</p>
+
+<!-- ===================== 5 ===================== -->
+<h2 id="s5"><span class="no">5</span>可复用的判定表：一个动作值不值得做</h2>
+
+<p>把原文的三法和学术证据合成一张 7 问清单。任何一个想做「裂变/打卡/送礼」的方案，拿它过一遍，过不了 5 条就别做。</p>
+
+<table>
+  <thead><tr><th>#</th><th>问题</th><th>过了会怎样</th><th>没过会怎样</th></tr></thead>
+  <tbody>
+    <tr><td class="k">1</td><td>用户要做的这个动作，他<strong>不做奖励</strong>也会觉得有意义吗？</td><td>非预期奖励不会杀死动机</td><td>要做的是纯激励：给够价就行，别指望真话</td></tr>
+    <tr><td class="k">2</td><td>奖励给的是<strong>钱/券</strong>，还是<strong>署名/曝光/作品</strong>？</td><td>认可型奖励，挤出风险低</td><td>金钱型奖励，只买得到「最低成本的遵守」</td></tr>
+    <tr><td class="k">3</td><td>做完之后，用户<strong>能讲出一句「我那天干了什么」</strong>吗？</td><td>有画面，可能成为资产</td><td>只有「我领了什么」，属于<span class="term" data-term="fengzhi">峰值</span></td></tr>
+    <tr><td class="k">4</td><td>画面里的主角，是<strong>你的品牌</strong>，还是赠品 / 借来的 IP？</td><td>记忆落在你账上</td><td>给别人做嫁衣</td></tr>
+    <tr><td class="k">5</td><td>这个动作是<strong>用户亲手做了一件东西</strong>吗？</td><td>宜家效应：他会高估它，也会复述它</td><td>只是旁观或转发，过三天就忘</td></tr>
+    <tr><td class="k">6</td><td>不做奖励时，<strong>用户愿意为这件事花自己的社交信用</strong>吗？</td><td>一旦公开，是他在替你说话</td><td>公开 = 逼他替广告背书，反向扣分</td></tr>
+    <tr><td class="k">7</td><td>三个月后它<strong>还留下什么</strong>？（能摆在店里、挂在墙上、留在相册里）</td><td>资产：可以复用、可以再传播</td><td>峰值：活动一停，归零</td></tr>
+  </tbody>
+</table>
+
+<!-- ===================== 6 ===================== -->
+<h2 id="s6"><span class="no">6</span>对远景科技：三条业务线逐条对照</h2>
+
+<p>这篇文章讲的是品牌/运营的事，但它给的判据正好能拿来查我们自己正在做的事。</p>
+
+<h3>6.1 记账小程序：已经在对的一边</h3>
+<div class="grid2">
+  <div class="card"><h4>连续签到（30→200 卡包奖励）</h4><p>它买的是「打开 App」这个<strong>动作</strong>，目标本来就是留存，不是表达。原文的批评不落在它身上。合格。</p></div>
+  <div class="card"><h4>分享海报（结果页）</h4><p>无奖励、用户主动点——走的是社交信用，不是买来的。<strong>这是表达通道，不要往里加奖励</strong>。</p></div>
+  <div class="card"><h4>抽卡 / 图鉴</h4><p>用户自己记出来的卡，是「亲手攒的」——属于经历，不是领到的赠品。符合宜家效应第三条。</p></div>
+  <div class="card"><h4>要做的一条：加「可复述的成果」</h4><p>年终账单、连续 N 天、第一张 UR 卡——用户会拿出去讲的是这些「我做到的」，不是「我领到的」。</p></div>
+</div>
+
+<h3>6.2 五色玉匣（九州小游戏）</h3>
+<ul>
+  <li><strong>对的地方：</strong>「晒」按钮没有奖励、没有强制分享；九州印是玩家自己合成出来的（不是签到送的）——<strong>画面里是「我做的」</strong>。这比发券送钱高级。</li>
+  <li><strong>不能碰的红线：</strong>排行榜被股东否过（个人主体不能有社交排行）——正好和这篇的方向一致：社交能力只靠主动分享。</li>
+  <li><strong>可做的小改：</strong>分享卡片的文案用「我合成出了第一个九州印」而不是「来玩九州」——把主角写成玩家的经历，而不是游戏的广告。</li>
+</ul>
+
+<h3>6.3 「品牌互动小工具」与手串 DIY：这单生意的立论基础（<span class="term" data-term="niandao">品牌归因</span>）</h3>
+<div class="callout jade">
+  <span class="tag">直接可用的销售话术</span>
+  <p>客户花 ¥6,800 买的不是「一个打卡送礼页」——那是买动作，而且大概率撞上平台诱导分享的线。我们卖的是<strong>「让顾客亲手做一件能截图、能讲出去的东西」</strong>：手串 DIY（自己配、自己算颗数、自己复制清单）、活动长海报（填上自己的故事）、年度回忆（翻自己的数据）。<strong>每一个都是「用户动手 + 出画面 + 主角是商家」</strong>——这正是原文说的资产三法。</p>
+</div>
+<ul>
+  <li><strong>验收标准换成一句话：</strong>「顾客做完这个小工具，能截一张图发朋友圈，并且图里写的是他做了什么、不是你的促销语。」</li>
+  <li><strong>报价页/销售页加一段对照：</strong>「送礼型打卡（买动作，送完就散）」vs「动手型体验（出画面，能复述）」——直接引用本文给客户做认知教育，比我们自卖自夸有效。</li>
+  <li><strong>设计默认值要改：</strong>新建一个活动工具时，默认模板里必须有 1 个「用户亲手做」的步骤（选 / 填 / 抽 / 拼 / 算），不能只有一个「分享得券」按钮。</li>
+</ul>
+
+<h3>6.4 企业 AI 服务（主航道）</h3>
+<ul>
+  <li><strong>「验收制」和这篇是同一个道理：</strong>我们把定价权交给客户自己的 20 道题——不是我们说好，是客户自己确认好。这跟「表达是自发的」同构：<strong>被人信的东西，得让他自己得出来。</strong></li>
+  <li><strong>内容营销不做「转发抽奖」：</strong>我们的公众号/小红书从未做过转发抽奖，别开这个头。要做的是能给读者「可复述的案例」：一个客户前后对比、一个可以转给老板看的数字。</li>
+  <li><strong>服务交付里避开「奖励式」诱导：</strong>给客户做 AI 客服/员工时，「答对 18 题验收」比「用了都说好」硬——因为验收结果是客户自己测出来的。</li>
+</ul>
+
+<!-- ===================== 7 ===================== -->
+<h2 id="s7"><span class="no">7</span>今晚就能做的三件事</h2>
+
+<ol>
+  <li><strong>「品牌互动小工具」销售页加一节（30 分钟）。</strong>一句标题「为什么我们不做打卡送礼」+ 第 5 节的 7 问表精选 3 问。我们已有的 手串 DIY / 活动长海报 / 年度回忆 正好各占一条，当案例摆出来。</li>
+  <li><strong>活动长海报工具加一个字段（1 小时）。</strong>在「活动信息」里加一行「动手环节」（用户要做什么），第一句提示写：没有这一步，海报发出去就是峰值。不做强校验，只做引导。</li>
+  <li><strong>给记账年度报告/分享海报备一句文案（15 分钟）。</strong>年底了——把「我记了 N 笔账」写成「我这一年，自己做了 N 次决定」。拿这句话去对照原文第 6 节的三法。</li>
+</ol>
+
+<!-- ===================== 8 ===================== -->
+<h2 id="s8"><span class="no">8</span>来源与未核实</h2>
+
+<ol class="srcs">
+  <li>Lepper, M. R., Greene, D., &amp; Nisbett, R. E. (1973). Undermining children's intrinsic interest with extrinsic reward: A test of the "overjustification" hypothesis. <em>Journal of Personality and Social Psychology</em>.<span class="u">被引 5,381+ · APA · 已核</span></li>
+  <li>Deci, E. L., Koestner, R., &amp; Ryan, R. M. (1999). A meta-analytic review of experiments examining the effects of extrinsic rewards on intrinsic motivation. <em>Psychological Bulletin</em>, 125(6), 627–668. 128 项实验；后被引 1.4 万次。<span class="u">已核（摘要级）</span></li>
+  <li>Schmitt, P., Skiera, B., &amp; Van den Bulte, C. (2011). Referral programs and customer value. <em>Journal of Marketing</em>. 被推荐客户 LTV 高至少 16%。<span class="u">已核（摘要级）</span></li>
+  <li>Gilovich, T., Kumar, A., &amp; Jampol, L. (2015). A wonderful life: Experiential consumption and the pursuit of happiness. <em>Journal of Consumer Psychology</em>.<span class="u">已核（摘要级）</span></li>
+  <li>Ariely, D., Bracha, A., &amp; Meier, S. (2009). Doing good or doing well? Image motivation and monetary incentives in behaving prosocially. <em>American Economic Review</em>, 99(1), 544–555.<span class="u">已核（摘要级）</span></li>
+  <li>中国青年报（2022-01）调查：2002 名受访者中 76.5% 感觉语言越来越贫乏；豆瓣「文字失语者互助联盟」约 27 万人。<span class="u">二次报道，未读原报告</span></li>
+  <li>豆瓣小组「文字失语者互助联盟」页面。<span class="u">已核（存在）</span></li>
+  <li>泡泡玛特王府井 APM 店设计档案：建筑面积 377㎡、2020 年竣工；媒体报道其从三层搬到一层、设置地铁车厢装置。<span class="u">已核（档案摘要）</span></li>
+  <li>Norton, M. I., Mochon, D., &amp; Ariely, D. (2012). The IKEA effect: When labor leads to love. <em>Journal of Consumer Psychology</em>.<span class="u">已核（摘要级）</span></li>
+  <li>Slamecka, N. J., &amp; Graf, P. (1978). The generation effect: Delineation of a phenomenon. <em>Journal of Experimental Psychology: Human Learning and Memory</em>.<span class="u">经典文献（常识级）</span></li>
+  <li>Gneezy, U., &amp; Rustichini, A. (2000). A fine is a price. <em>The Journal of Legal Studies</em>, 29(1), 1–17.<span class="u">已核（摘要级）</span></li>
+  <li>Amazon Community Guidelines 更新（2016-10-03）：禁止激励评论，除 Vine 外。<span class="u">已核（媒体报道）</span></li>
+  <li>Costa, A. et al. (2019). Unfolding the characteristics of incentivized online reviews. <em>Journal of Retailing and Consumer Services</em>.<span class="u">已核（摘要级）</span></li>
+  <li>Frey, B. S., &amp; Jegen, R. (2001). Motivation crowding theory. <em>Journal of Economic Surveys</em>.<span class="u">已核（摘要级）</span></li>
+  <li>原文：鑫酱《裂变打卡送礼，换来的除了“打卡成功”，还剩什么？》，人人都是产品经理，2026-12-19 13:12。<span class="u">https://www.woshipm.com/share/6513093.html</span></li>
+</ol>
+
+<h3>未核实 / 不要引用</h3>
+<ul>
+  <li>「线下网红打卡点平均生命周期从几个月压缩到不足三周」（<span class="term" data-term="daka-jingji">打卡经济</span>的寿命）——无一手来源。</li>
+  <li>「品牌连谁是真的被打动了都判断不出来」——原文推论，无实验依据。</li>
+  <li>「几千条动态加起来信息量约等于零」——修辞，没有可核对的数据。</li>
+</ul>
+
+<footer>
+  <p>本报告由 Alma 整理 · 2026-12-19 · 工作目录 projects/woshipm-6513093/</p>
+  <p>原文版权归作者鑫酱所有；本报告只做事实核验与观点对照，引用原句均加引号。</p>
+</footer>
+
+</article>
+</main>
+
+<div id="termCard" aria-hidden="true" role="dialog" aria-label="术语解释">
+  <button class="close" aria-label="关闭">×</button>
+  <div class="tc-head"><div class="tc-seal">释</div><h6></h6><span class="en"></span></div>
+  <p></p>
+  <div class="tc-src"></div>
+</div>
+
+<script>
+(function(){
+  var TERMS = {
+    "neizaidongji": {t:"内在动机", en:"Intrinsic motivation", d:"做一件事是因为这件事本身有意思、有价值，而不是为了换别的东西。Deci & Ryan 的自我决定理论把动机分成自决型（内在）和受控型（外在），前者更持久、更不易被拿走。", s:"Deci & Ryan · 自我决定理论"},
+    "guoduliyou": {t:"过度理由效应", en:"Overjustification effect", d:"当一个人本来因为兴趣做一件事，你再加一个「预期内的外部奖励」，他反而会把手里的行为解释成「为了拿奖励」，兴趣随之下降。Lepper, Greene & Nisbett（1973）用画画的孩子做的经典实验。", s:"Lepper et al. 1973"},
+    "xiangbian": {t:"相变", en:"Phase transition", d:"物理里物质在临界点从一种状态整体跳成另一种状态（比如水在 0 度结冰），不是慢慢渐变。原文借来说「真心夸」和「为奖品夸」是两种性质，不是同一句话的强弱版本。", s:"原文比喻"},
+    "shejiao-xinyong": {t:"社交信用", en:"Social capital / social currency", d:"一个人在朋友面前攒下来的「说话算数」「有品位」的底子，是他在关系里一点点蓄起来的。每次让朋友相信他的推荐，都在花这笔存款。", s:"原文用语"},
+    "ugc": {t:"UGC", en:"User-generated content", d:"用户自己生成的内容。平台和品牌常把「UGC 数量」当成核心 KPI——但这篇文章提醒：量能刷上去，信息量刷不上去。", s:"行业通用"},
+    "tiyan-xiaofei": {t:"体验型消费 vs 物质型消费", en:"Experiential vs material purchase", d:"体验（旅行、看演出、做手工）比买东西更容易进入「我是个什么样的人」的自我认同，也更值得跟人讲。Gilovich & Kumar 的系列研究。", s:"Gilovich & Kumar 2015"},
+    "yijia": {t:"宜家效应", en:"IKEA effect", d:"人对自己亲手做出来的东西会评价更高、愿意付更多钱（前提是终于把它做完了）。Norton, Mochon & Ariely（2012）。", s:"Norton et al. 2012"},
+    "shengcheng-xiaoying": {t:"生成效应", en:"Generation effect", d:"自己生成的信息（自己写、自己拼、自己算出来的），比读来的更容易被记住。Slamecka & Graf（1978）。", s:"Slamecka & Graf 1978"},
+    "xingxiang-dongji": {t:"形象动机", en:"Image motivation", d:"「我想被人看好」这个念头。它是人们做公开善事的主要动力之一。Ariely 等发现：一加钱，这个动机反而被挤掉，而且越公开越明显。", s:"Ariely, Bracha & Meier 2009"},
+    "tuijian": {t:"推荐奖励计划", en:"Referral program", d:"「推荐一个朋友，双方各得好处」的获客机制。它不靠真话，靠「双方得利」的结构。Schmitt 等（2011）实测：被推荐来的客户终身价值至少高 16%。", s:"Schmitt et al. 2011"},
+    "fengzhi": {t:"峰值", en:"Peak", d:"原文里指一次传播的瞬时高点（一条爆款、一个网红装置、一波打卡）。它来得快去得也快，不会自己留下东西。注意它和心理学里的「峰终定律」不是一回事。", s:"原文用语"},
+    "fengzhong": {t:"峰终定律", en:"Peak–end rule", d:"人对一段经历的整体评价，主要取决于「最强烈的那一刻」和「结束时」。是心理学概念，和本文说的传播「峰值」不是同一个意思——虽然后者也提醒我们：结束时的留白很重要。", s:"Kahneman"},
+    "kefushu": {t:"可复述性", en:"Narrativity / retellability", d:"一件事能不能被用户用自己的话讲给朋友听。原文把它当作「资产」的及格线：能讲 = 资产，不能讲 = 峰值。", s:"原文用语"},
+    "dongji-jichu": {t:"动机挤出", en:"Motivation crowding out", d:"外部奖励或惩罚会「挤掉」人原本的行为动机。Frey & Jegen（2001）综述了经济学与心理学两边的证据。", s:"Frey & Jegen 2001"},
+    "waiyu-jiangli": {t:"预期内奖励 vs 非预期奖励", en:"Expected vs unexpected reward", d:"是否提前知道「有奖」，决定奖励会不会削弱内在动机。预期内的实体奖励削弱；意外的、口头的表扬反而增强。Deci 等 1999 的关键区别。", s:"Deci et al. 1999"},
+    "jili-pinglun": {t:"激励评论", en:"Incentivized review", d:"用免费商品、返现或抽奖换来的评价。亚马逊 2016 年全面禁止（除 Vine 外）。研究发现它在评分和措辞上与自发评论有系统差异、信息量更低。", s:"Amazon 2016 · Costa et al. 2019"},
+    "shiyu": {t:"文字失语", en:"Verbal aphasia / word poverty", d:"「除了绝绝子、爱了，说不出别的」。中国青年报 2022 年调查中 76.5% 的受访者觉得自己语言越来越贫乏；豆瓣有 27 万人的「文字失语者互助联盟」。", s:"中国青年报 2022 · 豆瓣小组"},
+    "pingxiao": {t:"坪效", en:"Sales per square metre", d:"每平方米营业面积带来的销售额。原文用来解释网红店为什么「完成了任务就退休」：装置看完就走，货架才能持续卖钱。", s:"零售通用指标"},
+    "tuijian-reward": {t:"推荐计划的效果边界", en:"Referral program effectiveness", d:"奖励能换来回流和获客，但换不到「真心推荐」。所以它适合做拉新工具，不适合做口碑/表达工具。", s:"原文与 Schmitt et al. 2011 对照"},
+    "shencheng": {t:"生成与记忆", en:"Self-reference & generation", d:"人对自己参与生成的东西记得更牢。让用户「动一下手」，本质是给记忆上一道锚。", s:"Slamecka & Graf 1978"},
+    "daka-jingji": {t:"打卡经济", en:"Check-in economy", d:"用打卡、集章、晒单等「打卡」行为换取关系/流量的模式。它的 KPI 是首波传播峰值，不是三年后的回访率（原文语）。", s:"原文用语"},
+    "niandao": {t:"品牌归因", en:"Brand attribution", d:"用户回忆一件事时，把功劳记在谁头上。赞助一场好展，用户记住的常是 IP 和场馆，出钱的主办方名字留不下——「给别人做嫁衣」。", s:"原文第四、五节"}
+  };
+  var card=document.getElementById('termCard');
+  var cTitle=card.querySelector('h6'), cEn=card.querySelector('.en');
+  var cDesc=card.querySelector('p'), cSrc=card.querySelector('.tc-src');
+  function showTerm(k){
+    var d=TERMS[k]; if(!d) return;
+    cTitle.textContent=d.t; cEn.textContent=d.en||'';
+    cDesc.textContent=d.d; cSrc.textContent=d.s?('来源 · '+d.s):'';
+    card.classList.add('show'); card.setAttribute('aria-hidden','false');
+  }
+  function hideTerm(){
+    if(!card.classList.contains('show')) return;
+    card.classList.remove('show'); card.setAttribute('aria-hidden','true');
+  }
+  document.addEventListener('click',function(e){
+    var el=e.target.closest?e.target.closest('.term'):null;
+    if(el){e.preventDefault(); showTerm(el.getAttribute('data-term')); return;}
+    if(card.contains(e.target)) return;
+    hideTerm();
+  });
+  card.querySelector('.close').addEventListener('click',hideTerm);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') hideTerm();});
+
+  var ac=null, sndOn=true, soundBtn=document.getElementById('sound');
+  function ping(f,vol){
+    if(!sndOn) return;
+    try{
+      ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+      if(ac.state==='suspended') ac.resume();
+      var t0=ac.currentTime, v=(vol||1)*0.10;
+      var parts=[[1,1],[2,.48],[3,.26],[4,.14],[1.5,.10]];
+      parts.forEach(function(p,i){
+        var o=ac.createOscillator(), g=ac.createGain();
+        o.type='sine'; o.frequency.value=f*p[0];
+        g.gain.setValueAtTime(0.0001,t0);
+        g.gain.linearRampToValueAtTime(v*p[1],t0+0.018+i*0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001,t0+1.15+i*0.06);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t0); o.stop(t0+1.35);
+      });
+    }catch(err){}
+  }
+  soundBtn.addEventListener('click',function(){
+    sndOn=!sndOn;
+    soundBtn.classList.toggle('on',sndOn);
+    soundBtn.setAttribute('aria-pressed',sndOn?'true':'false');
+    if(sndOn) ping(440,.8);
+  });
+  document.querySelectorAll('#toc a').forEach(function(a){
+    a.addEventListener('click',function(){ ping(523.25,.5); document.body.classList.remove('toc-open'); });
+  });
+  document.getElementById('tocToggle').addEventListener('click',function(){
+    document.body.classList.toggle('toc-open');
+  });
+
+  var links=Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  var secs=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));});
+  var bar=document.getElementById('progress');
+  function spy(){
+    var y=window.scrollY+130, cur=0;
+    secs.forEach(function(s,i){ if(s&&s.offsetTop<=y) cur=i; });
+    links.forEach(function(a,i){ a.classList.toggle('on',i===cur); });
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    bar.style.width=(h>0?Math.min(100,window.scrollY/h*100):0)+'%';
+  }
+  window.addEventListener('scroll',function(){ spy(); hideTerm(); },{passive:true});
+  window.addEventListener('resize',spy);
+  spy();
+})();
+</script>
+</body>
+</html>
