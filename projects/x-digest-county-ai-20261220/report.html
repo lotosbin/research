@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>县城的钱、别人的羊毛、一个能跑的手写引擎 · 三条推文逐条核实</title>
+<meta name="description" content="三条推文逐条核实：县城 AI 落地的行业排序与话术、40 条羊毛的真实可用性、HandWriteSim 的仓库与本机实跑与合规边界。">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --paper:#F7F3E8; --paper2:#FCF9F1; --paper3:#F1EADB;
+  --ink:#201E1A; --ink2:#5B564C; --ink3:#8A8377;
+  --cinnabar:#C6362A; --cinnabar-soft:rgba(198,54,42,.10);
+  --gold:#A67C1A; --gold-soft:#E6B422;
+  --bamboo:#6B8459; --indigo:#42506B; --cyan:#5FA8B5; --jade:#4E9E8A;
+  --line:rgba(32,30,26,.13); --line2:rgba(32,30,26,.26);
+  --toc-w:240px; --maxw:748px;
+  --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font:15.5px/1.85 var(--sans);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 520px at 78% -8%,rgba(95,168,181,.10),transparent 62%),
+    radial-gradient(760px 460px at 4% 22%,rgba(166,124,26,.07),transparent 66%),
+    radial-gradient(700px 700px at 92% 88%,rgba(107,132,89,.06),transparent 70%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.22;
+  background-image:radial-gradient(rgba(32,30,26,.16) .5px,transparent .5px);
+  background-size:4px 4px;
+}
+#progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;
+  background:linear-gradient(90deg,var(--cinnabar),var(--gold-soft),var(--cyan));transition:width .1s linear}
+
+#sound{position:fixed;right:22px;top:18px;z-index:60;display:flex;align-items:center;gap:7px;
+  border:1px solid var(--line);background:rgba(252,249,241,.82);backdrop-filter:blur(8px);
+  color:var(--ink2);font:12px/1 var(--sans);padding:8px 12px;border-radius:999px;cursor:pointer;
+  transition:border-color .3s,color .3s,box-shadow .3s}
+#sound:hover{border-color:var(--line2);color:var(--ink);box-shadow:0 4px 18px rgba(32,30,26,.08)}
+#sound .dot{width:6px;height:6px;border-radius:50%;background:var(--ink3);transition:background .3s,box-shadow .3s}
+#sound.on .dot{background:var(--cinnabar);box-shadow:0 0 0 4px var(--cinnabar-soft)}
+
+nav#toc{
+  position:fixed;left:0;top:0;bottom:0;width:var(--toc-w);z-index:40;
+  padding:46px 20px 30px 26px;overflow-y:auto;
+  border-right:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(252,249,241,.92),rgba(247,243,232,.80));
+  backdrop-filter:blur(10px);
+}
+#toc .brand{display:flex;align-items:center;gap:9px;margin-bottom:26px}
+#toc .brand .seal-mini{
+  width:26px;height:26px;border-radius:5px;background:var(--cinnabar);color:#FBF8F0;
+  font:15px/26px var(--serif);text-align:center;
+  box-shadow:0 2px 10px rgba(198,54,42,.28)
+}
+#toc .brand b{font:14px/1.3 var(--serif);letter-spacing:.14em;color:var(--ink)}
+#toc .brand span{display:block;font-size:10px;letter-spacing:.18em;color:var(--ink3);margin-top:2px}
+#toc ol{list-style:none;margin:0;padding:0}
+#toc li{margin:1px 0}
+#toc a{
+  position:relative;display:block;padding:7px 10px 7px 14px;border-radius:6px;
+  color:var(--ink2);text-decoration:none;font-size:13px;line-height:1.5;
+  transition:color .25s,background .25s
+}
+#toc a::before{
+  content:"";position:absolute;left:2px;top:50%;transform:translateY(-50%);
+  width:3px;height:0;border-radius:2px;background:var(--cinnabar);transition:height .25s
+}
+#toc a:hover{color:var(--ink);background:rgba(32,30,26,.04)}
+#toc a.on{color:var(--cinnabar);background:var(--cinnabar-soft)}
+#toc a.on::before{height:16px}
+#toc .foot{margin-top:22px;padding-top:14px;border-top:1px dashed var(--line);
+  font-size:11px;line-height:1.7;color:var(--ink3)}
+#tocToggle{display:none}
+
+main{margin-left:var(--toc-w);position:relative;z-index:1}
+article{max-width:var(--maxw);margin:0 auto;padding:64px 28px 120px}
+
+.kicker{font:11px/1 var(--mono);letter-spacing:.2em;color:var(--cinnabar);margin-bottom:18px}
+.kicker span{margin-right:10px}
+h1{font:600 34px/1.35 var(--serif);letter-spacing:.02em;margin:0 0 18px}
+.lede{font-size:17px;line-height:1.9;color:var(--ink2);margin:0 0 26px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--ink3);
+  padding:14px 0 0;border-top:1px solid var(--line);margin-top:26px}
+.meta b{font-weight:600;color:var(--ink2)}
+
+h2{font:600 24px/1.4 var(--serif);letter-spacing:.02em;margin:64px 0 16px;
+  padding-top:18px;position:relative;scroll-margin-top:20px}
+h2 .no{position:absolute;left:-46px;top:22px;width:32px;height:32px;border-radius:6px;
+  background:var(--cinnabar);color:#FBF8F0;font:16px/32px var(--serif);text-align:center;
+  box-shadow:0 3px 12px rgba(198,54,42,.24)}
+h3{font:600 17px/1.5 var(--sans);margin:34px 0 10px;letter-spacing:.01em}
+p{margin:0 0 14px}
+a{color:var(--cinnabar);text-decoration:none;border-bottom:1px solid rgba(198,54,42,.3)}
+a:hover{border-bottom-color:var(--cinnabar)}
+ul,ol{margin:0 0 16px;padding-left:1.4em}
+li{margin:5px 0}
+strong{font-weight:600}
+code{font:13px/1.6 var(--mono);background:rgba(32,30,26,.06);padding:1px 5px;border-radius:4px}
+sup{font-size:10px;color:var(--ink3);margin-left:2px}
+.ts{font:11px/1 var(--mono);color:var(--ink3);background:rgba(32,30,26,.05);
+  padding:2px 5px;border-radius:4px;margin-right:6px;white-space:nowrap}
+
+.term{
+  border-bottom:1px dashed rgba(198,54,42,.55);cursor:help;
+  transition:background .2s;border-radius:3px;padding:0 1px
+}
+.term:hover{background:var(--cinnabar-soft)}
+.term:focus-visible{outline:2px solid rgba(198,54,42,.4);outline-offset:2px}
+
+.callout{
+  position:relative;margin:20px 0 24px;padding:16px 20px 14px 22px;
+  background:var(--paper2);border:1px solid var(--line);border-left:3px solid var(--cinnabar);
+  border-radius:0 10px 10px 0;box-shadow:0 6px 24px rgba(32,30,26,.04)
+}
+.callout .tag{font:11px/1 var(--mono);letter-spacing:.14em;color:var(--cinnabar);display:block;margin-bottom:8px}
+.callout p:last-child{margin-bottom:0}
+.callout.jade{border-left-color:var(--jade)}
+.callout.jade .tag{color:var(--jade)}
+
+.concl{margin:24px 0 8px;padding:22px 24px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(252,249,241,.96),rgba(247,243,232,.9));
+  border:1px solid var(--line);box-shadow:0 10px 34px rgba(32,30,26,.05)}
+.concl h3{margin:0 0 10px;font:600 16px var(--sans)}
+.concl ol{margin:0;padding-left:1.25em}
+.concl li{margin:7px 0}
+
+table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:13.6px;line-height:1.7}
+th{font-weight:600;text-align:left;color:var(--ink2);font-size:12px;letter-spacing:.04em;
+  padding:9px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:hover td{background:rgba(32,30,26,.025)}
+td.k{font-weight:600;color:var(--ink);white-space:nowrap}
+.lvl{display:inline-block;font:11px/1 var(--mono);padding:3px 6px;border-radius:4px;letter-spacing:.04em}
+.lvl.red{background:var(--cinnabar-soft);color:var(--cinnabar)}
+.lvl.gold{background:rgba(230,180,34,.18);color:var(--gold)}
+.lvl.ink{background:rgba(32,30,26,.07);color:var(--ink2)}
+.lvl.jade{background:rgba(78,158,138,.14);color:var(--jade)}
+
+blockquote{margin:12px 0 16px;padding:2px 0 2px 16px;border-left:2px solid var(--line2);
+  color:var(--ink2);font-size:14.5px}
+blockquote p{margin:0 0 6px}
+blockquote cite{font-style:normal;font-size:11.5px;color:var(--ink3)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0 22px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--paper2)}
+.card h4{margin:0 0 6px;font:600 14px var(--sans)}
+.card p{margin:0;font-size:13.4px;color:var(--ink2)}
+.card .num{font:600 26px/1.2 var(--serif);color:var(--cinnabar);display:block;margin-bottom:4px}
+
+/* 四级台阶 */
+.ladder{display:flex;flex-direction:column;gap:8px;margin:20px 0 24px}
+.step{display:flex;gap:14px;align-items:flex-start;padding:12px 16px;border-radius:10px;
+  border:1px solid var(--line);background:var(--paper2);position:relative;overflow:hidden}
+.step::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px}
+.step.s1::before{background:#b9b0a0}
+.step.s2::before{background:var(--gold-soft)}
+.step.s3::before{background:var(--cyan)}
+.step.s4::before{background:var(--jade)}
+.step.s5::before{background:var(--cinnabar)}
+.step .n{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);
+  font:13px/26px var(--mono);text-align:center;color:var(--ink2);background:var(--paper)}
+.step h4{margin:2px 0 3px;font:600 14.5px var(--sans)}
+.step p{margin:0;font-size:13.2px;color:var(--ink2);line-height:1.75}
+.step .t{margin-left:auto;flex:none;font:11px/1.4 var(--mono);color:var(--ink3);white-space:nowrap;padding-top:4px}
+
+/* 金字塔 */
+.pyr{margin:20px 0 24px;border-top:1px solid var(--line);padding-top:14px}
+.pyr .row{display:flex;align-items:center;gap:12px;margin:6px 0}
+.pyr .bar{height:36px;border-radius:6px;display:flex;align-items:center;padding:0 12px;
+  font-size:13px;color:#FBF8F0;min-width:120px;white-space:nowrap}
+.pyr .r1 .bar{width:100%;background:#42506B}
+.pyr .r2 .bar{width:86%;background:#4E9E8A}
+.pyr .r3 .bar{width:72%;background:#6B8459}
+.pyr .r4 .bar{width:58%;background:#A67C1A}
+.pyr .r5 .bar{width:44%;background:#C6362A}
+.pyr .note{font-size:12px;color:var(--ink3);line-height:1.6}
+.pyr .up{font:11px var(--mono);color:var(--jade);margin:4px 0 8px}
+
+.srcs{list-style:none;padding:0;margin:14px 0 0;counter-reset:s}
+.srcs li{position:relative;padding:9px 0 9px 34px;border-bottom:1px dashed var(--line);font-size:13.4px}
+.srcs li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:10px;
+  width:20px;height:20px;border-radius:4px;background:rgba(32,30,26,.07);color:var(--ink2);
+  font:11px/20px var(--mono);text-align:center}
+.srcs span.u{display:block;color:var(--ink3);font-size:12px;word-break:break-all}
+
+#termCard{
+  position:fixed;right:26px;top:50%;transform:translate(14px,-50%) scale(.98);
+  width:300px;z-index:70;padding:18px 20px 16px;border-radius:12px;
+  background:rgba(252,249,241,.97);border:1px solid var(--line2);
+  box-shadow:0 18px 50px rgba(32,30,26,.16);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s
+}
+#termCard.show{opacity:1;transform:translate(0,-50%) scale(1);pointer-events:auto}
+#termCard .tc-head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+#termCard .tc-seal{width:22px;height:22px;border-radius:4px;background:var(--cinnabar);color:#FBF8F0;
+  font:12px/22px var(--serif);text-align:center;flex:none}
+#termCard h6{margin:0;font:600 14px var(--sans);letter-spacing:.02em}
+#termCard .en{font:11px var(--mono);color:var(--ink3);margin-left:auto;text-align:right}
+#termCard p{margin:0;font-size:13.4px;line-height:1.85;color:var(--ink2)}
+#termCard .close{position:absolute;right:10px;top:8px;border:0;background:none;color:var(--ink3);
+  font-size:18px;line-height:1;cursor:pointer;padding:4px}
+#termCard .close:hover{color:var(--cinnabar)}
+#termCard .tc-src{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);
+  font-size:11px;color:var(--ink3)}
+
+footer{margin-top:70px;padding-top:20px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--ink3);line-height:1.8}
+
+@media (max-width:1120px){
+  h2 .no{position:static;display:inline-block;margin-right:10px;vertical-align:middle}
+}
+@media (max-width:1180px){
+  #termCard{right:14px;width:270px}
+}
+@media (max-width:980px){
+  nav#toc{transform:translateX(-100%);transition:transform .28s ease;width:260px}
+  body.toc-open nav#toc{transform:none;box-shadow:0 0 60px rgba(0,0,0,.25)}
+  #tocToggle{display:block;position:fixed;left:14px;top:16px;z-index:65;
+    border:1px solid var(--line);background:rgba(252,249,241,.9);border-radius:999px;
+    font:12px var(--sans);padding:8px 12px;color:var(--ink2);cursor:pointer}
+  main{margin-left:0}
+  article{padding:74px 20px 100px}
+  h2 .no{position:static;display:inline-block;margin-right:10px;vertical-align:middle}
+  #sound{right:14px;top:16px}
+  #termCard{top:auto;bottom:18px;right:14px;left:14px;width:auto;transform:translate(0,20px) scale(.98)}
+  #termCard.show{transform:none}
+  .grid2{grid-template-columns:1fr}
+  .step .t{display:none}
+}
+@media print{
+  nav#toc,#sound,#tocToggle,#progress,#termCard{display:none}
+  body{background:#fff} main{margin:0}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<button id="tocToggle" aria-label="目录">☰ 目录</button>
+<button id="sound" class="on" aria-pressed="true"><span class="dot"></span>声</button>
+
+<nav id="toc" aria-label="目录">
+  <div class="brand">
+    <div class="seal-mini">山</div>
+    <div><b>三条推文核实</b><span>X DIGEST · 2026-12-20</span></div>
+  </div>
+  <ol>
+    <li><a href="#s0">0 · 三分钟结论</a></li>
+    <li><a href="#s1">1 · 三个对象，三句话</a></li>
+    <li><a href="#s2">2 · 一 · 县城打法：排序是对的，数字是故事</a></li>
+    <li><a href="#s3">3 · 二 · 羊毛：40 条里只有一条能改我们的工作方式</a></li>
+    <li><a href="#s4">4 · 三 · HandWriteSim：功能全对上，我在本机跑通了</a></li>
+    <li><a href="#s5">5 · 我们照着改什么</a></li>
+    <li><a href="#s6">6 · 来源与证据等级</a></li>
+  </ol>
+  <div class="foot">点击带虚线的术语看释义。<br>上标编号对应文末来源。</div>
+</nav>
+
+<main>
+<article>
+<div class="kicker"><span>RESEARCH NOTE</span><span>2026-12-20</span><span>调研人 · 见山</span></div>
+<h1>县城的钱、别人的羊毛、一个能跑的手写引擎<br><span style="font-size:21px;color:var(--ink2)">三条推文逐条核实</span></h1>
+<p class="lede">三条推文，三种价值。<strong>县城那条</strong>是销售语言样本，不是市场数据——30 万/3 个月没有一手来源，算术上也不是 15 小时/周能跑出来的；<strong>羊毛那条</strong>40 条里只有一条能改我们的工作方式；<strong>手写那条</strong>功能全部对上，我在本机跑通了 1.45 秒出一张 4762×6735 的信纸稿，但它只能自用，不能卖。</p>
+<div class="meta"><span><b>对象</b> @RachidSettas · @fanfankp · @fhwofjow51260</span><span><b>方法</b> fxtwitter 原文 + GitHub API + 官方条款 + 本机实跑</span><span><b>阅读</b> 约 9 分钟</span></div>
+
+<h2 id="s0"><span class="no">0</span>三分钟结论</h2>
+
+<div class="concl">
+<h3>如果只记四句话</h3>
+<ol>
+  <li><strong>县城那条，排序对、数字别信。</strong>餐饮 &gt; 教培 &gt; 加工厂 &gt; 不碰医美/批发——这个排序用我们的三条判据复算过，站得住。但「3 个月 30 万」是转述，独立来源 0 条，按<span class="term" data-term="kedanjia">客单价</span>反推要每周成交 2–8 单，是扫街全职的节奏。</li>
+  <li><strong>他的真正贡献是一句话术。</strong>「你店多少老会员、多久没联系、我帮你激活你愿意花多少钱」——问存量、问意愿、不提技术。<span class="term" data-term="yanshou">验收制</span>不用改，把它当翻译层写进开场。</li>
+  <li><strong>羊毛里只有一条值得花时间。</strong>腾讯 WorkBuddy 的官方实践案例库（免费，30 分钟能抄结构）。Grok 14 天试用条款写死只限美国+美国卡；小浣熊 12000 分只给新号，我们老号领不到。</li>
+  <li><strong>HandWriteSim 能用，但要上锁。</strong>MIT、284 ★、昨天还在提交；本机 <code>uv sync</code> + 一条命令 1.45 秒出图。<span class="term" data-term="weizao">伪造签名/证明</span>是刑法红线，所以只做手写信/贺卡自用素材，不上架、不接代写。</li>
+</ol>
+</div>
+
+<h2 id="s1"><span class="no">1</span>三个对象，三句话</h2>
+
+<div class="grid2">
+  <div class="card"><span class="num">38,148</span><h4>MX狗哥 · 县城 AI 落地</h4><p>48,298 浏览 / 211 赞。全文是「跟一个小伙子聊天」的转述，无姓名、无店名、无凭证。<strong>当销售样本读，别当市场数据用。</strong></p></div>
+  <div class="card"><span class="num">40 条</span><h4>fanfan · 今日羊毛</h4><p>推文其实是 40 条不是 22 条。逐条抓了原始链接：3 条对我们无效，1 条真正有用，其余是别人的生产力玩具。</p></div>
+  <div class="card"><span class="num">284 ★</span><h4>娜美知识库 · HandWriteSim</h4><p>MIT、活跃维护、功能零夸大。106 收藏 &gt; 78 赞，是典型的「工具帖」信号。<strong>已在本机跑通。</strong></p></div>
+  <div class="card"><span class="num">1.45s</span><h4>实跑耗时</h4><p><code>uv sync</code> 一次装好，<code>handwrite-cli</code> 一条命令出 4762×6735 PNG；带 <code>--pdf</code> 出 2.44 MB 单页 PDF。</p></div>
+</div>
+
+<h2 id="s2"><span class="no">2</span>一 · 县城打法：排序是对的，数字是故事</h2>
+
+<p>先把这条推文的性质钉住，因为它决定了后面所有结论的重量：<strong>它是一个人转述另一个人说过的话</strong>。没有姓名、没有店名（只说洛阳下面一个县）、没有收款截图。我搜了「00 后 县城 AI 洛阳 三个月 30 万」，独立来源 <strong>0 条</strong>。</p>
+
+<div class="callout"><span class="tag">算术校验</span>
+<p>30 万 / 3 个月，按客单价 ¥5,000–10,000 反推 = <strong>30–60 单 / 90 天</strong>；按实体店 10–20% 成交率，每周要谈 12–78 家店。一个人、刚自学 3 个月、还要自己交付——这是<strong>扫街全职</strong>的节奏，不是我们 15 小时/周的模型。就算故事为真，它证明的是「地推有效」，不是「这个市场有 30 万」。</p>
+</div>
+
+<h3>他的行业排序，用我们的三条判据复算</h3>
+<p>判据是我们自己踩出来的：<span class="term" data-term="juece">决策成本</span>（谁拍板、多快）、<span class="term" data-term="yanzheng">结果可验证</span>（能不能数出来）、<span class="term" data-term="daijia">错误代价</span>（错了赔不赔钱）。</p>
+
+<table>
+<thead><tr><th>行业</th><th>决策成本</th><th>结果可验证</th><th>错误代价</th><th>评分</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td class="k">中小加工厂</td><td>中高（老板+老师傅）</td><td><b>高</b>（问答能出题验收）</td><td>中（可"只说不知道"兜底）</td><td><span class="lvl jade">8/10</span></td><td>他排第三，<b>我们排第一</b>：这就是标准包</td></tr>
+<tr><td class="k">餐饮</td><td>低（老板一人说了算）</td><td>中高（曝光/核销/回访数）</td><td>低（文案错不赔钱）</td><td><span class="lvl jade">9/10</span></td><td>一致。现金流快、案例好拍</td></tr>
+<tr><td class="k">非学科教培</td><td>低（校长=老板）</td><td>高（续费/招生/回复时效）</td><td><b>中高</b>（话术投诉+牌照）</td><td><span class="lvl gold">7/10</span></td><td>一致，但先过合规闸（学科类 0 分）</td></tr>
+<tr><td class="k">医疗医美</td><td>高（机构+医生）</td><td>低（效果难归因）</td><td><b>极高</b>（广告/诊疗话术违法）</td><td><span class="lvl red">2/10</span></td><td>一致：不碰</td></tr>
+<tr><td class="k">大宗批发</td><td>中</td><td><b>低</b>（成交靠关系）</td><td>中</td><td><span class="lvl red">3/10</span></td><td>一致：不碰</td></tr>
+</tbody>
+</table>
+
+<p><strong>判断：他的排序是对的，而且和我们愿景里的客户定义几乎重合。</strong>差别只有一处——他把加工厂排第三（本地服务商要驻场、周期长），我们把加工厂排第一（知识库是标准品、可远程、可验收）。这不是对错，是<strong>交付模型不同</strong>。</p>
+
+<h3>话术：这是全场最值钱的东西</h3>
+<blockquote>
+<p>「你店里有多少老会员？多久没联系了？我帮你把这些老客户重新激活，你愿意花多少钱？」</p>
+<cite>—— 他谈单时唯一说的话（推文原文）</cite>
+</blockquote>
+<p>拆开看，一句话做了四件事：<strong>问存量</strong>（不用懂技术就能答）、<strong>问意愿</strong>（让客户先出价，避免我们先报被锚低）、<strong>提损失</strong>（"多久没联系"是正在流血的口子）、<strong>动作轻</strong>（"我去你店里坐半小时"比"我给你做方案"门槛低得多）。</p>
+<p>它缺一件事：<strong>没有下限保护，也没有兜底</strong>。老板可能答"五百"；也可能激活了 100 个会员、一个没到店，钱已经收了——这正是 36 氪那批「AI 小店」翻车的方式。所以我们照抄前半句，补上后半句：<em>「先付一半，20 道你亲自出的题答对 18 道才付尾款。」</em></p>
+
+<h3>获客：抄一半，另一半点不动</h3>
+<table>
+<thead><tr><th>他的做法</th><th>我们抄不抄</th><th>为什么</th></tr></thead>
+<tbody>
+<tr><td>先跑 1–2 个案例，拍改造过程/效果/老板反馈</td><td><span class="lvl jade">抄</span></td><td>素材可跨地域复用，成本只是手机+60 秒</td></tr>
+<tr><td>发<span class="term" data-term="tongcheng">同城平台</span>，同行刷到自然来问</td><td><span class="lvl red">不抄</span></td><td>同城流量 = 地理密度 × 门店数。我们远程交付、客户分散，同样视频发同城等于发给 0 个人</td></tr>
+</tbody>
+</table>
+<p>替代路径：同一套素材发小红书/视频号/公众号，靠<strong>搜索词 + 关注</strong>而不是地理密度获客。这条我们已经在做（2026-12-11 内容复盘：标题从"工作汇报"改成钩子，曝光从 16 涨到 200+）。</p>
+
+<h3>定价：他没写数字，我们去市场找参照</h3>
+<p>推文里<strong>没有任何报价</strong>（查过，没有）。所以下面这些是"参照物"，不是"他的价格"：</p>
+<table>
+<thead><tr><th>参照物</th><th>价格</th><th>来源等级</th></tr></thead>
+<tbody>
+<tr><td>实体店抖音代运营（服务商自家价目）</td><td>980 / 6,980 / 13,800 元/月</td><td>一手·服务商官网</td></tr>
+<tr><td>抖音代运营市场四档</td><td>300–1,000 / 1,000–3,000 / 5,000–10,000 / 12,000–30,000 元/月</td><td>二手·行业文</td></tr>
+<tr><td>企业 AI 知识库</td><td>SaaS 3,000–8,000/年；轻量私有化 2–8 万；深度定制 10–30 万</td><td>二手·服务商</td></tr>
+<tr><td>企业 AI 知识库（另一口径）</td><td>单场景试点 3–10 万；知识库+客服+多角色 10–50 万</td><td>二手·服务商</td></tr>
+<tr><td>县城"AI 赋能系统"</td><td>硬件成本 2–3 千，包装后"开口就是万元"</td><td>二手·36 氪</td></tr>
+</tbody>
+</table>
+<p><strong>我们的 ¥9,800 落在哪：</strong>比代运营贵（≈7–10 个月起步档），比企业知识库便宜一个数量级（最低口径的 1/3–1/10）。也就是说，这是<strong>「县城能听懂的价 + 大城市看不上的价」</strong>——位置很好。<strong>不要降价抢单</strong>，降价会把<span class="term" data-term="yanshou">验收制</span>的信用一起降掉；要降就降范围（加一个 ¥3,800 单流程试点档），不降单价。</p>
+
+<h3>关键问题：验收制要不要改成分成制？</h3>
+<table>
+<thead><tr><th>维度</th><th>效果分成（"多挣的钱分我"）</th><th>验收制（现状）</th></tr></thead>
+<tbody>
+<tr><td>可归因性</td><td>差（季节、客单价、老板执行力都在变）</td><td>强（题目是客户自己出的）</td></tr>
+<tr><td>回款周期</td><td>30–90 天，还要对账</td><td>10 个工作日</td></tr>
+<tr><td>现金流风险</td><td>高（15h/周 没有缓冲）</td><td>低（先收 50%）</td></tr>
+<tr><td>能否规模化</td><td>不能（每单都要盯数据）</td><td>能（题库可复用）</td></tr>
+</tbody>
+</table>
+<div class="callout jade"><span class="tag">决定</span>
+<p><strong>不改结构，改语言。</strong>主验收仍是「20 题答对 18 题」；另加一把<strong>业务尺</strong>写在同一个验收页上（交付后 30 天，AI 独立接住 ≥60% 重复咨询，或名单回访触达 ≥100 人），只用于案例与续费，不替代尾款条件。<strong>不做纯分成</strong>：<span class="term" data-term="guiyin">归因</span>差 + 要查客户账（我们不查账）+ 回款太慢。</p>
+</div>
+
+<h2 id="s3"><span class="no">3</span>二 · 羊毛：40 条里只有一条能改我们的工作方式</h2>
+
+<p>推文正文其实是 <strong>40 条</strong>（不是 22 条）。我把每条的原始 t.me / v2ex / linux.do 链接抓了一遍，把 GitHub 项目用 API 查了星数、许可证、最近提交。结果先摆在这：</p>
+
+<div class="grid2">
+  <div class="card"><span class="num">3</span><h4>看起来能薅、其实无效</h4><p>Grok 14 天（条款只限美国+美国卡）、小浣熊 12000 分（只给新号，我们老号不计）、Gemini Team 子号（远程控制风险）。</p></div>
+  <div class="card"><span class="num">1</span><h4>真正值得花时间</h4><p>腾讯 WorkBuddy 官方实践案例库：免费、30 分钟、能直接抄成我们的交付结构。</p></div>
+</div>
+
+<h3>三个"别浪费时间"</h3>
+<table>
+<thead><tr><th>条目</th><th>核实结果（一手）</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td class="k">Grok Bot 14 天免费</td><td>官方条款（2026-12-16 更新）写死：邀请人须美国付费订阅者，被邀请人须<b>在美国境内 + 美国发行的银行卡</b>网页结账；14 天后自动续费扣款</td><td><span class="lvl red">无效，别试</span></td></tr>
+<tr><td class="k">小浣熊 12000 积分</td><td>规则真（邀请 3000+桌面 3000+移动 3000+活跃 1000+首付 2000，不付费上限 10000）；但<b>只有从未注册的新号、且走邀请链接才算</b>，老账号登录不计</td><td><span class="lvl gold">我们领不到</span></td></tr>
+<tr><td class="k">Gemini Team 子号</td><td>不是羊毛是坑：AGY 开过远程控制的，登 Team 子号后<b>远程控制不会自动关闭</b>，号主可无沙盒接管</td><td><span class="lvl ink">备忘</span></td></tr>
+</tbody>
+</table>
+
+<h3>值得花时间的那一条</h3>
+<p><strong>WorkBuddy（腾讯出品，workbuddy.cn）。</strong>定价页实测：体验版免费 500 积分 / 标准 ¥99 / 高级 ¥199 / 旗舰 ¥999 每月；企业 5 万积分 ¥700/月。官方文档里有「实践一~十一」和 10 个零成本 Skill。它的案例结构是<strong>「岗位任务 → 痛点 → 流程 → 提示词 → Skill → 样例交付物」</strong>——这正好是我们交付物四件套缺的那层壳。</p>
+<div class="callout"><span class="tag">注意</span><p>推文说的「14 门课程 + 31 条岗位实践案例」，<strong>原始 linux.do 帖已 404，我没找到出处</strong>，只核实到官方文档实操案例 11 篇 + 10 个精选 Skill。抄之前按这个实数走。</p></div>
+
+<h3>其余条目：白名单与黑名单</h3>
+<table>
+<thead><tr><th>项目</th><th>核实</th><th>值不值得</th></tr></thead>
+<tbody>
+<tr><td class="k">微信桥（开源 <span class="term" data-term="mcp">MCP</span>）</td><td>MIT、<b>3 ★</b>、npm <code>weixin-bridge-mcp</code>、<b>首次连接要个人微信扫码</b></td><td>小号试一次；个人号登录有<span class="term" data-term="fengkong">风控</span>风险</td></tr>
+<tr><td class="k">LocalMCP</td><td>Apache-2.0、429 ★、承诺永久免费；权限极大</td><td>看需求，只给自己信得过的模型开</td></tr>
+<tr><td class="k">Cyberslots</td><td>MIT、46 ★、8 个本地 CLI 接同一工作台</td><td>不值（我们已有 herdr 编排）</td></tr>
+<tr><td class="k">BosAgent</td><td>MIT、24 ★、12-09 建仓</td><td>不值</td></tr>
+<tr><td class="k">Astra 游戏库</td><td>推文 426 / README 251 / 仓库描述 143 / <code>games/</code> 实物 <b>170 个 html</b>，且<b>无许可证</b></td><td>当灵感库，别当资产</td></tr>
+<tr><td class="k">Cloudflare SaaS Stack</td><td>17 ★、<b>未声明许可证</b>、12-19 建仓</td><td><span class="lvl red">不值</span>（未声明许可证 = 法律上不能默认商用）</td></tr>
+<tr><td class="k">CPAMP v2</td><td>MIT、<b>4,163 ★</b>，真实且很热（自托管 AI 网关面板）</td><td>有网关需求再看</td></tr>
+<tr><td class="k">Codex 设计仓库合集</td><td>原帖列 20 个；可核实 <code>ui-layouts/uilayouts</code>、SmoothUI</td><td>做落地页时省 2 小时</td></tr>
+<tr><td class="k">DeepSeek 3FS</td><td>MIT、10,882 ★；vnext 首放 15 页论文</td><td>不看代码，只记数字（下）</td></tr>
+</tbody>
+</table>
+
+<div class="callout jade"><span class="tag">3FS 的硬数字（对我们唯一的意义：AI 成本还会降）</span>
+<p>日均 <b>&gt;100 万亿 Token</b>；多集群合计 <b>≈1 EiB（115 万 TB）</b>，其中 100 PiB 专供推理缓存；300 台 SSD、峰值读 <b>10.8 TiB/s</b>、中位延迟 <b>14.7 ms</b>；一周缓存命中 95.0–97.6%，若提到 99% 可再降输入成本<b>约 57%</b>；vnext 上<span class="term" data-term="ec">纠删码</span> + <span class="term" data-term="kvcache">KV Cache</span> 客户端。代价：小文件随机读写差。</p>
+</div>
+
+<h2 id="s4"><span class="no">4</span>三 · HandWriteSim：功能全对上，我在本机跑通了</h2>
+
+<p>这类"工具帖"常见的问题是说法比仓库大。这条例外。<strong>推文说的六件事，README 里一件不少</strong>，而且我把它跑起来了。</p>
+
+<table>
+<thead><tr><th>推文说法</th><th>仓库/实测</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>导入 Word 或普通文本</td><td><code>--docx</code>（解析对齐/首行缩进）、<code>--markdown</code>、纯文本</td><td>✔</td></tr>
+<tr><td>选字体和信纸</td><td><code>.ttf/.ttc/.otf</code>；背景自带 16 张（信纸/作文格子/牛皮纸/A4）</td><td>✔</td></tr>
+<tr><td>字号/字距/笔画倾斜随机</td><td>三项各带 σ + 笔画位移/旋转三个独立扰动</td><td>✔</td></tr>
+<tr><td>同一个字写出不同效果</td><td>连通域级随机旋转+平移（numpy/scipy 向量化）</td><td>✔</td></tr>
+<tr><td>故意写错再划掉重写</td><td>错字率 0–30%；重写位置（右上小一号/后文）；涂改 4 种（单线/双线/斜线/叉号）</td><td>✔</td></tr>
+<tr><td>导出 PDF 和 PNG</td><td><code>--pdf</code> / <code>--out</code> 多页 PNG</td><td>✔</td></tr>
+</tbody>
+</table>
+
+<div class="callout"><span class="tag">本机实跑（2026-12-20 01:48）</span>
+<p><code>git clone</code> 48 MB → <code>uv sync</code> 成功（自动装 Python 3.12+ 与 numpy/scipy/PySide6）→ <code>uv run handwrite-cli "…" --font 霞鹜文楷 --background 实线信纸.webp</code> → <strong>EXIT=0，1.45 秒</strong>，输出 <strong>4762×6735 px</strong>；带 <code>--pdf</code> 出单页 <strong>2.44 MB</strong>、页面 14×19.8 英寸（等效 ≈340 dpi）。错字+斜线划掉同样一次成功。</p>
+</div>
+
+<p><img src="assets/handwritesim-crop.png" alt="本机实测：信纸上的手写稿（局部裁剪）" style="width:100%;border:1px solid var(--line);border-radius:8px;margin:6px 0 6px"><br><span style="font-size:12px;color:var(--ink3)">↑ 本机实测输出（局部裁剪，原图 4762×6735）。字体：霞鹜文楷；背景：仓库自带「实线信纸」。</span></p>
+
+<h3>除了写作业，还能干什么</h3>
+<p>手写信 / 贺卡 / 请柬（换背景即出）、手账金句卡（一次 20 张）、剧本道具（错字涂改反而加分）、老档案复刻（展陈用）。它还有一条最危险也最实用的：<strong>PDF/Word 底图 + 框选区域手写填写</strong>——本质是"任意表单的手写填写引擎"。</p>
+
+<h3>红线：这条不能碰</h3>
+<div class="callout"><span class="tag">合规</span>
+<p>生成他人签名、盖章文件、银行流水/病历/在职证明/成绩单 → 落入<span class="term" data-term="weizao">伪造证件、印章</span>范畴（刑法第 280 条），民事上伪造签名的合同可主张无效；我们提供工具且明知用途，有被认定帮助的风险。代写作业是学术不端；电商平台明令禁止"代写/代考/伪造"类服务。</p>
+<p><strong>所以：只自用（内容素材），不对外售卖，不上架 SkillPay，SKILL.md 里写死禁止用途。</strong></p>
+</div>
+
+<h3>结论</h3>
+<p><strong>拿来用，只当内容工具，每周 ≤1 小时。</strong>用途：小红书/视频号"手写金句""手写信"栏目（一条命令 20 张，成本≈0）、给客户的贺卡与感谢信（人情成本极低）。包一个私有 skill（<code>handwrite-letter</code>：文案+纸张+字体 → PNG/PDF），触发词"帮我手写一封信/做张手写卡片"。<strong>不做"代写"生意、不接请假条/证明的私单。</strong></p>
+
+<h2 id="s5"><span class="no">5</span>我们照着改什么</h2>
+
+<div class="ladder">
+  <div class="step s1"><div class="n">1</div><div><h4>开场换口径（30 分钟，今晚可改）</h4><p>从「我能帮你做 AI 客服」改成「你一天有多少条重复问题，是被同一个人反复回答的？我先帮你接住这块，<b>接不住不收尾款</b>」。验收制原样保留，作为兜底那半句。</p></div><div class="t">销售</div></div>
+  <div class="step s2"><div class="n">2</div><div><h4>行业线索排序换位 + 打分表</h4><p>加工厂/制造（知识库标准包）→ 餐饮 → 非学科教培（合规闸）→ 不做医美/医疗/大宗批发。配套 5 项打分（行业/重复流程/决策人在场/愿不愿出题/预算锚），<b>≥7 分才排交付</b>。</p></div><div class="t">获客</div></div>
+  <div class="step s3"><div class="n">3</div><div><h4>交付清单三件变四件</h4><p>原三件（SOP / 题库 / 模块）+ <b>60 秒案例视频</b>（改造前/后 + 老板一句原话 + 一个数字）。我们没有地推、没有同城流量，视频是唯一能跨地域复用的获客资产。</p></div><div class="t">交付</div></div>
+  <div class="step s4"><div class="n">4</div><div><h4>价格不动，加一个降级档</h4><p>¥9,800 不动；对"预算只有三千"的客户卖 <b>¥3,800 / 7 天单流程试点</b>（10 题验收），而不是打折。降价会连验收制的信用一起降。</p></div><div class="t">定价</div></div>
+  <div class="step s5"><div class="n">5</div><div><h4>验收页加"业务尺"</h4><p>同一页纸两栏：主尺（20 题答对 18 = 决定尾款）+ 业务尺（30 天 AI 独立接住 ≥60% 重复咨询 = 决定案例与续费）。客户听到的是"激活老客户"，合同里写的是"答对 18 题"。</p></div><div class="t">验收</div></div>
+</div>
+
+<div class="callout jade"><span class="tag">已落地</span>
+<p>正文写在 <code>Yuanjingtech/sop/county-playbook-20261220.md</code>；<code>sop/company-vision.md</code> 末尾加了 §11「决策参考（附录）」，只做指针，<strong>不改 §1–§10 任何价格与数字</strong>；<code>sop/README.md</code> 已加入索引。</p>
+</div>
+
+<h2 id="s6"><span class="no">6</span>来源与证据等级</h2>
+<p>三级标注：<span class="lvl jade">A 一手</span> 官方仓库/条款/本人原文/本机实跑；<span class="lvl gold">B 二手</span> 媒体或服务商自述；<span class="lvl ink">C 未找到</span> 查过没有。</p>
+<ol class="srcs">
+<li>@RachidSettas 2026-12-19（38,148 粉 / 48,298 浏览）<span class="u">x.com/RachidSettas/status/2134270020264108528 · 原始 JSON notes/t1.json</span></li>
+<li>@fanfankp 2026-12-19（6,929 粉 / 40 条）<span class="u">x.com/fanfankp/status/2134289800588923037 · notes/t2.json</span></li>
+<li>@fhwofjow51260 2026-12-19（138,499 粉 / 106 收藏）<span class="u">x.com/fhwofjow51260/status/2134261643614056911 · notes/t3.json</span></li>
+<li>36 氪/酷玩实验室《AI 小店占领县城，老板们赚到钱了吗？》<span class="u">36kr.com/p/3804116710465025</span></li>
+<li>36 氪/Tech 星球《AI 撬开小县城的万元商机》<span class="u">36kr.com/p/2688671312981377</span></li>
+<li>辰阳传媒《抖音代运营 2026 收费标准》（服务商自家价目）<span class="u">chenyang-media.com/articles/article-87.html</span></li>
+<li>矩阵创视《企业 AI 知识库搭建多少钱》<span class="u">hongfuxiangyun365.com/news/news-20260813-001.html</span></li>
+<li>麦一联盟《2026 年企业 AI 化服务报价参考》<span class="u">mineaibd.com/insights/geo-docs/c12-2-enterprise-ai-pricing/</span></li>
+<li>V2EX《最新 deepseek 1214 免费薅》<span class="u">v2ex.com/t/1265960</span></li>
+<li>X Subscription Referral Program Terms（2026-12-16）<span class="u">spacexsi.com/legal/referral-program-terms</span></li>
+<li>WorkBuddy 官方定价页与文档（腾讯）<span class="u">workbuddy.cn/pricing · workbuddy.cn/docs/workbuddy/Overview</span></li>
+<li>GitHub API 逐仓核实（★/许可证/建仓/最近推送）<span class="u">api.github.com/repos/…（11 个仓库，见 notes/04-sources.md 表）</span></li>
+<li>DeepSeek 3FS 新版与论文（媒体转述官方论文）<span class="u">sohu.com/a/1117036293_122066678</span></li>
+<li>HandWriteSim 仓库与 README<span class="u">github.com/bamboostrip/Handwriting-simulator（284 ★ / MIT / 12-19 推送）</span></li>
+<li>本机实跑记录：clone→uv sync→handwrite-cli，1.45s / 4762×6735 / PDF 2.44MB<span class="u">notes/03-tweet3-handwritesim.md</span></li>
+</ol>
+
+<footer>
+<p>调研：见山（Yuanjingtech 运营）· 2026-12-20 · 三条推文逐条核实，证据分级 A 一手 / B 二手 / C 未找到。</p>
+
+<p>原始 JSON 与逐条来源见 <code>notes/</code>；总览见 <a href="../report.html">主报告</a>。</p>
+</footer>
+</article>
+</main>
+
+<div id="termCard" aria-hidden="true" role="dialog" aria-label="术语解释">
+  <button class="close" aria-label="关闭">×</button>
+  <div class="tc-head"><span class="tc-seal">释</span><h6></h6><span class="en"></span></div>
+  <p></p>
+  <div class="tc-src"></div>
+</div>
+
+<script>
+(function(){
+  var TERMS = {
+  "yanshou": {
+    "t": "验收制",
+    "en": "Acceptance-based delivery",
+    "d": "我们的交付条款：首付 50%，客户自己出的 20 道真实问题答对 18 道、且该说「不知道」的必须说不知道，才收尾款；答不到就免费改到过或退首付。作用是把「我们会不会吹」从销售话术变成可验证条款。",
+    "s": "Yuanjingtech/sop/company-vision.md §3.3"
+  },
+  "weizao": {
+    "t": "伪造签名 / 证明文件",
+    "en": "Forgery",
+    "d": "生成他人签名、盖章文件、银行流水、病历、在职证明、成绩单等，落入《刑法》第 280 条「伪造、变造、买卖国家机关公文证件印章」与伪造公司印章的范畴；民事上伪造签名的合同可主张无效。提供工具且明知用途，有被认定帮助的风险。",
+    "s": "刑法第 280 条；本报告 notes/03"
+  },
+  "juece": {
+    "t": "决策成本",
+    "en": "Decision cost",
+    "d": "从「老板第一次听到」到「签字付钱」之间要跨过的门槛：谁拍板、要不要开会、要不要比价。决策成本越低，单子越快；小微企业里「老板本人就是决策人」是最低的一档。",
+    "s": "远景交付经验（2026-12 内容复盘）"
+  },
+  "yanzheng": {
+    "t": "结果可验证",
+    "en": "Verifiability",
+    "d": "这件事做完之后，能不能被数出来（答对几题、触达几人、核销几单）。可验证是验收制成立的前提：说不清怎么算成功的项目，我们不做。",
+    "s": "company-vision.md §6 决策五闸第 3 闸"
+  },
+  "daijia": {
+    "t": "错误代价",
+    "en": "Cost of error",
+    "d": "AI 答错/写错一次，客户要赔多少钱、担多大责任。文案写错≈0；工艺参数写错可能停产；医疗话术写错涉及违法。错误代价越高的行业，越需要「不知道就说不知道」的兜底。",
+    "s": "远景行业评分表"
+  },
+  "guiyin": {
+    "t": "归因",
+    "en": "Attribution",
+    "d": "能不能把「多挣的钱」明确算到这一次服务头上。餐饮受季节、选址、客单价影响，归因很难；知识库的「答对率」不需要归因，因为题目是客户自己出的。这是验收制优于效果分成的根本原因。",
+    "s": "本报告 sub-reports/t1"
+  },
+  "tongcheng": {
+    "t": "同城流量",
+    "en": "Local feed traffic",
+    "d": "抖音/快手按地理位置把内容推给附近的用户。它成立的前提是「地理密度」：一个县城 200 家餐饮，同行刷到概率高。远程交付、客户分散时，同样的视频发同城等于发给 0 个人。",
+    "s": "本报告 sub-reports/t1 §3"
+  },
+  "fengkong": {
+    "t": "风控（账号风险）",
+    "en": "Risk control",
+    "d": "平台对异常登录、非官方客户端、多账号同 IP 等行为的自动封禁。把登录态包成 API 网关、用个人微信接第三方 MCP，都属于灰区玩法，可能触发封号。",
+    "s": "V2EX t/1265960 跟帖；微信桥 README"
+  },
+  "ec": {
+    "t": "纠删码",
+    "en": "Erasure coding",
+    "d": "把数据切成数据块 + 少量校验块存储，取代「存多份完整副本」，用更少空间达到同等可靠性。DeepSeek 3FS vnext 用它降低存储成本，代价是小规模随机读写变差。",
+    "s": "3FS vnext 论文（媒体转述）"
+  },
+  "kvcache": {
+    "t": "KV Cache",
+    "en": "KV Cache",
+    "d": "推理时缓存已处理 token 的 key/value 向量，避免重复计算。3FS 把它下沉到分布式文件系统，用 100 PiB 做缓存池，命中率 95–97.6%，命中越高、用户输入成本越低。",
+    "s": "3FS 论文；GitHub README"
+  },
+  "fudai": {
+    "t": "复购 / 续费",
+    "en": "Renewal",
+    "d": "同一客户第二年还付钱。教培的续费率是最硬的指标；我们的对应物是 ¥2,000/年维护。复购率决定 LTV，也决定获客成本能不能摊薄。",
+    "s": "company-vision.md §3.2"
+  },
+  "sousuo": {
+    "t": "搜索词（关键词）",
+    "en": "Search keywords",
+    "d": "用户在小红书/抖音/百度里真正敲进去的词。写「企业知识库」没人搜，写「AI 客服」才有流量——2026-12-11 内容复盘时实测过：真实搜索词是「AI客服」「ai智能客服」「AI做客服」。",
+    "s": "memory 2026-12-11 内容复盘"
+  },
+  "kedanjia": {
+    "t": "客单价",
+    "en": "Average order value",
+    "d": "一单收多少钱。它决定「30 万」需要多少单：客单价 5,000 要 60 单，10,000 要 30 单。凡是听到「某人几个月做了多少钱」，先除以客单价，再看单量是否可信。",
+    "s": "本报告 sub-reports/t1 §0"
+  },
+  "ltv": {
+    "t": "LTV（客户终身价值）",
+    "en": "Lifetime value",
+    "d": "一个客户从第一次到流失一共付多少钱。我们口径：¥9,800 标准包 + ¥12,800 加购 + 两年 ¥2,000 维护 = ¥26,600。LTV 决定我们愿意花多少获客成本。",
+    "s": "company-vision.md §3.2"
+  },
+  "mcp": {
+    "t": "MCP（Model Context Protocol）",
+    "en": "Model Context Protocol",
+    "d": "Anthropic 提出的开放协议，让 AI 客户端以统一方式调用外部工具与数据（本地 stdio 服务或远程服务）。微信桥、LocalMCP 都是 MCP 形态：装一个本地服务，AI 就能操作你的电脑/微信。",
+    "s": "微信桥 README；LocalMCP 帖"
+  },
+  "weixinbridge": {
+    "t": "微信桥",
+    "en": "Weixin Bridge",
+    "d": "开源 MCP 工具（MIT，3 ★，npm weixin-bridge-mcp），把电脑上正在跑的 Codex/Cursor 对话接到个人微信，手机发消息、电脑继续干活。首次连接需个人微信扫码——这是灰区，个人号有风控风险，只建议小号试。",
+    "s": "github.com/joinwell52-AI/weixin-bridge"
+  },
+  "sifu": {
+    "t": "私域",
+    "en": "Owned audience",
+    "d": "你能直接触达、不需要平台分配流量的用户（微信好友、社群、公众号关注者）。私域的价值是不受推荐算法影响，缺点是要自己维护。",
+    "s": "内容运营常识"
+  }
+};
+  var card = document.getElementById('termCard');
+  var cTitle = card.querySelector('h6');
+  var cEn = card.querySelector('.en');
+  var cDesc = card.querySelector('p');
+  var cSrc = card.querySelector('.tc-src');
+  function showTerm(key){
+    var d = TERMS[key]; if(!d) return;
+    cTitle.textContent = d.t; cEn.textContent = d.en || '';
+    cDesc.textContent = d.d; cSrc.textContent = d.s ? ('来源 · ' + d.s) : '';
+    card.classList.add('show'); card.setAttribute('aria-hidden','false');
+    openKey = key; ping(660, .6);
+  }
+  function hideTerm(){
+    if(!card.classList.contains('show')) return;
+    card.classList.remove('show'); card.setAttribute('aria-hidden','true');
+  }
+  var openKey = null;
+  document.addEventListener('click', function(e){
+    var el = e.target.closest ? e.target.closest('.term') : null;
+    if(el){ e.preventDefault(); showTerm(el.getAttribute('data-term')); return; }
+    if(card.contains(e.target)) return;
+    hideTerm();
+  });
+  card.querySelector('.close').addEventListener('click', hideTerm);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') hideTerm(); });
+
+  var ac = null, sndOn = true;
+  var soundBtn = document.getElementById('sound');
+  function ping(f, vol){
+    if(!sndOn) return;
+    try{
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if(ac.state === 'suspended') ac.resume();
+      var t0 = ac.currentTime, v = (vol || 1) * 0.10;
+      var parts = [[1,1],[2,.48],[3,.26],[4,.14],[1.5,.10]];
+      parts.forEach(function(p, i){
+        var o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sine'; o.frequency.value = f * p[0];
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(v * p[1], t0 + 0.018 + i*0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.15 + i*0.06);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t0); o.stop(t0 + 1.35);
+      });
+    }catch(err){}
+  }
+  soundBtn.addEventListener('click', function(){
+    sndOn = !sndOn;
+    soundBtn.classList.toggle('on', sndOn);
+    soundBtn.setAttribute('aria-pressed', sndOn ? 'true' : 'false');
+    if(sndOn) ping(440, .8);
+  });
+  document.querySelectorAll('#toc a').forEach(function(a){
+    a.addEventListener('click', function(){ ping(523.25, .5); document.body.classList.remove('toc-open'); });
+  });
+  document.getElementById('tocToggle').addEventListener('click', function(){
+    document.body.classList.toggle('toc-open');
+  });
+
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a[href^="#"]'));
+  var secs = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); });
+  var bar = document.getElementById('progress');
+  function spy(){
+    var y = window.scrollY + 130, cur = 0;
+    secs.forEach(function(s, i){ if(s && s.offsetTop <= y) cur = i; });
+    links.forEach(function(a, i){ a.classList.toggle('on', i === cur); });
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.width = (h > 0 ? Math.min(100, window.scrollY / h * 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', function(){ spy(); hideTerm(); }, {passive:true});
+  window.addEventListener('resize', spy);
+  spy();
+})();
+</script>
+</body>
+</html>

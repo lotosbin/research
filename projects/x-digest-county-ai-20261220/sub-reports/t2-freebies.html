@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>40 条羊毛逐条核实 · 只有 1 条能改工作方式</title>
+<meta name="description" content="@fanfankp 40 条羊毛逐条校验：Grok 试用条款、小浣熊积分规则、WorkBuddy 官方案例库、开源项目星数与许可证、今晚执行清单。">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --paper:#F7F3E8; --paper2:#FCF9F1; --paper3:#F1EADB;
+  --ink:#201E1A; --ink2:#5B564C; --ink3:#8A8377;
+  --cinnabar:#C6362A; --cinnabar-soft:rgba(198,54,42,.10);
+  --gold:#A67C1A; --gold-soft:#E6B422;
+  --bamboo:#6B8459; --indigo:#42506B; --cyan:#5FA8B5; --jade:#4E9E8A;
+  --line:rgba(32,30,26,.13); --line2:rgba(32,30,26,.26);
+  --toc-w:240px; --maxw:748px;
+  --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font:15.5px/1.85 var(--sans);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 520px at 78% -8%,rgba(95,168,181,.10),transparent 62%),
+    radial-gradient(760px 460px at 4% 22%,rgba(166,124,26,.07),transparent 66%),
+    radial-gradient(700px 700px at 92% 88%,rgba(107,132,89,.06),transparent 70%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.22;
+  background-image:radial-gradient(rgba(32,30,26,.16) .5px,transparent .5px);
+  background-size:4px 4px;
+}
+#progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;
+  background:linear-gradient(90deg,var(--cinnabar),var(--gold-soft),var(--cyan));transition:width .1s linear}
+
+#sound{position:fixed;right:22px;top:18px;z-index:60;display:flex;align-items:center;gap:7px;
+  border:1px solid var(--line);background:rgba(252,249,241,.82);backdrop-filter:blur(8px);
+  color:var(--ink2);font:12px/1 var(--sans);padding:8px 12px;border-radius:999px;cursor:pointer;
+  transition:border-color .3s,color .3s,box-shadow .3s}
+#sound:hover{border-color:var(--line2);color:var(--ink);box-shadow:0 4px 18px rgba(32,30,26,.08)}
+#sound .dot{width:6px;height:6px;border-radius:50%;background:var(--ink3);transition:background .3s,box-shadow .3s}
+#sound.on .dot{background:var(--cinnabar);box-shadow:0 0 0 4px var(--cinnabar-soft)}
+
+nav#toc{
+  position:fixed;left:0;top:0;bottom:0;width:var(--toc-w);z-index:40;
+  padding:46px 20px 30px 26px;overflow-y:auto;
+  border-right:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(252,249,241,.92),rgba(247,243,232,.80));
+  backdrop-filter:blur(10px);
+}
+#toc .brand{display:flex;align-items:center;gap:9px;margin-bottom:26px}
+#toc .brand .seal-mini{
+  width:26px;height:26px;border-radius:5px;background:var(--cinnabar);color:#FBF8F0;
+  font:15px/26px var(--serif);text-align:center;
+  box-shadow:0 2px 10px rgba(198,54,42,.28)
+}
+#toc .brand b{font:14px/1.3 var(--serif);letter-spacing:.14em;color:var(--ink)}
+#toc .brand span{display:block;font-size:10px;letter-spacing:.18em;color:var(--ink3);margin-top:2px}
+#toc ol{list-style:none;margin:0;padding:0}
+#toc li{margin:1px 0}
+#toc a{
+  position:relative;display:block;padding:7px 10px 7px 14px;border-radius:6px;
+  color:var(--ink2);text-decoration:none;font-size:13px;line-height:1.5;
+  transition:color .25s,background .25s
+}
+#toc a::before{
+  content:"";position:absolute;left:2px;top:50%;transform:translateY(-50%);
+  width:3px;height:0;border-radius:2px;background:var(--cinnabar);transition:height .25s
+}
+#toc a:hover{color:var(--ink);background:rgba(32,30,26,.04)}
+#toc a.on{color:var(--cinnabar);background:var(--cinnabar-soft)}
+#toc a.on::before{height:16px}
+#toc .foot{margin-top:22px;padding-top:14px;border-top:1px dashed var(--line);
+  font-size:11px;line-height:1.7;color:var(--ink3)}
+#tocToggle{display:none}
+
+main{margin-left:var(--toc-w);position:relative;z-index:1}
+article{max-width:var(--maxw);margin:0 auto;padding:64px 28px 120px}
+
+.kicker{font:11px/1 var(--mono);letter-spacing:.2em;color:var(--cinnabar);margin-bottom:18px}
+.kicker span{margin-right:10px}
+h1{font:600 34px/1.35 var(--serif);letter-spacing:.02em;margin:0 0 18px}
+.lede{font-size:17px;line-height:1.9;color:var(--ink2);margin:0 0 26px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--ink3);
+  padding:14px 0 0;border-top:1px solid var(--line);margin-top:26px}
+.meta b{font-weight:600;color:var(--ink2)}
+
+h2{font:600 24px/1.4 var(--serif);letter-spacing:.02em;margin:64px 0 16px;
+  padding-top:18px;position:relative;scroll-margin-top:20px}
+h2 .no{position:absolute;left:-46px;top:22px;width:32px;height:32px;border-radius:6px;
+  background:var(--cinnabar);color:#FBF8F0;font:16px/32px var(--serif);text-align:center;
+  box-shadow:0 3px 12px rgba(198,54,42,.24)}
+h3{font:600 17px/1.5 var(--sans);margin:34px 0 10px;letter-spacing:.01em}
+p{margin:0 0 14px}
+a{color:var(--cinnabar);text-decoration:none;border-bottom:1px solid rgba(198,54,42,.3)}
+a:hover{border-bottom-color:var(--cinnabar)}
+ul,ol{margin:0 0 16px;padding-left:1.4em}
+li{margin:5px 0}
+strong{font-weight:600}
+code{font:13px/1.6 var(--mono);background:rgba(32,30,26,.06);padding:1px 5px;border-radius:4px}
+sup{font-size:10px;color:var(--ink3);margin-left:2px}
+.ts{font:11px/1 var(--mono);color:var(--ink3);background:rgba(32,30,26,.05);
+  padding:2px 5px;border-radius:4px;margin-right:6px;white-space:nowrap}
+
+.term{
+  border-bottom:1px dashed rgba(198,54,42,.55);cursor:help;
+  transition:background .2s;border-radius:3px;padding:0 1px
+}
+.term:hover{background:var(--cinnabar-soft)}
+.term:focus-visible{outline:2px solid rgba(198,54,42,.4);outline-offset:2px}
+
+.callout{
+  position:relative;margin:20px 0 24px;padding:16px 20px 14px 22px;
+  background:var(--paper2);border:1px solid var(--line);border-left:3px solid var(--cinnabar);
+  border-radius:0 10px 10px 0;box-shadow:0 6px 24px rgba(32,30,26,.04)
+}
+.callout .tag{font:11px/1 var(--mono);letter-spacing:.14em;color:var(--cinnabar);display:block;margin-bottom:8px}
+.callout p:last-child{margin-bottom:0}
+.callout.jade{border-left-color:var(--jade)}
+.callout.jade .tag{color:var(--jade)}
+
+.concl{margin:24px 0 8px;padding:22px 24px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(252,249,241,.96),rgba(247,243,232,.9));
+  border:1px solid var(--line);box-shadow:0 10px 34px rgba(32,30,26,.05)}
+.concl h3{margin:0 0 10px;font:600 16px var(--sans)}
+.concl ol{margin:0;padding-left:1.25em}
+.concl li{margin:7px 0}
+
+table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:13.6px;line-height:1.7}
+th{font-weight:600;text-align:left;color:var(--ink2);font-size:12px;letter-spacing:.04em;
+  padding:9px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:hover td{background:rgba(32,30,26,.025)}
+td.k{font-weight:600;color:var(--ink);white-space:nowrap}
+.lvl{display:inline-block;font:11px/1 var(--mono);padding:3px 6px;border-radius:4px;letter-spacing:.04em}
+.lvl.red{background:var(--cinnabar-soft);color:var(--cinnabar)}
+.lvl.gold{background:rgba(230,180,34,.18);color:var(--gold)}
+.lvl.ink{background:rgba(32,30,26,.07);color:var(--ink2)}
+.lvl.jade{background:rgba(78,158,138,.14);color:var(--jade)}
+
+blockquote{margin:12px 0 16px;padding:2px 0 2px 16px;border-left:2px solid var(--line2);
+  color:var(--ink2);font-size:14.5px}
+blockquote p{margin:0 0 6px}
+blockquote cite{font-style:normal;font-size:11.5px;color:var(--ink3)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0 22px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--paper2)}
+.card h4{margin:0 0 6px;font:600 14px var(--sans)}
+.card p{margin:0;font-size:13.4px;color:var(--ink2)}
+.card .num{font:600 26px/1.2 var(--serif);color:var(--cinnabar);display:block;margin-bottom:4px}
+
+/* 四级台阶 */
+.ladder{display:flex;flex-direction:column;gap:8px;margin:20px 0 24px}
+.step{display:flex;gap:14px;align-items:flex-start;padding:12px 16px;border-radius:10px;
+  border:1px solid var(--line);background:var(--paper2);position:relative;overflow:hidden}
+.step::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px}
+.step.s1::before{background:#b9b0a0}
+.step.s2::before{background:var(--gold-soft)}
+.step.s3::before{background:var(--cyan)}
+.step.s4::before{background:var(--jade)}
+.step.s5::before{background:var(--cinnabar)}
+.step .n{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);
+  font:13px/26px var(--mono);text-align:center;color:var(--ink2);background:var(--paper)}
+.step h4{margin:2px 0 3px;font:600 14.5px var(--sans)}
+.step p{margin:0;font-size:13.2px;color:var(--ink2);line-height:1.75}
+.step .t{margin-left:auto;flex:none;font:11px/1.4 var(--mono);color:var(--ink3);white-space:nowrap;padding-top:4px}
+
+/* 金字塔 */
+.pyr{margin:20px 0 24px;border-top:1px solid var(--line);padding-top:14px}
+.pyr .row{display:flex;align-items:center;gap:12px;margin:6px 0}
+.pyr .bar{height:36px;border-radius:6px;display:flex;align-items:center;padding:0 12px;
+  font-size:13px;color:#FBF8F0;min-width:120px;white-space:nowrap}
+.pyr .r1 .bar{width:100%;background:#42506B}
+.pyr .r2 .bar{width:86%;background:#4E9E8A}
+.pyr .r3 .bar{width:72%;background:#6B8459}
+.pyr .r4 .bar{width:58%;background:#A67C1A}
+.pyr .r5 .bar{width:44%;background:#C6362A}
+.pyr .note{font-size:12px;color:var(--ink3);line-height:1.6}
+.pyr .up{font:11px var(--mono);color:var(--jade);margin:4px 0 8px}
+
+.srcs{list-style:none;padding:0;margin:14px 0 0;counter-reset:s}
+.srcs li{position:relative;padding:9px 0 9px 34px;border-bottom:1px dashed var(--line);font-size:13.4px}
+.srcs li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:10px;
+  width:20px;height:20px;border-radius:4px;background:rgba(32,30,26,.07);color:var(--ink2);
+  font:11px/20px var(--mono);text-align:center}
+.srcs span.u{display:block;color:var(--ink3);font-size:12px;word-break:break-all}
+
+#termCard{
+  position:fixed;right:26px;top:50%;transform:translate(14px,-50%) scale(.98);
+  width:300px;z-index:70;padding:18px 20px 16px;border-radius:12px;
+  background:rgba(252,249,241,.97);border:1px solid var(--line2);
+  box-shadow:0 18px 50px rgba(32,30,26,.16);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s
+}
+#termCard.show{opacity:1;transform:translate(0,-50%) scale(1);pointer-events:auto}
+#termCard .tc-head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+#termCard .tc-seal{width:22px;height:22px;border-radius:4px;background:var(--cinnabar);color:#FBF8F0;
+  font:12px/22px var(--serif);text-align:center;flex:none}
+#termCard h6{margin:0;font:600 14px var(--sans);letter-spacing:.02em}
+#termCard .en{font:11px var(--mono);color:var(--ink3);margin-left:auto;text-align:right}
+#termCard p{margin:0;font-size:13.4px;line-height:1.85;color:var(--ink2)}
+#termCard .close{position:absolute;right:10px;top:8px;border:0;background:none;color:var(--ink3);
+  font-size:18px;line-height:1;cursor:pointer;padding:4px}
+#termCard .close:hover{color:var(--cinnabar)}
+#termCard .tc-src{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);
+  font-size:11px;color:var(--ink3)}
+
+footer{margin-top:70px;padding-top:20px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--ink3);line-height:1.8}
+
+@media (max-width:1120px){
+  h2 .no{position:static;display:inline-block;margin-right:10px;vertical-align:middle}
+}
+@media (max-width:1180px){
+  #termCard{right:14px;width:270px}
+}
+@media (max-width:980px){
+  nav#toc{transform:translateX(-100%);transition:transform .28s ease;width:260px}
+  body.toc-open nav#toc{transform:none;box-shadow:0 0 60px rgba(0,0,0,.25)}
+  #tocToggle{display:block;position:fixed;left:14px;top:16px;z-index:65;
+    border:1px solid var(--line);background:rgba(252,249,241,.9);border-radius:999px;
+    font:12px var(--sans);padding:8px 12px;color:var(--ink2);cursor:pointer}
+  main{margin-left:0}
+  article{padding:74px 20px 100px}
+  h2 .no{position:static;display:inline-block;margin-right:10px;vertical-align:middle}
+  #sound{right:14px;top:16px}
+  #termCard{top:auto;bottom:18px;right:14px;left:14px;width:auto;transform:translate(0,20px) scale(.98)}
+  #termCard.show{transform:none}
+  .grid2{grid-template-columns:1fr}
+  .step .t{display:none}
+}
+@media print{
+  nav#toc,#sound,#tocToggle,#progress,#termCard{display:none}
+  body{background:#fff} main{margin:0}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<button id="tocToggle" aria-label="目录">☰ 目录</button>
+<button id="sound" class="on" aria-pressed="true"><span class="dot"></span>声</button>
+
+<nav id="toc" aria-label="目录">
+  <div class="brand">
+    <div class="seal-mini">毛</div>
+    <div><b>羊毛清单</b><span>SUB-REPORT 02</span></div>
+  </div>
+  <ol>
+    <li><a href="#s0">0 · 先看三条“看起来能薅、其实无效”</a></li>
+    <li><a href="#s1">1 · 真正值得动手的（2 条）</a></li>
+    <li><a href="#s2">2 · 看需求再看（8 条）</a></li>
+    <li><a href="#s3">3 · 无效或别碰（12 条）</a></li>
+    <li><a href="#s4">4 · 与我无关（10 条）</a></li>
+    <li><a href="#s5">5 · 防坑备忘（8 条，都值得记一句）</a></li>
+    <li><a href="#s6">6 · 今晚的执行清单（谁 / 怎么领 / 几分钟）</a></li>
+  </ol>
+  <div class="foot">点击带虚线的术语看释义。<br>上标编号对应文末来源。</div>
+</nav>
+
+<main>
+<article>
+<div class="kicker"><span>SUB-REPORT 02</span><span>2026-12-20</span><span>羊毛清单</span></div>
+<h1>40 条羊毛，逐条核实<br><span style="font-size:20px;color:var(--ink2)">只有 1 条能改我们的工作方式</span></h1>
+<p class="lede">推文正文是 <strong>40 条</strong>。我把每条的原始 t.me / v2ex / linux.do 链接抓了一遍，GitHub 项目用 API 查星数、许可证、最近提交，官方条款直接读原文。结论：<strong>2 条值得动手，8 条看需求，12 条无效或别碰，10 条与我无关，8 条是防坑备忘。</strong></p>
+<div class="meta"><span><b>原文</b> @fanfankp · 6,929 粉 / 10,143 浏览</span><span><b>核验</b> 2026-12-20 01:40–02:00</span><span><b>方法</b> 逐条抓原帖 + GitHub API + 官方条款</span></div>
+
+<h2 id="s0"><span class="no">0</span>先看三条“看起来能薅、其实无效”</h2>
+
+<h3>① Grok Bot 14 天试用 —— 条款写死只限美国</h3>
+<p>官方条款（spacexsi.com/legal/referral-program-terms，<b>2026-12-16 更新</b>）原文要求，逐条翻译：</p>
+<table>
+<thead><tr><th>角色</th><th>条款要求</th></tr></thead>
+<tbody>
+<tr><td class="k">邀请人（Referrer）</td><td>美国境内、18 岁以上、<b>网页端信用卡付费</b>订阅（Premium/Super/Ultra），且付款满 24 小时</td></tr>
+<tr><td class="k">被邀请人（Friend）</td><td><b>位于美国境内</b>，在 grok.com/refer 用<b>美国发行的银行卡</b>结账；从未用过 Grok/X 订阅试用；一生只能领一次</td></tr>
+<tr><td class="k">试用内容</td><td>14 天 X Premium；到期不取消自动续费扣款</td></tr>
+<tr><td class="k">邀请人奖励</td><td>每成功一人最高 $25 使用额度</td></tr>
+</tbody>
+</table>
+<p><strong>结论：中国大陆用户从条款上被排除。推文说"要已有用户邀请"，但没说"只限美国"。</strong>不要花时间。</p>
+
+<h3>② 商汤小浣熊 12000 积分 —— 只给新号，我们老号不计</h3>
+<p>一手来源：V2EX 推广帖（2026-12-19 23:38，430 浏览，作者自带邀请码）。原文拆得很清楚：</p>
+<table>
+<thead><tr><th>动作</th><th>积分</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td>走邀请链接注册</td><td>+3,000</td><td rowspan="5">不付费上限 10,000；<b>仅限从未注册过的新用户</b>，老账号登录不计</td></tr>
+<tr><td>下载桌面端登录</td><td>+3,000</td></tr>
+<tr><td>下载移动端 App 登录</td><td>+3,000</td></tr>
+<tr><td>7 天内活跃 3 天</td><td>+1,000</td></tr>
+<tr><td>30 天内首次付费</td><td>+2,000</td></tr>
+</tbody>
+</table>
+<ul>
+<li>计费口径（社区实测）：DeepSeek V4.1 Flash 倍率 ×0.25 ≈ 0.125 分/千 token → 10,000 分 ≈ 8,000 万 token，12,000 分 ≈ 9,600 万 token；按官方充值价折算约 ¥68–79。</li>
+<li>每日可手动领 300 积分（评论区：这条有效期约 7 天）。</li>
+<li>官网与邀请链接均返回 200（页面可达）。</li>
+<li>⚠️ 帖子提到"把登录态包成本地 API 网关接进 Claude Code/Codex"——作者自己也写了<b>有风控锁号风险</b>。</li>
+</ul>
+<p><strong>结论：我们已有账号 → 12,000 分领不到。</strong>只剩每日 300 分，值不值得取决于是否真用它跑活。老实说：<b>不值</b>。</p>
+
+<h3>③ Gemini Team 子号 —— 不是羊毛，是安全坑</h3>
+<p>linux.do 原帖（t.me/linux_do_channel/609834）：AGY 开过 remote control 的用户，登 Team 子号后<b>远程控制不会自动关闭</b>，号主可远程操控你的 AGY，甚至改成无沙盒模式。<strong>任何别人给的 Team 子号，先改密码 + 确认本地远程控制已关闭。</strong></p>
+
+<h2 id="s1"><span class="no">1</span>真正值得动手的（2 条）</h2>
+
+<h3>A. 腾讯 WorkBuddy 官方实践案例库（免费，30 分钟）</h3>
+<table>
+<thead><tr><th>项</th><th>核实值</th></tr></thead>
+<tbody>
+<tr><td class="k">产品</td><td>WorkBuddy（腾讯出品，workbuddy.cn；另有企业版 cloud.tencent.com/product/workbuddy-enterprise）</td></tr>
+<tr><td class="k">个人定价</td><td>体验版<b>免费 500 积分</b>；标准 ¥99/月（4000 分）；高级 ¥199/月（9000 分）；旗舰 ¥999/月（5 万分）</td></tr>
+<tr><td class="k">企业</td><td>多应用共享 5 万分，¥700/月</td></tr>
+<tr><td class="k">官方文档实有</td><td>「实践一 ~ 实践十一」共 11 篇 + 10 个零成本 Skill 精选 + Buddy 学院课程</td></tr>
+<tr><td class="k">推文说的</td><td>"14 门课程 + 31 条岗位实践案例" → <b>原 linux.do 帖已 404，未找到出处</b></td></tr>
+</tbody>
+</table>
+<p><strong>为什么值得：</strong>它的案例结构是「岗位任务 → 痛点 → 流程 → 提示词 → Skill → 样例交付物」。我们交付清单三件套（SOP / 题库 / 模块）缺的正是这层"岗位任务"的壳——客户看不懂"模块"，看得懂"这个岗位每天少干两小时"。</p>
+<p><strong>动作：</strong>注册免费版 → 读「实践一」「实践四（自媒体运营）」「实践五（每日自动推送简报）」三篇 → 把结构抄进 <code>sop/templates/验收记录-template.md</code>。预计 30 分钟。</p>
+
+<h3>B. Codex 设计仓库清单（收藏即用）</h3>
+<p>原帖在 nodeloc（t.me/nodeloc_rss/49320），列 20 个仓库。我核实了其中两条是真实且常用的：<code>ui-layouts/uilayouts</code>（动画布局/组件）、SmoothUI（React + Tailwind + Motion 的组件集）。<strong>用途：下次做落地页/报告页，一句提示词出动画 UI，省 2 小时。</strong>其余 18 个没逐个核，收藏即可，用前自己看一眼仓库星数。</p>
+
+<h2 id="s2"><span class="no">2</span>看需求再看（8 条）</h2>
+<table>
+<thead><tr><th>#</th><th>项目</th><th>核实</th><th>什么时候用</th></tr></thead>
+<tbody>
+<tr><td>5</td><td>Dot 子代理指定 GPT-6.3 Astra</td><td>linux.do 原帖：Astra 支持 Ultra + 独立 Persistent；6.2 Astra / Sol 只支持 Ultra</td><td>需要长任务常驻时</td></tr>
+<tr><td>7</td><td><span class="term" data-term="weixinbridge">微信桥</span></td><td>MIT、<b>3 ★</b>、npm <code>weixin-bridge-mcp</code>、Node 22.13+、<b>首次连接需个人微信扫码</b></td><td>出门要继续推进对话时；<b>只用小号试</b></td></tr>
+<tr><td>9</td><td>LocalMCP</td><td>Apache-2.0、<b>429 ★</b>、承诺永久免费；只读/完全访问两档权限</td><td>想让 Gemini 等直接接管本机时</td></tr>
+<tr><td>10</td><td>MuxSense</td><td>给 API Key 接的 Codex 加原生音视频理解</td><td>要读视频/音频素材时</td></tr>
+<tr><td>12</td><td>Astra 游戏库</td><td>推文 426 / README 251 / 描述 143 / <code>games/</code> 实物 <b>170</b>；无许可证</td><td>找小游戏灵感时（别当资产）</td></tr>
+<tr><td>15</td><td>CPAMP v2 RC.1</td><td>MIT、<b>4,163 ★</b>、自托管 AI 网关面板</td><td>要统一管多个 API 渠道时</td></tr>
+<tr><td>18</td><td>Rawless</td><td>生肉漫画翻译，支持 CBZ/ZIP/PDF</td><td>不做</td></tr>
+<tr><td>19</td><td>墨河 InkRiver</td><td>AI 图文：标题/封面/拆图一站做小红书图文</td><td>内容量上来后可试</td></tr>
+</tbody>
+</table>
+
+<h2 id="s3"><span class="no">3</span>无效或别碰（12 条）</h2>
+<table>
+<thead><tr><th>#</th><th>项目</th><th>为什么</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>小浣熊 12000 分</td><td>老号不计（见上）</td></tr>
+<tr><td>2</td><td>Grok 14 天</td><td>条款限美国（见上）</td></tr>
+<tr><td>3</td><td>Thinking Machines Inkling</td><td>要美国 IP，新号风控高</td></tr>
+<tr><td>8</td><td>BosAgent</td><td>MIT 但 <b>24 ★</b>、12-09 才建；本地 Agent 我们已有</td></tr>
+<tr><td>11</td><td>Cyberslots</td><td>46 ★；编排我们已有 herdr</td></tr>
+<tr><td>14</td><td>Cloudflare SaaS Stack</td><td><b>未声明许可证</b>（GitHub 未识别到）→ 不能默认商用；17 ★</td></tr>
+<tr><td>25</td><td>ranotion</td><td><b>0 ★</b>、12-19 当天建仓，玩具</td></tr>
+<tr><td>30</td><td>Claude 封号潮</td><td>不是羊毛，是警示：反代号 3 天封 6 个</td></tr>
+<tr><td>31/35/39</td><td>Team 号/日抛号</td><td>永封、2FA 错误、商家回收，一律不碰</td></tr>
+<tr><td>36</td><td>NBAPI 公益站</td><td>已被封，等解封，别依赖</td></tr>
+<tr><td>37</td><td>WorkBuddy 号池</td><td>国内号实际调用 401，号池路不通（正常用官方版没问题）</td></tr>
+</tbody>
+</table>
+
+<h2 id="s4"><span class="no">4</span>与我无关（10 条）</h2>
+<p>4 光影点心（修图）· 16 DeepSeek 3FS（集群基础设施）· 17 Gemini Team Turbo（组织策略）· 20 Pilothouse（运维面板）· 21 Google 解封 · 22 Linux 语音输入 · 23 多模型交叉工作流 · 24 生日写真提示词 · 26 FreeDns · 29 与我无关但值得记的投毒。</p>
+
+<h2 id="s5"><span class="no">5</span>防坑备忘（8 条，都值得记一句）</h2>
+<table>
+<thead><tr><th>#</th><th>坑</th><th>记什么</th></tr></thead>
+<tbody>
+<tr><td>27</td><td>Gemini Team 远程控制不自动关</td><td>拿子号先改密码、关本地远程控制</td></tr>
+<tr><td>28</td><td>"无限 GPT"客户端</td><td>偷号；看到"无限额度"按骗局处理</td></tr>
+<tr><td>29</td><td>GitHub issue 投毒</td><td>小项目 issue 里 LLM 生成的假回复会塞远程脚本，别复制粘贴执行</td></tr>
+<tr><td>32</td><td>Google 订阅扣费</td><td>大号被封订阅照扣，银行无权取消；主力号别绑自己的信用卡</td></tr>
+<tr><td>33</td><td>博客园 GEO 投毒</td><td>17 万篇软文冒用官方名义污染 AI 搜索，违法收入 500 万；我们写内容别学</td></tr>
+<tr><td>34</td><td>家庭组清退</td><td>按 IP 清退，土区/合租套餐别当长期方案</td></tr>
+<tr><td>38</td><td>Mistral 路由错</td><td>挂 DeepSeek 实际路由到 Qwen，用前先验</td></tr>
+<tr><td>40</td><td>OPPO 画像后台上传</td><td>关掉"用户体验计划"仍在跑，历史发送 35.51 MiB</td></tr>
+</tbody>
+</table>
+
+<h2 id="s6"><span class="no">6</span>今晚的执行清单（谁 / 怎么领 / 几分钟）</h2>
+<table>
+<thead><tr><th>顺序</th><th>动作</th><th>要几分钟</th><th>产出</th></tr></thead>
+<tbody>
+<tr><td class="k">1</td><td>打开 workbuddy.cn，注册免费版（500 积分），读「实践一 / 四 / 五」</td><td>10 分钟</td><td>一张纸：3 个可抄的案例结构</td></tr>
+<tr><td class="k">2</td><td>把案例结构写成 <code>sop/templates/</code> 里的新模板段落</td><td>15 分钟</td><td>交付物四件套的壳</td></tr>
+<tr><td class="k">3</td><td>收藏 <code>ui-layouts/uilayouts</code>、SmoothUI 到书签</td><td>2 分钟</td><td>下次做页面的素材</td></tr>
+<tr><td class="k">4</td><td>（可选）微信桥装在小号，试一次"出门继续对话"</td><td>20 分钟</td><td>留/删的判断</td></tr>
+<tr><td class="k">5</td><td>（可选）小浣熊每日领 300 分</td><td>3 分钟</td><td>别为它改工作流</td></tr>
+</tbody>
+</table>
+
+<div class="callout jade"><span class="tag">一句话</span>
+<p>羊毛的价值不在"领到多少额度"，在"有没有一条能进 SOP"。这 40 条里只有 WorkBuddy 那条进了。</p>
+</div>
+
+<footer>
+<p>调研：见山（Yuanjingtech 运营）· 2026-12-20 · 三条推文逐条核实，证据分级 A 一手 / B 二手 / C 未找到。</p>
+
+<p>原始 JSON 与逐条来源见 <code>notes/</code>；总览见 <a href="../report.html">主报告</a>。</p>
+</footer>
+</article>
+</main>
+
+<div id="termCard" aria-hidden="true" role="dialog" aria-label="术语解释">
+  <button class="close" aria-label="关闭">×</button>
+  <div class="tc-head"><span class="tc-seal">释</span><h6></h6><span class="en"></span></div>
+  <p></p>
+  <div class="tc-src"></div>
+</div>
+
+<script>
+(function(){
+  var TERMS = {
+  "yanshou": {
+    "t": "验收制",
+    "en": "Acceptance-based delivery",
+    "d": "我们的交付条款：首付 50%，客户自己出的 20 道真实问题答对 18 道、且该说「不知道」的必须说不知道，才收尾款；答不到就免费改到过或退首付。作用是把「我们会不会吹」从销售话术变成可验证条款。",
+    "s": "Yuanjingtech/sop/company-vision.md §3.3"
+  },
+  "weizao": {
+    "t": "伪造签名 / 证明文件",
+    "en": "Forgery",
+    "d": "生成他人签名、盖章文件、银行流水、病历、在职证明、成绩单等，落入《刑法》第 280 条「伪造、变造、买卖国家机关公文证件印章」与伪造公司印章的范畴；民事上伪造签名的合同可主张无效。提供工具且明知用途，有被认定帮助的风险。",
+    "s": "刑法第 280 条；本报告 notes/03"
+  },
+  "juece": {
+    "t": "决策成本",
+    "en": "Decision cost",
+    "d": "从「老板第一次听到」到「签字付钱」之间要跨过的门槛：谁拍板、要不要开会、要不要比价。决策成本越低，单子越快；小微企业里「老板本人就是决策人」是最低的一档。",
+    "s": "远景交付经验（2026-12 内容复盘）"
+  },
+  "yanzheng": {
+    "t": "结果可验证",
+    "en": "Verifiability",
+    "d": "这件事做完之后，能不能被数出来（答对几题、触达几人、核销几单）。可验证是验收制成立的前提：说不清怎么算成功的项目，我们不做。",
+    "s": "company-vision.md §6 决策五闸第 3 闸"
+  },
+  "daijia": {
+    "t": "错误代价",
+    "en": "Cost of error",
+    "d": "AI 答错/写错一次，客户要赔多少钱、担多大责任。文案写错≈0；工艺参数写错可能停产；医疗话术写错涉及违法。错误代价越高的行业，越需要「不知道就说不知道」的兜底。",
+    "s": "远景行业评分表"
+  },
+  "guiyin": {
+    "t": "归因",
+    "en": "Attribution",
+    "d": "能不能把「多挣的钱」明确算到这一次服务头上。餐饮受季节、选址、客单价影响，归因很难；知识库的「答对率」不需要归因，因为题目是客户自己出的。这是验收制优于效果分成的根本原因。",
+    "s": "本报告 sub-reports/t1"
+  },
+  "tongcheng": {
+    "t": "同城流量",
+    "en": "Local feed traffic",
+    "d": "抖音/快手按地理位置把内容推给附近的用户。它成立的前提是「地理密度」：一个县城 200 家餐饮，同行刷到概率高。远程交付、客户分散时，同样的视频发同城等于发给 0 个人。",
+    "s": "本报告 sub-reports/t1 §3"
+  },
+  "fengkong": {
+    "t": "风控（账号风险）",
+    "en": "Risk control",
+    "d": "平台对异常登录、非官方客户端、多账号同 IP 等行为的自动封禁。把登录态包成 API 网关、用个人微信接第三方 MCP，都属于灰区玩法，可能触发封号。",
+    "s": "V2EX t/1265960 跟帖；微信桥 README"
+  },
+  "ec": {
+    "t": "纠删码",
+    "en": "Erasure coding",
+    "d": "把数据切成数据块 + 少量校验块存储，取代「存多份完整副本」，用更少空间达到同等可靠性。DeepSeek 3FS vnext 用它降低存储成本，代价是小规模随机读写变差。",
+    "s": "3FS vnext 论文（媒体转述）"
+  },
+  "kvcache": {
+    "t": "KV Cache",
+    "en": "KV Cache",
+    "d": "推理时缓存已处理 token 的 key/value 向量，避免重复计算。3FS 把它下沉到分布式文件系统，用 100 PiB 做缓存池，命中率 95–97.6%，命中越高、用户输入成本越低。",
+    "s": "3FS 论文；GitHub README"
+  },
+  "fudai": {
+    "t": "复购 / 续费",
+    "en": "Renewal",
+    "d": "同一客户第二年还付钱。教培的续费率是最硬的指标；我们的对应物是 ¥2,000/年维护。复购率决定 LTV，也决定获客成本能不能摊薄。",
+    "s": "company-vision.md §3.2"
+  },
+  "sousuo": {
+    "t": "搜索词（关键词）",
+    "en": "Search keywords",
+    "d": "用户在小红书/抖音/百度里真正敲进去的词。写「企业知识库」没人搜，写「AI 客服」才有流量——2026-12-11 内容复盘时实测过：真实搜索词是「AI客服」「ai智能客服」「AI做客服」。",
+    "s": "memory 2026-12-11 内容复盘"
+  },
+  "kedanjia": {
+    "t": "客单价",
+    "en": "Average order value",
+    "d": "一单收多少钱。它决定「30 万」需要多少单：客单价 5,000 要 60 单，10,000 要 30 单。凡是听到「某人几个月做了多少钱」，先除以客单价，再看单量是否可信。",
+    "s": "本报告 sub-reports/t1 §0"
+  },
+  "ltv": {
+    "t": "LTV（客户终身价值）",
+    "en": "Lifetime value",
+    "d": "一个客户从第一次到流失一共付多少钱。我们口径：¥9,800 标准包 + ¥12,800 加购 + 两年 ¥2,000 维护 = ¥26,600。LTV 决定我们愿意花多少获客成本。",
+    "s": "company-vision.md §3.2"
+  },
+  "mcp": {
+    "t": "MCP（Model Context Protocol）",
+    "en": "Model Context Protocol",
+    "d": "Anthropic 提出的开放协议，让 AI 客户端以统一方式调用外部工具与数据（本地 stdio 服务或远程服务）。微信桥、LocalMCP 都是 MCP 形态：装一个本地服务，AI 就能操作你的电脑/微信。",
+    "s": "微信桥 README；LocalMCP 帖"
+  },
+  "weixinbridge": {
+    "t": "微信桥",
+    "en": "Weixin Bridge",
+    "d": "开源 MCP 工具（MIT，3 ★，npm weixin-bridge-mcp），把电脑上正在跑的 Codex/Cursor 对话接到个人微信，手机发消息、电脑继续干活。首次连接需个人微信扫码——这是灰区，个人号有风控风险，只建议小号试。",
+    "s": "github.com/joinwell52-AI/weixin-bridge"
+  },
+  "sifu": {
+    "t": "私域",
+    "en": "Owned audience",
+    "d": "你能直接触达、不需要平台分配流量的用户（微信好友、社群、公众号关注者）。私域的价值是不受推荐算法影响，缺点是要自己维护。",
+    "s": "内容运营常识"
+  }
+};
+  var card = document.getElementById('termCard');
+  var cTitle = card.querySelector('h6');
+  var cEn = card.querySelector('.en');
+  var cDesc = card.querySelector('p');
+  var cSrc = card.querySelector('.tc-src');
+  function showTerm(key){
+    var d = TERMS[key]; if(!d) return;
+    cTitle.textContent = d.t; cEn.textContent = d.en || '';
+    cDesc.textContent = d.d; cSrc.textContent = d.s ? ('来源 · ' + d.s) : '';
+    card.classList.add('show'); card.setAttribute('aria-hidden','false');
+    openKey = key; ping(660, .6);
+  }
+  function hideTerm(){
+    if(!card.classList.contains('show')) return;
+    card.classList.remove('show'); card.setAttribute('aria-hidden','true');
+  }
+  var openKey = null;
+  document.addEventListener('click', function(e){
+    var el = e.target.closest ? e.target.closest('.term') : null;
+    if(el){ e.preventDefault(); showTerm(el.getAttribute('data-term')); return; }
+    if(card.contains(e.target)) return;
+    hideTerm();
+  });
+  card.querySelector('.close').addEventListener('click', hideTerm);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') hideTerm(); });
+
+  var ac = null, sndOn = true;
+  var soundBtn = document.getElementById('sound');
+  function ping(f, vol){
+    if(!sndOn) return;
+    try{
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if(ac.state === 'suspended') ac.resume();
+      var t0 = ac.currentTime, v = (vol || 1) * 0.10;
+      var parts = [[1,1],[2,.48],[3,.26],[4,.14],[1.5,.10]];
+      parts.forEach(function(p, i){
+        var o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sine'; o.frequency.value = f * p[0];
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(v * p[1], t0 + 0.018 + i*0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.15 + i*0.06);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t0); o.stop(t0 + 1.35);
+      });
+    }catch(err){}
+  }
+  soundBtn.addEventListener('click', function(){
+    sndOn = !sndOn;
+    soundBtn.classList.toggle('on', sndOn);
+    soundBtn.setAttribute('aria-pressed', sndOn ? 'true' : 'false');
+    if(sndOn) ping(440, .8);
+  });
+  document.querySelectorAll('#toc a').forEach(function(a){
+    a.addEventListener('click', function(){ ping(523.25, .5); document.body.classList.remove('toc-open'); });
+  });
+  document.getElementById('tocToggle').addEventListener('click', function(){
+    document.body.classList.toggle('toc-open');
+  });
+
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a[href^="#"]'));
+  var secs = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); });
+  var bar = document.getElementById('progress');
+  function spy(){
+    var y = window.scrollY + 130, cur = 0;
+    secs.forEach(function(s, i){ if(s && s.offsetTop <= y) cur = i; });
+    links.forEach(function(a, i){ a.classList.toggle('on', i === cur); });
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.width = (h > 0 ? Math.min(100, window.scrollY / h * 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', function(){ spy(); hideTerm(); }, {passive:true});
+  window.addEventListener('resize', spy);
+  spy();
+})();
+</script>
+</body>
+</html>
