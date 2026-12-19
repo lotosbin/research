@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>品牌互动小工具 · 上线包 — 远景科技</title>
+<meta name="description" content="把一次品牌活动，做成一个能被玩、被分享、被统计的小工具。14 天交付，验收通过再结尾款。¥6,800 起。">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --paper:#F7F3E8;--paper2:#FCF9F1;--ink:#201E1A;--ink2:#5B564C;--ink3:#8A8377;
+  --cinnabar:#C6362A;--gold:#E6B422;--gold-d:#A67C1A;--jade:#4E9E8A;--indigo:#425066;
+  --cyan:#5FA8B5;--line:rgba(32,30,26,.14);--line2:rgba(32,30,26,.26);
+  --serif:"Songti SC","STSong","Noto Serif SC",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:15.5px/1.85 var(--sans);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(900px 600px at 82% -10%,rgba(95,168,181,.12),transparent 60%),
+             radial-gradient(800px 500px at -6% 30%,rgba(230,180,34,.10),transparent 64%),
+             radial-gradient(760px 700px at 96% 92%,rgba(78,158,138,.08),transparent 70%)}
+#dust{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5}
+#bar{position:fixed;top:0;left:0;height:2px;width:0;z-index:50;background:linear-gradient(90deg,var(--cinnabar),var(--gold),var(--cyan))}
+#snd{position:fixed;right:20px;top:16px;z-index:50;display:flex;align-items:center;gap:7px;border:1px solid var(--line);
+  background:rgba(252,249,241,.85);backdrop-filter:blur(8px);color:var(--ink2);font:12px var(--sans);
+  padding:8px 12px;border-radius:999px;cursor:pointer;transition:all .3s}
+#snd .d{width:6px;height:6px;border-radius:50%;background:var(--ink3);transition:all .3s}
+#snd.on .d{background:var(--cinnabar);box-shadow:0 0 0 4px rgba(198,54,42,.12)}
+#snd:hover{color:var(--ink);border-color:var(--line2)}
+main{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:0 28px 90px}
+
+/* hero */
+.hero{padding:86px 0 50px;position:relative;min-height:88vh;display:flex;flex-direction:column;justify-content:center}
+.eyebrow{display:flex;align-items:center;gap:12px;font:11px var(--mono);letter-spacing:.24em;color:var(--ink3);text-transform:uppercase;margin-bottom:26px}
+.eyebrow i{width:30px;height:1px;background:var(--cinnabar)}
+h1{font:600 clamp(34px,6vw,58px)/1.28 var(--serif);letter-spacing:.02em;margin:0 0 22px;max-width:15em}
+h1 em{font-style:normal;color:var(--cinnabar)}
+.lede{font-size:17px;line-height:1.95;color:var(--ink2);max-width:34em;margin:0 0 30px}
+.lede b{color:var(--ink)}
+.hero-cta{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:42px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;text-decoration:none;
+  font:600 14px var(--sans);letter-spacing:.02em;padding:14px 26px;border-radius:999px;transition:transform .35s cubic-bezier(.22,.8,.3,1),box-shadow .35s,background-position .6s}
+.btn.primary{background:linear-gradient(110deg,var(--cinnabar) 0%,#D8493B 45%,var(--cinnabar) 100%);background-size:200% 100%;color:#FBF8F0;
+  box-shadow:0 10px 28px rgba(198,54,42,.28);animation:sheen 5s ease-in-out infinite}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(198,54,42,.34);background-position:100% 0}
+.btn.ghost{border:1px solid var(--line2);color:var(--ink);background:rgba(252,249,241,.6)}
+.btn.ghost:hover{transform:translateY(-2px);border-color:var(--cinnabar);color:var(--cinnabar)}
+@keyframes sheen{0%,100%{background-position:0% 0}50%{background-position:100% 0}}
+.hero-stats{display:flex;flex-wrap:wrap;gap:30px}
+.hs b{display:block;font:600 30px/1.1 var(--serif);color:var(--ink);font-variant-numeric:tabular-nums}
+.hs b small{font:12px var(--sans);font-weight:400;color:var(--ink3);margin-left:4px}
+.hs span{font-size:12px;color:var(--ink3)}
+.scroll-hint{position:absolute;bottom:26px;left:0;font:11px var(--mono);letter-spacing:.2em;color:var(--ink3);
+  display:flex;align-items:center;gap:8px;animation:bob 2.6s ease-in-out infinite}
+.scroll-hint i{display:block;width:1px;height:26px;background:linear-gradient(var(--ink3),transparent)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+
+/* sections */
+section{padding:66px 0 20px;scroll-margin-top:20px}
+.kick{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.kick .n{font:11px var(--mono);color:var(--cinnabar);letter-spacing:.12em}
+.kick .l{flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+h2{font:600 30px/1.35 var(--serif);letter-spacing:.03em;margin:0 0 12px}
+h2 small{font:12px var(--sans);color:var(--ink3);margin-left:10px;font-weight:400;letter-spacing:.05em}
+h3{font:600 17px/1.5 var(--sans);margin:30px 0 8px}
+h3::before{content:"";display:inline-block;width:7px;height:7px;margin-right:9px;border-radius:2px;background:var(--jade);transform:translateY(-2px) rotate(45deg)}
+p{margin:10px 0;color:var(--ink2)}
+.dim{color:var(--ink3);font-size:13.5px}
+
+/* pricing */
+.plans{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;margin:26px 0 8px}
+.plan{position:relative;border:1px solid var(--line);border-radius:16px;background:var(--paper2);padding:26px 26px 24px;
+  transition:transform .45s cubic-bezier(.22,.8,.3,1),box-shadow .45s,border-color .45s;overflow:hidden}
+.plan:hover{transform:translateY(-4px);box-shadow:0 22px 54px rgba(32,30,26,.10);border-color:rgba(198,54,42,.32)}
+.plan.hot{border-color:rgba(198,54,42,.42);background:linear-gradient(180deg,#FFFDF8,#FCF7EA)}
+.plan.hot::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(420px 200px at 100% 0%,rgba(230,180,34,.18),transparent 70%)}
+.plan .tag{display:inline-block;font:11px var(--mono);letter-spacing:.14em;color:var(--cinnabar);
+  background:rgba(198,54,42,.08);border-radius:999px;padding:4px 11px;margin-bottom:12px}
+.plan .name{font:600 20px/1.4 var(--serif);letter-spacing:.02em;margin-bottom:4px}
+.plan .price{display:flex;align-items:baseline;gap:6px;margin:10px 0 4px}
+.plan .price b{font:600 42px/1 var(--serif);font-variant-numeric:tabular-nums;color:var(--ink)}
+.plan .price b::before{content:"¥";font-size:20px;margin-right:2px;vertical-align:6px;color:var(--ink3)}
+.plan .price span{font:12px var(--sans);color:var(--ink3)}
+.plan ul{list-style:none;margin:14px 0 0;padding:0}
+.plan ul li{position:relative;padding-left:20px;margin:8px 0;font-size:13.8px;color:var(--ink2)}
+.plan ul li::before{content:"";position:absolute;left:2px;top:.75em;width:5px;height:5px;border-radius:50%;background:var(--gold-d)}
+.plan.hot ul li::before{background:var(--cinnabar)}
+
+/* 报价构成 */
+table{width:100%;border-collapse:collapse;font-size:13.8px;line-height:1.65;margin:18px 0}
+thead th{text-align:left;font-weight:600;color:var(--indigo);font-size:12.5px;letter-spacing:.04em;padding:10px 10px;border-bottom:1.5px solid rgba(66,80,107,.35)}
+tbody td{padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink2)}
+tbody td:first-child{color:var(--ink);font-weight:500;white-space:nowrap}
+tbody tr:nth-child(even){background:rgba(32,30,26,.018)}
+tbody tr:hover{background:rgba(95,168,181,.07)}
+tfoot td{padding:12px 10px;font-weight:600;color:var(--ink);border-top:1.5px solid var(--line2)}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.tw{overflow-x:auto}
+
+/* 为什么我们不做打卡送礼 */
+.verdict{font-size:17px;color:var(--ink);margin:14px 0 4px}
+.verdict b{color:var(--cinnabar)}
+.why-card{border:1px solid var(--line);border-radius:16px;background:var(--paper2);padding:6px 22px 10px;margin:24px 0 6px;overflow:hidden}
+.cmp{width:100%;border-collapse:collapse;font-size:13.8px;line-height:1.7;table-layout:fixed}
+.cmp thead th{text-align:left;font-weight:600;color:var(--indigo);font-size:12.5px;letter-spacing:.04em;padding:14px 12px 10px;border-bottom:1.5px solid rgba(66,80,107,.35)}
+.cmp thead th:first-child{width:118px}
+.cmp tbody th{text-align:left;font-weight:500;color:var(--ink);padding:12px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.cmp tbody td{padding:12px 12px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink2)}
+.cmp tbody td.ours{color:var(--ink);background:rgba(78,158,138,.06)}
+.cmp tbody tr:last-child th,.cmp tbody tr:last-child td{border-bottom:0}
+.boundary{margin:14px 0 4px;color:var(--ink2)}
+.boundary b{color:var(--cinnabar)}
+@media(max-width:620px){
+  .why-card{background:transparent;border:0;padding:0}
+  .cmp thead{display:none}
+  .cmp,.cmp tbody,.cmp tr,.cmp th,.cmp td{display:block;width:100%}
+  .cmp tbody tr{border:1px solid var(--line);border-radius:14px;background:var(--paper2);padding:14px 16px;margin:12px 0;overflow:hidden}
+  .cmp tbody tr:nth-child(even){background:var(--paper2)}
+  .cmp tbody tr:hover{background:var(--paper2)}
+  .cmp tbody th[scope="row"]{font-weight:600;border-bottom:1px dashed var(--line2);padding:0 0 8px;margin-bottom:10px}
+  .cmp tbody td{padding:7px 0;border:0;line-height:1.65}
+  .cmp tbody td::before{content:attr(data-label);display:block;font:11px var(--mono);letter-spacing:.08em;color:var(--ink3);margin-bottom:2px}
+  .cmp tbody td.ours{background:transparent;color:var(--jade);font-weight:500}
+  .cmp tbody td.ours::before{color:var(--jade)}
+}
+
+/* 验收 */
+.accept{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:22px 0}
+.ac{border:1px solid var(--line);border-left:3px solid var(--jade);border-radius:10px;padding:16px 18px;background:var(--paper2)}
+.ac b{display:block;font:600 14px var(--sans);color:var(--ink);margin-bottom:4px}
+.ac span{font-size:13px;line-height:1.7;color:var(--ink2)}
+
+/* 步骤 */
+.steps{counter-reset:s;margin:22px 0;border-left:1px solid var(--line)}
+.step{position:relative;padding:0 0 20px 36px;counter-increment:s}
+.step::before{content:counter(s);position:absolute;left:-14px;top:0;width:27px;height:27px;border-radius:50%;
+  background:var(--paper);border:1px solid rgba(198,54,42,.45);color:var(--cinnabar);font:12px/26px var(--mono);text-align:center}
+.step b{display:block;font:600 14.5px var(--sans);margin-bottom:2px;color:var(--ink)}
+.step p{margin:2px 0;font-size:13.8px}
+
+/* 结语 */
+.cta-band{margin:56px 0 0;border-radius:18px;padding:40px 36px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#241F1A 0%,#2E2721 100%);color:#F3ECDF}
+.cta-band::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(520px 240px at 100% 0%,rgba(230,180,34,.20),transparent 70%)}
+.cta-band h2{color:#F7F3E8;margin-bottom:8px;font-size:26px}
+.cta-band p{color:rgba(247,243,232,.66);max-width:30em;margin-bottom:22px}
+.cta-band .btn.primary{box-shadow:0 12px 30px rgba(198,54,42,.4)}
+.cta-band .note{margin-top:16px;font-size:12px;color:rgba(247,243,232,.45);font-family:var(--mono);letter-spacing:.04em}
+footer{margin-top:54px;padding-top:22px;border-top:1px solid var(--line);font-size:12px;line-height:1.9;color:var(--ink3)}
+
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .9s cubic-bezier(.22,.8,.3,1),transform .9s cubic-bezier(.22,.8,.3,1)}
+.reveal.in{opacity:1;transform:none}
+@media(max-width:800px){
+  .plans{grid-template-columns:1fr}
+  main{padding:0 20px 70px}
+  .hero{padding:70px 0 40px;min-height:auto}
+  .hero-stats{gap:20px}
+  .cta-band{padding:30px 24px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<canvas id="dust" aria-hidden="true"></canvas>
+<button id="snd" type="button" aria-pressed="false" title="开启/关闭空灵音效"><span class="d"></span><span id="sndLabel">音效关</span></button>
+
+<main>
+<header class="hero">
+  <div class="eyebrow"><i></i>远景科技 · 品牌互动小工具</div>
+  <h1>把一次品牌活动，<br>做成一个<em>能被玩、被分享、被统计</em>的小工具。</h1>
+  <p class="lede">它挂在你的品牌笔记里，用户点开就能玩。<b>不跳外链、不留联系方式、不碰平台红线</b>。
+    上线 14 天，交付的是一个可验收的互动资产 —— 使用人次、分享次数、涨粉，<b>用数据说话</b>。</p>
+  <div class="hero-cta">
+    <a class="btn primary" href="#pricing">看报价构成</a>
+    <button class="btn ghost" type="button" data-pluck="soft">试听一声</button>
+  </div>
+  <div class="hero-stats">
+    <div class="hs"><b>14<small>天</small></b><span>上线交付</span></div>
+    <div class="hs"><b>¥6,800<small>起</small></b><span>买断制，验收后结尾款</span></div>
+    <div class="hs"><b>3<small>类</small></b><span>互动形态可选</span></div>
+    <div class="hs"><b>0<small>外链</small></b><span>全部站内闭环</span></div>
+  </div>
+  <div class="scroll-hint"><i></i>往下看</div>
+</header>
+
+<section class="reveal">
+  <div class="kick"><span class="n">01</span><span class="l"></span></div>
+  <h2>你买的不是「页面」，是一份能写进月报的互动资产 <small>为什么不是 ¥500 的模板</small></h2>
+  <p>市面上 ¥100–¥500 的挂牌，是「模板改改色」。它做不出<b>玩法、数据、挂载上站</b>这件事。
+    我们交付的，是一套从策划到数据报告的完整上线，且每一项都拆给你看。</p>
+  <div class="tw">
+  <table>
+    <thead><tr><th>分项</th><th>交付内容</th><th class="num">标准报价</th></tr></thead>
+    <tbody>
+      <tr><td>① 策划与选题</td><td>1 次 60 分钟需求对齐 + 1 页玩法逻辑说明</td><td class="num">¥800</td></tr>
+      <tr><td>② 舞台美术</td><td>主视觉 1 版 + 6–10 张页内插画 / 结果卡</td><td class="num">¥1,600</td></tr>
+      <tr><td>③ 工程实现</td><td>离线容器适配：无外链、无第三方脚本；Android / iOS 双端适配</td><td class="num">¥2,800</td></tr>
+      <tr><td>④ 挂载与上线</td><td>提审、预留 1 轮重提、真机 2 台验收、挂载笔记 1 篇</td><td class="num">¥800</td></tr>
+      <tr><td>⑤ 数据报告</td><td>一页可复算报告：使用人次 / 分享次数 / 涨粉 / 是否入榜</td><td class="num">¥500</td></tr>
+      <tr><td>⑥ 售后 30 天</td><td>修复、文案微调、1 次活动期加急响应</td><td class="num">¥300</td></tr>
+    </tbody>
+    <tfoot><tr><td>合计 · 标准包</td><td>14 天交付，首付 50%，验收通过再结尾款</td><td class="num">¥6,800</td></tr></tfoot>
+  </table>
+  </div>
+  <p class="dim">加价项：第二版玩法 +¥3,000 ｜ 加一个挂载场景 +¥800 ｜ 季度复盘包 +¥6,000</p>
+</section>
+
+<section id="pricing" class="reveal">
+  <div class="kick"><span class="n">02</span><span class="l"></span></div>
+  <h2>两档上线包 <small>+ 季度包可按需</small></h2>
+  <div class="plans">
+    <div class="plan hot">
+      <span class="tag">最常被选</span>
+      <div class="name">标准上线包</div>
+      <div class="price"><b>6,800</b><span>14 天 · 含上线</span></div>
+      <ul>
+        <li>1 个互动小工具（测试 / 生成器 / 小游戏 任选一类）</li>
+        <li>1 版玩法 + 主视觉 + 结果卡</li>
+        <li>过审挂载 + 双端真机验收</li>
+        <li>首周数据报告一页</li>
+        <li>验收：首周使用 ≥1,000 人次，否则免费改到过</li>
+      </ul>
+    </div>
+    <div class="plan">
+      <span class="tag">进阶</span>
+      <div class="name">加版玩法包</div>
+      <div class="price"><b>9,800</b><span>+1 版玩法 · 共 2 版</span></div>
+      <ul>
+        <li>标准包全部内容</li>
+        <li>再加 1 版互动玩法（不同角度，可选品对比）</li>
+        <li>排行榜 / 结果卡分享 二选一</li>
+        <li>验收：首周双玩法合计使用 ≥2,000 人次</li>
+      </ul>
+    </div>
+  </div>
+  <p class="dim">也可做成季度包 ¥19,800：3 件互动物料 + 3 次月度复盘，按月交付。</p>
+</section>
+
+<section id="why-no-checkin" class="reveal">
+  <div class="kick"><span class="n">03</span><span class="l"></span></div>
+  <h2>为什么我们不做打卡送礼 <small>先把话说在前面</small></h2>
+  <p class="verdict">打卡送礼买到的是<b>动作</b>，买到的不是<b>表达</b>。</p>
+  <div class="why-card">
+    <table class="cmp">
+      <thead>
+        <tr><th></th><th>送礼型打卡</th><th>动手型体验（我们做的）</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">用户要做的</th><td data-label="送礼型打卡">转发 + 截图 + 领券</td><td class="ours" data-label="动手型体验（我们做的）">配一串、算颗数、生成自己的海报</td></tr>
+        <tr><th scope="row">做完剩下什么</th><td data-label="送礼型打卡">一张券，用完就忘</td><td class="ours" data-label="动手型体验（我们做的）">一件亲手做的东西 + 一张能发的图</td></tr>
+        <tr><th scope="row">三年后还记得吗</th><td data-label="送礼型打卡">不记得</td><td class="ours" data-label="动手型体验（我们做的）">记得「我那天自己配了一串」</td></tr>
+        <tr><th scope="row">主角是谁</th><td data-label="送礼型打卡">赠品 / 借来的 IP</td><td class="ours" data-label="动手型体验（我们做的）">你的店、你的产品</td></tr>
+        <tr><th scope="row">我们的验收</th><td data-label="送礼型打卡">—</td><td class="ours" data-label="动手型体验（我们做的）">顾客能截图发朋友圈，图里写的是他做了什么</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="boundary">如果你只要曝光数字、不要口碑，送礼型也能做——但我们会提前告诉你它<b>买不到什么</b>。</p>
+</section>
+
+<section class="reveal">
+  <div class="kick"><span class="n">04</span><span class="l"></span></div>
+  <h2>三类已验证的互动形态 <small>都跑过真实上线</small></h2>
+  <div class="accept">
+    <div class="ac"><b>① 手串 DIY / 搭配生成</b><span>顾客自己选珠、自己算颗数、自己复制材料清单——带走的是一门「我会配了」的本事，不是一张券。</span></div>
+    <div class="ac"><b>② 测试 / 人格问答</b><span>做完几道题，出一张可保存的结果卡。传播力最强，最经典的品牌玩法。</span></div>
+    <div class="ac"><b>③ 轻休闲小游戏</b><span>碎片时间玩一局，留排行榜。使用时长最高，适合拉活跃。</span></div>
+  </div>
+  <p class="dim">全部站内闭环：用户创作的结果直接生成图片或笔记，不离开平台，不触类目与导流红线。</p>
+</section>
+
+<section class="reveal">
+  <div class="kick"><span class="n">05</span><span class="l"></span></div>
+  <h2>验收标准 <small>写清楚，才敢收钱</small></h2>
+  <div class="accept">
+    <div class="ac"><b>能截图发朋友圈</b><span>顾客做完这个小工具，能截一张图发朋友圈，并且图里写的是「他做了什么」，不是你的促销语。</span></div>
+    <div class="ac"><b>双端真机</b><span>iOS 与 Android 各 1 台真机可正常打开、可交互，提供录屏。</span></div>
+    <div class="ac"><b>首周使用量</b><span>上线首周使用 ≥1,000 人次（个别品类按约定调整基线）。</span></div>
+    <div class="ac"><b>数据可复算</b><span>使用 / 分享 / 涨粉 三项指标，附后台截图，可核对。</span></div>
+  </div>
+  <p><b>验收不过怎么办？</b>免费改到过；两次仍不过，退回首付。我们不承诺线索或成交 —— 只承诺可验收的互动与数据。</p>
+</section>
+
+<section class="reveal">
+  <div class="kick"><span class="n">06</span><span class="l"></span></div>
+  <h2>14 天，四步上线 <small>你只需要出现两次</small></h2>
+  <div class="steps">
+    <div class="step"><b>Day 1 · 需求对齐（60 分钟）</b><p>定目标、定形态、定验收基线。当天给一页玩法说明。</p></div>
+    <div class="step"><b>Day 2–8 · 设计 + 开发</b><p>美术 + 工程并行，每日一张进度截图，你不用盯。</p></div>
+    <div class="step"><b>Day 9–12 · 提审 + 真机验收</b><p>提交审核、预留 1 轮重提，双端真机验证。</p></div>
+    <div class="step"><b>Day 13–14 · 挂载 + 数据报告</b><p>挂上你的笔记，交付首周数据报告，验收结尾款。</p></div>
+  </div>
+</section>
+
+<div class="cta-band reveal">
+  <h2>先把你的活动目标说清楚，<br>剩下的交给我们。</h2>
+  <p>一次 30 分钟的对齐，就能判断你的活动适不适合做成互动小工具。不合适我们会直说。</p>
+  <a class="btn primary" href="#" data-pluck="soft" onclick="return false;">预约 30 分钟对齐</a>
+  <div class="note">远景科技 · 品牌互动小工具上线包 · 2026</div>
+</div>
+
+<footer>
+  <p>本页为单页说明：无外部字体、无 CDN、无追踪。报价为含税人民币，最终以合同为准。</p>
+  <p>关键词：品牌互动小工具 · 品牌 H5 互动 · 笔记挂载小工具 · 活动互动组件</p>
+</footer>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  "use strict";
+  var bar=document.getElementById('bar');
+  function onScroll(){var h=document.documentElement,m=h.scrollHeight-h.clientHeight;bar.style.width=(m>0?h.scrollTop/m*100:0)+'%';}
+  addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+  var items=document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.08});
+    items.forEach(function(el){io.observe(el);});
+  }else{items.forEach(function(el){el.classList.add('in');});}
+  /* 兜底：程序化跳转/快速滚动时也保证已过视口的块可见 */
+  function revealScan(){
+    items.forEach(function(el){
+      if(!el.classList.contains('in') && el.getBoundingClientRect().top < innerHeight*0.92) el.classList.add('in');
+    });
+  }
+  addEventListener('scroll',revealScan,{passive:true}); revealScan();
+
+  /* 空灵音效：纯正弦整数倍泛音 + 软起音 + 指数长余韵 */
+  var btn=document.getElementById('snd'),label=document.getElementById('sndLabel'),ac=null,on=false;
+  function ensureAC(){if(!ac){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;ac=new AC();}if(ac.state==='suspended')ac.resume();return ac;}
+  function pluck(freq,gain,dur){
+    var ctx=ensureAC();if(!ctx)return;
+    var t=ctx.currentTime,master=ctx.createGain();
+    master.gain.setValueAtTime(0,t);
+    master.gain.linearRampToValueAtTime(gain,t+0.024);
+    master.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+    master.connect(ctx.destination);
+    [[1,1],[2,0.34],[3,0.14],[4,0.06]].forEach(function(p){
+      var o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='sine';o.frequency.value=freq*p[0];g.gain.value=p[1];
+      o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.05);
+    });
+  }
+  function chime(n){ if(!on) return; if(n==='soft'){pluck(440,0.06,1.8);} else {pluck(523.25,0.075,1.6);} }
+  btn.addEventListener('click',function(){
+    on=!on;btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on));
+    label.textContent=on?'音效开':'音效关'; if(on){ensureAC();pluck(392,0.06,1.5);}
+  });
+  document.querySelectorAll('.btn').forEach(function(b){
+    b.addEventListener('click',function(){chime('soft');});
+  });
+
+  /* 微尘 */
+  var cv=document.getElementById('dust'),cx=cv.getContext('2d'),W=0,H=0,dpr=Math.min(devicePixelRatio||1,2),motes=[];
+  function size(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(dpr,0,0,dpr,0,0);}
+  function seed(){motes=[];var n=W<700?6:10;for(var i=0;i<n;i++){motes.push({x:Math.random()*W,y:Math.random()*H,r:0.8+Math.random()*1.6,vx:(Math.random()-0.5)*0.08,vy:-0.05-Math.random()*0.10,a:0.08+Math.random()*0.18,c:Math.random()<0.5?'198,54,42':'95,168,181'});}}
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame(){if(reduce)return;cx.clearRect(0,0,W,H);for(var i=0;i<motes.length;i++){var m=motes[i];m.x+=m.vx;m.y+=m.vy;if(m.y<-10){m.y=H+10;m.x=Math.random()*W;}if(m.x<-10)m.x=W+10;if(m.x>W+10)m.x=-10;cx.beginPath();cx.fillStyle='rgba('+m.c+','+m.a+')';cx.arc(m.x,m.y,m.r,0,6.2832);cx.fill();}requestAnimationFrame(frame);}
+  size();seed();addEventListener('resize',function(){size();seed();},{passive:true});
+  if(!reduce)requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>
