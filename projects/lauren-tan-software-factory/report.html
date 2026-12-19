@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>软件工厂 = 一个触发器 + 一个闭环 · Lauren Tan 30 分钟工作坊拆解</title>
+<meta name="description" content="Lauren Tan（@poteto, SpaceXSI Grok Bot）30 分钟工作坊完整拆解：糟糕的闭环、可信的闭环、触发器、工厂；poteto 金字塔 v2；fuzzing 与属性测试；可观测性即触发器；别当只会买的人；先把产品做出来。">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --paper:#F7F3E8; --paper2:#FCF9F1; --paper3:#F1EADB;
+  --ink:#201E1A; --ink2:#5B564C; --ink3:#8A8377;
+  --cinnabar:#C6362A; --cinnabar-soft:rgba(198,54,42,.10);
+  --gold:#A67C1A; --gold-soft:#E6B422;
+  --bamboo:#6B8459; --indigo:#42506B; --cyan:#5FA8B5; --jade:#4E9E8A;
+  --line:rgba(32,30,26,.13); --line2:rgba(32,30,26,.26);
+  --toc-w:240px; --maxw:748px;
+  --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font:15.5px/1.85 var(--sans);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 520px at 78% -8%,rgba(95,168,181,.10),transparent 62%),
+    radial-gradient(760px 460px at 4% 22%,rgba(166,124,26,.07),transparent 66%),
+    radial-gradient(700px 700px at 92% 88%,rgba(107,132,89,.06),transparent 70%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.22;
+  background-image:radial-gradient(rgba(32,30,26,.16) .5px,transparent .5px);
+  background-size:4px 4px;
+}
+#progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;
+  background:linear-gradient(90deg,var(--cinnabar),var(--gold-soft),var(--cyan));transition:width .1s linear}
+
+#sound{position:fixed;right:22px;top:18px;z-index:60;display:flex;align-items:center;gap:7px;
+  border:1px solid var(--line);background:rgba(252,249,241,.82);backdrop-filter:blur(8px);
+  color:var(--ink2);font:12px/1 var(--sans);padding:8px 12px;border-radius:999px;cursor:pointer;
+  transition:border-color .3s,color .3s,box-shadow .3s}
+#sound:hover{border-color:var(--line2);color:var(--ink);box-shadow:0 4px 18px rgba(32,30,26,.08)}
+#sound .dot{width:6px;height:6px;border-radius:50%;background:var(--ink3);transition:background .3s,box-shadow .3s}
+#sound.on .dot{background:var(--cinnabar);box-shadow:0 0 0 4px var(--cinnabar-soft)}
+
+nav#toc{
+  position:fixed;left:0;top:0;bottom:0;width:var(--toc-w);z-index:40;
+  padding:46px 20px 30px 26px;overflow-y:auto;
+  border-right:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(252,249,241,.92),rgba(247,243,232,.80));
+  backdrop-filter:blur(10px);
+}
+#toc .brand{display:flex;align-items:center;gap:9px;margin-bottom:26px}
+#toc .brand .seal-mini{
+  width:26px;height:26px;border-radius:5px;background:var(--cinnabar);color:#FBF8F0;
+  font:15px/26px var(--serif);text-align:center;
+  box-shadow:0 2px 10px rgba(198,54,42,.28)
+}
+#toc .brand b{font:14px/1.3 var(--serif);letter-spacing:.14em;color:var(--ink)}
+#toc .brand span{display:block;font-size:10px;letter-spacing:.18em;color:var(--ink3);margin-top:2px}
+#toc ol{list-style:none;margin:0;padding:0}
+#toc li{margin:1px 0}
+#toc a{
+  position:relative;display:block;padding:7px 10px 7px 14px;border-radius:6px;
+  color:var(--ink2);text-decoration:none;font-size:13px;line-height:1.5;
+  transition:color .25s,background .25s
+}
+#toc a::before{
+  content:"";position:absolute;left:2px;top:50%;transform:translateY(-50%);
+  width:3px;height:0;border-radius:2px;background:var(--cinnabar);transition:height .25s
+}
+#toc a:hover{color:var(--ink);background:rgba(32,30,26,.04)}
+#toc a.on{color:var(--cinnabar);background:var(--cinnabar-soft)}
+#toc a.on::before{height:16px}
+#toc .foot{margin-top:22px;padding-top:14px;border-top:1px dashed var(--line);
+  font-size:11px;line-height:1.7;color:var(--ink3)}
+#tocToggle{display:none}
+
+main{margin-left:var(--toc-w);position:relative;z-index:1}
+article{max-width:var(--maxw);margin:0 auto;padding:64px 28px 120px}
+
+.kicker{font:11px/1 var(--mono);letter-spacing:.2em;color:var(--cinnabar);margin-bottom:18px}
+.kicker span{margin-right:10px}
+h1{font:600 34px/1.35 var(--serif);letter-spacing:.02em;margin:0 0 18px}
+.lede{font-size:17px;line-height:1.9;color:var(--ink2);margin:0 0 26px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--ink3);
+  padding:14px 0 0;border-top:1px solid var(--line);margin-top:26px}
+.meta b{font-weight:600;color:var(--ink2)}
+
+h2{font:600 24px/1.4 var(--serif);letter-spacing:.02em;margin:64px 0 16px;
+  padding-top:18px;position:relative;scroll-margin-top:20px}
+h2 .no{position:absolute;left:-46px;top:22px;width:32px;height:32px;border-radius:6px;
+  background:var(--cinnabar);color:#FBF8F0;font:16px/32px var(--serif);text-align:center;
+  box-shadow:0 3px 12px rgba(198,54,42,.24)}
+h3{font:600 17px/1.5 var(--sans);margin:34px 0 10px;letter-spacing:.01em}
+p{margin:0 0 14px}
+a{color:var(--cinnabar);text-decoration:none;border-bottom:1px solid rgba(198,54,42,.3)}
+a:hover{border-bottom-color:var(--cinnabar)}
+ul,ol{margin:0 0 16px;padding-left:1.4em}
+li{margin:5px 0}
+strong{font-weight:600}
+code{font:13px/1.6 var(--mono);background:rgba(32,30,26,.06);padding:1px 5px;border-radius:4px}
+sup{font-size:10px;color:var(--ink3);margin-left:2px}
+.ts{font:11px/1 var(--mono);color:var(--ink3);background:rgba(32,30,26,.05);
+  padding:2px 5px;border-radius:4px;margin-right:6px;white-space:nowrap}
+
+.term{
+  border-bottom:1px dashed rgba(198,54,42,.55);cursor:help;
+  transition:background .2s;border-radius:3px;padding:0 1px
+}
+.term:hover{background:var(--cinnabar-soft)}
+.term:focus-visible{outline:2px solid rgba(198,54,42,.4);outline-offset:2px}
+
+.callout{
+  position:relative;margin:20px 0 24px;padding:16px 20px 14px 22px;
+  background:var(--paper2);border:1px solid var(--line);border-left:3px solid var(--cinnabar);
+  border-radius:0 10px 10px 0;box-shadow:0 6px 24px rgba(32,30,26,.04)
+}
+.callout .tag{font:11px/1 var(--mono);letter-spacing:.14em;color:var(--cinnabar);display:block;margin-bottom:8px}
+.callout p:last-child{margin-bottom:0}
+.callout.jade{border-left-color:var(--jade)}
+.callout.jade .tag{color:var(--jade)}
+
+.concl{margin:24px 0 8px;padding:22px 24px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(252,249,241,.96),rgba(247,243,232,.9));
+  border:1px solid var(--line);box-shadow:0 10px 34px rgba(32,30,26,.05)}
+.concl h3{margin:0 0 10px;font:600 16px var(--sans)}
+.concl ol{margin:0;padding-left:1.25em}
+.concl li{margin:7px 0}
+
+table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:13.6px;line-height:1.7}
+th{font-weight:600;text-align:left;color:var(--ink2);font-size:12px;letter-spacing:.04em;
+  padding:9px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:hover td{background:rgba(32,30,26,.025)}
+td.k{font-weight:600;color:var(--ink);white-space:nowrap}
+.lvl{display:inline-block;font:11px/1 var(--mono);padding:3px 6px;border-radius:4px;letter-spacing:.04em}
+.lvl.red{background:var(--cinnabar-soft);color:var(--cinnabar)}
+.lvl.gold{background:rgba(230,180,34,.18);color:var(--gold)}
+.lvl.ink{background:rgba(32,30,26,.07);color:var(--ink2)}
+.lvl.jade{background:rgba(78,158,138,.14);color:var(--jade)}
+
+blockquote{margin:12px 0 16px;padding:2px 0 2px 16px;border-left:2px solid var(--line2);
+  color:var(--ink2);font-size:14.5px}
+blockquote p{margin:0 0 6px}
+blockquote cite{font-style:normal;font-size:11.5px;color:var(--ink3)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0 22px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--paper2)}
+.card h4{margin:0 0 6px;font:600 14px var(--sans)}
+.card p{margin:0;font-size:13.4px;color:var(--ink2)}
+.card .num{font:600 26px/1.2 var(--serif);color:var(--cinnabar);display:block;margin-bottom:4px}
+
+/* 四级台阶 */
+.ladder{display:flex;flex-direction:column;gap:8px;margin:20px 0 24px}
+.step{display:flex;gap:14px;align-items:flex-start;padding:12px 16px;border-radius:10px;
+  border:1px solid var(--line);background:var(--paper2);position:relative;overflow:hidden}
+.step::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px}
+.step.s1::before{background:#b9b0a0}
+.step.s2::before{background:var(--gold-soft)}
+.step.s3::before{background:var(--cyan)}
+.step.s4::before{background:var(--jade)}
+.step.s5::before{background:var(--cinnabar)}
+.step .n{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);
+  font:13px/26px var(--mono);text-align:center;color:var(--ink2);background:var(--paper)}
+.step h4{margin:2px 0 3px;font:600 14.5px var(--sans)}
+.step p{margin:0;font-size:13.2px;color:var(--ink2);line-height:1.75}
+.step .t{margin-left:auto;flex:none;font:11px/1.4 var(--mono);color:var(--ink3);white-space:nowrap;padding-top:4px}
+
+/* 金字塔 */
+.pyr{margin:20px 0 24px;border-top:1px solid var(--line);padding-top:14px}
+.pyr .row{display:flex;align-items:center;gap:12px;margin:6px 0}
+.pyr .bar{height:36px;border-radius:6px;display:flex;align-items:center;padding:0 12px;
+  font-size:13px;color:#FBF8F0;min-width:120px;white-space:nowrap}
+.pyr .r1 .bar{width:100%;background:#42506B}
+.pyr .r2 .bar{width:86%;background:#4E9E8A}
+.pyr .r3 .bar{width:72%;background:#6B8459}
+.pyr .r4 .bar{width:58%;background:#A67C1A}
+.pyr .r5 .bar{width:44%;background:#C6362A}
+.pyr .note{font-size:12px;color:var(--ink3);line-height:1.6}
+.pyr .up{font:11px var(--mono);color:var(--jade);margin:4px 0 8px}
+
+.srcs{list-style:none;padding:0;margin:14px 0 0;counter-reset:s}
+.srcs li{position:relative;padding:9px 0 9px 34px;border-bottom:1px dashed var(--line);font-size:13.4px}
+.srcs li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:10px;
+  width:20px;height:20px;border-radius:4px;background:rgba(32,30,26,.07);color:var(--ink2);
+  font:11px/20px var(--mono);text-align:center}
+.srcs span.u{display:block;color:var(--ink3);font-size:12px;word-break:break-all}
+
+#termCard{
+  position:fixed;right:26px;top:50%;transform:translate(14px,-50%) scale(.98);
+  width:300px;z-index:70;padding:18px 20px 16px;border-radius:12px;
+  background:rgba(252,249,241,.97);border:1px solid var(--line2);
+  box-shadow:0 18px 50px rgba(32,30,26,.16);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s
+}
+#termCard.show{opacity:1;transform:translate(0,-50%) scale(1);pointer-events:auto}
+#termCard .tc-head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+#termCard .tc-seal{width:22px;height:22px;border-radius:4px;background:var(--cinnabar);color:#FBF8F0;
+  font:12px/22px var(--serif);text-align:center;flex:none}
+#termCard h6{margin:0;font:600 14px var(--sans);letter-spacing:.02em}
+#termCard .en{font:11px var(--mono);color:var(--ink3);margin-left:auto;text-align:right}
+#termCard p{margin:0;font-size:13.4px;line-height:1.85;color:var(--ink2)}
+#termCard .close{position:absolute;right:10px;top:8px;border:0;background:none;color:var(--ink3);
+  font-size:18px;line-height:1;cursor:pointer;padding:4px}
+#termCard .close:hover{color:var(--cinnabar)}
+#termCard .tc-src{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);
+  font-size:11px;color:var(--ink3)}
+
+footer{margin-top:70px;padding-top:20px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--ink3);line-height:1.8}
+
+@media (max-width:1120px){
+  h2 .no{position:static;display:inline-block;margin-right:10px;vertical-align:middle}
+}
+@media (max-width:1180px){
+  #termCard{right:14px;width:270px}
+}
+@media (max-width:980px){
+  nav#toc{transform:translateX(-100%);transition:transform .28s ease;width:260px}
+  body.toc-open nav#toc{transform:none;box-shadow:0 0 60px rgba(0,0,0,.25)}
+  #tocToggle{display:block;position:fixed;left:14px;top:16px;z-index:65;
+    border:1px solid var(--line);background:rgba(252,249,241,.9);border-radius:999px;
+    font:12px var(--sans);padding:8px 12px;color:var(--ink2);cursor:pointer}
+  main{margin-left:0}
+  article{padding:74px 20px 100px}
+  h2 .no{position:static;display:inline-block;margin-right:10px;vertical-align:middle}
+  #sound{right:14px;top:16px}
+  #termCard{top:auto;bottom:18px;right:14px;left:14px;width:auto;transform:translate(0,20px) scale(.98)}
+  #termCard.show{transform:none}
+  .grid2{grid-template-columns:1fr}
+  .step .t{display:none}
+}
+@media print{
+  nav#toc,#sound,#tocToggle,#progress,#termCard{display:none}
+  body{background:#fff} main{margin:0}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<button id="tocToggle" aria-label="目录">☰ 目录</button>
+<button id="sound" class="on" aria-pressed="true"><span class="dot"></span>声</button>
+
+<nav id="toc" aria-label="目录">
+  <div class="brand">
+    <div class="seal-mini">厂</div>
+    <div><b>软件工厂工作坊</b><span>SOFTWARE FACTORY · 2026-12-19</span></div>
+  </div>
+  <ol>
+    <li><a href="#s0">0 · 三分钟结论</a></li>
+    <li><a href="#s1">1 · 这场 30 分钟是什么</a></li>
+    <li><a href="#s2">2 · 从糟糕闭环到合上笔记本</a></li>
+    <li><a href="#s3">3 · 别自动化糟糕的闭环</a></li>
+    <li><a href="#s4">4 · poteto 金字塔 v2</a></li>
+    <li><a href="#s5">5 · 散文为什么贵得离谱</a></li>
+    <li><a href="#s6">6 · 大规模验证：fuzz + 属性测试</a></li>
+    <li><a href="#s7">7 · 触发器与可观测性</a></li>
+    <li><a href="#s8">8 · 别当只会买的人 · 先做产品</a></li>
+    <li><a href="#s9">9 · 争议与边界</a></li>
+    <li><a href="#s10">10 · 对远景：已有与缺口</a></li>
+    <li><a href="#s11">11 · 来源与证据等级</a></li>
+  </ol>
+  <div class="foot">点击带虚线的术语看释义。<br>上标编号对应文末来源。</div>
+</nav>
+
+<main>
+<article>
+
+<div class="kicker"><span>RESEARCH NOTE</span><span>2026-12-19</span><span>调研人 · Alma</span></div>
+<h1>软件工厂 = 一个触发器 + 一个闭环<br><span style="font-size:22px;color:var(--ink2)">Lauren Tan 30 分钟工作坊完整拆解</span></h1>
+<p class="lede">这场 30 分钟里她没教「怎么搭软件工厂」，而是先把「软件工厂」这个词拆掉：<strong>工厂 = 一个触发器 + 一个已经可信的闭环</strong>。闭环不可信时，自动化只是在批量生产垃圾。她把全部力气押在一件事上——把「对」从散文规则搬进代码、类型、lint、测试和属性测试里。产品还没有用户之前，别想工厂。</p>
+<div class="meta"><span><b>对象</b> Lauren Tan（@poteto）30 分钟工作坊</span><span><b>来源</b> 视频全文转写 29:32 + 一手推文 + poteto.fyi 汇编</span><span><b>阅读</b> 约 10 分钟</span></div>
+
+<h2 id="s0"><span class="no">0</span>三分钟结论</h2>
+
+<div class="concl">
+<h3>如果只记五句话</h3>
+<ol>
+  <li><strong>工厂 = 触发器 + 可信的闭环。</strong>「软件工厂」听起来是条产线，其实只是「一个自动触发（邮件 / Slack / 定时）+ 一个已经跑得通的闭环」。 <span class="ts">20:39</span></li>
+  <li><strong>先质量，后吞吐。</strong>糟糕的闭环先修，不要先自动化。自动化只放大质量，不创造质量。 <span class="ts">03:04</span></li>
+  <li><strong>把验证推到最确定的层。</strong><span class="term" data-term="pyramid">poteto 金字塔 v2</span>：代码/架构/类型 → 静态分析 → 运行时与形式化验证 → 散文（规则、skill、AGENTS.md）→ 人审。越往下越贵。 <span class="ts">13:38</span></li>
+  <li><strong>验证要上规模。</strong><span class="term" data-term="fuzz">模糊测试</span>（像用户一样用） + <span class="term" data-term="pbt">属性测试</span>（对任意输入都成立的性质）。 <span class="ts">09:52</span></li>
+  <li><strong>触发器来自可观测性；产品没出来，就把「软件工厂」这四个字静音。</strong> <span class="ts">21:08</span> <span class="ts">24:44</span> <span class="ts">26:10</span></li>
+</ol>
+</div>
+
+<div class="ladder">
+  <div class="step s1"><div class="n">1</div><div><h4>糟糕的闭环 <span style="font-weight:400;color:var(--ink3)">Bad Loop</span></h4><p>agent 写代码 → 人跑 app、点按钮、读 diff 找问题 → 再让 agent 改。人在每一轮里当瓶颈。</p></div><div class="t">03:04</div></div>
+  <div class="step s2"><div class="n">2</div><div><h4>可信的闭环 <span style="font-weight:400;color:var(--ink3)">Trusted Loop</span></h4><p>把验证交给机器：重构成安全结构、类型、不变量、lint、测试、CI——agent 能自己验证自己。</p></div><div class="t">06:00</div></div>
+  <div class="step s3"><div class="n">3</div><div><h4>触发器 <span style="font-weight:400;color:var(--ink3)">Trigger</span></h4><p>邮件 / Slack / 定时例程 / 监控告警，任何能自动敲门的东西。</p></div><div class="t">20:39</div></div>
+  <div class="step s4"><div class="n">4</div><div><h4>工厂 <span style="font-weight:400;color:var(--ink3)">Factory</span></h4><p>触发器 × 可信闭环。就是这么简单——「a factory is a trigger and a loop」。</p></div><div class="t">21:06</div></div>
+  <div class="step s5"><div class="n">5</div><div><h4>合上笔记本 <span style="font-weight:400;color:var(--ink3)">Laptop Closed</span></h4><p>agent 在云上跑整条闭环，人不在场，结果自己回来。</p></div><div class="t">全程</div></div>
+</div>
+
+<p style="font-size:13px;color:var(--ink3)">这五步是 AI Duck 推文的总结（Bad Loop → Trusted Loop → Trigger → Factory → Laptop Closed），和转写原文逐条对得上。</p>
+
+<h2 id="s1"><span class="no">1</span>这场 30 分钟是什么、谁在说</h2>
+
+<h3>视频与入口</h3>
+<ul>
+  <li><strong>入口推文</strong>：@AIDuckLabs，2026-12-19 07:00（北京时间）发的帖子，配 29 分 32 秒视频（1772 秒）。推文列出了 11 个章节时间点。<sup>1</sup></li>
+  <li><strong>视频本体</strong>：X 原生上传，1920×1080 / 480p 等多档。<sup>2</sup> 我下的是 480p（16.5 MB），抽出 16 kHz 音轨，用 whisper-large-v3-turbo 逐段转写成<strong>带时间戳的全文</strong>（约 3.1 万字符，覆盖 0:00→29:32，放在 <code>notes/01-transcript.txt</code>）。</li>
+  <li><strong>原始录制场合</strong>：推文没给出原始出处；视频里她自称「my talk」，内容与她 11 月的 AI Engineer 演讲《All Code Is Slop (Except Mine)》和 6 月的文章《Loops You Can Trust》同源。<sup>3</sup></li>
+</ul>
+
+<h3>Lauren Tan（@poteto）是谁</h3>
+<ul>
+  <li>X 简介：<em>Grok @Bot Super Overlord at @SpaceXSI</em>；49.7 万关注者。<sup>4</sup></li>
+  <li>React Compiler 核心成员；曾任职 Meta、Netflix、Cursor。<sup>5</sup></li>
+  <li><strong>pstack</strong> 的作者——一个开源的 agent 工程插件（60 个 skill、24 条原则），可以在 Cursor / Claude Code 里装。<sup>5</sup></li>
+  <li>2026 年两次出圈的演讲：X 原生 38 分钟《here's how i shipped 2,500 PRs last month to production》（477 万播放）；AI Engineer Code 的《All Code Is Slop (Except Mine)》。<sup>3</sup></li>
+  <li>她的团队口径：Grok Bot 团队一个月 11,000 个 PR，回滚率约 0.5%；她个人「100% 的代码由 Grok Bot 软件工厂交付，每月 2,000+ PR」。<sup>1,3</sup></li>
+</ul>
+
+<div class="callout">
+<span class="tag">读之前先记住她的立场</span>
+<p>她<strong>反对这个词，不反对这个方法</strong>。原话：「I'm not against the concept, I'm against the term.」（<span class="ts">05:00</span>）到 12 月初她更直接：<span class="term" data-term="factory">软件工厂</span>这个词「语义已经含糊到没有意义，我希望它尽快消失」。<sup>6</sup> 所以这是一场「拆词」的分享：把神乎其神的「软件工厂」还原成「触发器 + 闭环」两件朴素的事。</p>
+</div>
+
+<h2 id="s2"><span class="no">2</span>从糟糕闭环到合上笔记本</h2>
+
+<h3>第 1 级 · 糟糕的闭环（大多数人的现状）</h3>
+<p><span class="ts">03:04</span>她画的第一张图是一条红色的回路：</p>
+<ol>
+  <li>你给 agent 一个任务；</li>
+  <li>agent 写出的代码不太好；</li>
+  <li>你自己跑起 app、点按钮、看代码，找出问题（<strong>你成了验证器</strong>）；</li>
+  <li>你再去 prompt agent 改；</li>
+  <li>它又写出不够好的代码……回到第 2 步。</li>
+</ol>
+<p>这个环里，人类是每一圈的瓶颈。她说：「a lot of people get stuck」就在这里。</p>
+
+<h3>第 2 级 · 可信的闭环</h3>
+<p><span class="ts">06:00</span>「可信」的意思不是「我相信 agent」，而是<strong>机器能自己证明它对</strong>。两条路：</p>
+<ul>
+  <li><strong>改结构</strong>：把容易踩坑的 API 重构成安全的样子——「foot gun 没有了，这个问题就永远消失了，不用再审」。<sup>（她在 05:00 举的例子）</sup></li>
+  <li><strong>加静态检查</strong>：lint 规则、类型系统、编译器、测试、CI——让机器每次都替你查一遍，<strong>不花 token</strong>。</li>
+</ul>
+<p><span class="ts">07:20</span>她补了一句关键：上一版金字塔漏了一层，<strong>验证（verification）</strong>——「agent 能自己验证自己的工作（不管是形式的还是运行时的）」，这时你才不用亲自找 bug。</p>
+
+<h3>第 3 级 · 触发器</h3>
+<p><span class="ts">08:15</span>「<span class="term" data-term="factory">工厂</span>不过是一种自动化」。在 Grok Bot / Grok Build 里，这个东西叫 <span class="term" data-term="trigger">trigger / routine</span>：收到一封邮件、Slack 有人发帖、或者一个 cron 定时。就这三样，没有魔法。</p>
+
+<h3>第 4 级 · 工厂，第 5 级 · 合上笔记本</h3>
+<p>只有闭环已经<strong>高信任</strong>（顺手一个 prompt 就能走完、PR 能自己合并），才轮得到给它挂触发器。到这一步，「合上笔记本」是自然结果：云端跑整条闭环，你不需要在场。<span class="ts">09:00</span></p>
+
+<div class="callout jade">
+<span class="tag">高信任的判据（她的原话）</span>
+<p>「you can just kind of prompt it a little bit and just walk away and the agent can merge its pull request. Then that's a signal to you that, okay, my loop is actually really high quality.」<span class="ts">09:00</span></p>
+</div>
+
+<h2 id="s3"><span class="no">3</span>为什么不能把糟糕的闭环自动化</h2>
+
+<blockquote>
+<p>「if you just automated the writing code part, well, all you've done is you've created a new problem for yourself — you now have to review like a thousand pull requests that are all crap.」</p>
+<cite>— Lauren Tan，<span class="ts">04:34</span></cite>
+</blockquote>
+
+<p>她把这条讲成了一个工厂的常识：如果一条产线做出来的 T 恤「穿着不舒服、一洗就散架」，你不会去给它算产能——<strong>先修质量，再谈吞吐</strong>。<span class="ts">07:45–08:30</span></p>
+
+<p>为什么会「自动化出垃圾」？因为自动化只是把同一个动作重复一千遍。<strong>它放大质量，不创造质量</strong>。把「写代码」这一段自动化，而「验证」还留给人，你等于把自己从一个写代码的人变成了一个「一千个垃圾 PR 的审稿人」，还烧掉了一堆 token。</p>
+
+<p>她反复澄清：这不是反自动化。「a lot of my content is actually trying to push you to get to the high trust loop」——先有可信闭环，自动化才有意义。</p>
+
+<h2 id="s4"><span class="no">4</span>poteto 金字塔 v2：把验证推到最确定的层</h2>
+
+<p>这是全场最实用的一张图。她 10 月 16 日在 X 上发过它的 v1（叫「<span class="term" data-term="pyramid">inverse pyramid of trusting agents</span>」），<span class="ts">13:38</span> 这里展示的是加了「验证」的 v2。<sup>7</sup></p>
+
+<div class="pyr">
+  <div class="up">↑ 越往上：越确定、越省 token（零边际成本）；力气花在这里</div>
+  <div class="row r1"><div class="bar">1 · 代码库：架构 · API 设计 · 类型 · 不变量 · 清晰边界</div></div>
+  <div class="row r2"><div class="bar">2 · 静态分析：lint · compiler · 测试 · CI · 形式化（TLA+）</div></div>
+  <div class="row r3"><div class="bar">3 · 运行时 / 形式化验证（v2 新加的一层）</div></div>
+  <div class="row r4"><div class="bar">4 · 散文：注释 · 规则 · AGENTS.md · skills</div></div>
+  <div class="row r5"><div class="bar">5 · 人类审查</div></div>
+  <div class="note">↑ 越往下：越贵（每轮都要烧 token / 要跑 eval / 要人的时薪）；力气少花在这里</div>
+</div>
+
+<table>
+  <thead><tr><th>层</th><th>是什么</th><th>为什么它在这</th></tr></thead>
+  <tbody>
+    <tr><td class="k">1 · 代码库</td><td>架构、API 设计、重构、类型、不变量、清晰的边界</td><td><strong>最确定、最高杠杆。</strong>「让容易做的事变成正确的事」——把坑从代码层面消灭，以后永远不用再提。她举的例子：一个满是 foot gun 的 API，重构成安全的之后，这个问题就「categorically eliminated」。</td></tr>
+    <tr><td class="k">2 · 静态分析</td><td>lint 规则、类型系统、编译器、测试、CI、形式化验证（TLA+）</td><td><strong>极省 token 的提前发现。</strong>CI 时自动跑，不占上下文窗口。「一个字都不用多说」。</td></tr>
+    <tr><td class="k">3 · 运行时 / 形式化验证</td><td>运行时检查、形式化证明（v2 补的一层）</td><td>agent 能自己验证自己的工作——「不管形式化还是运行时」。</td></tr>
+    <tr><td class="k">4 · 散文</td><td>注释、规则、AGENTS.md、skills</td><td><strong>用最少。</strong>不能被执行、要靠 agent 的判断 → 每轮都要花 token，还要跑 eval 才知道有没有用。<em>（见下一节）</em></td></tr>
+    <tr><td class="k">5 · 人类审查</td><td>读 diff、点 app</td><td><strong>最难规模化。</strong>按工程师时薪算，1 小时审一次 PR 就是 1 小时的工资——比 token 贵多了。</td></tr>
+  </tbody>
+</table>
+
+<p>她的原话版原则（10-16 帖子）：「把力气尽可能推到<strong>确定性</strong>的那一端，只把『设计环境』留给人——那是人最高杠杆的动作。」<sup>7</sup></p>
+
+<h3>顺带：工程师的新工作 = 园艺</h3>
+<p><span class="ts">00:00</span>开场第一句：「the engineer has become kind of like gardening」——<strong>你是在造一个环境，让 agent 在里面写出好代码</strong>。在 Grok Bot 团队，他们自己写了一个叫 <span class="term" data-term="dune">Dune</span> 的框架，「框架本身没多有趣，但它把我们的工程品味编码进去了」——连没怎么写过代码的设计师、PM，也能端到端做出生产级功能、发出去，不担心弄挂线上。</p>
+
+<h2 id="s5"><span class="no">5</span>散文为什么贵得离谱</h2>
+
+<p><span class="ts">13:38</span>她特意把金字塔画成倒的，因为：「<strong>I want you to save money</strong>」——越往下越贵。她给了三笔账，每一笔都具体：</p>
+
+<h3>账 1 · 每次对话的固定税（token）</h3>
+<ul>
+  <li>AGENTS.md 会被 harness 自动读进去；你装的一堆 <span class="term" data-term="skill">skill</span>，所有 description 会<strong>拼成一个大字符串</strong>注进系统提示。</li>
+  <li>所以你一开对话就发现：「why am I already at like 10% context window use?」——<span class="term" data-term="contextwindow">上下文窗口</span>已经被这些「你根本不看的规则和 skill」吃掉了一截。</li>
+  <li>「不是只有你在付，你们代码库里每个人都在付。」<span class="ts">15:00</span></li>
+</ul>
+
+<h3>账 2 · eval（要证明一条散文有用，得做实验）</h3>
+<ul>
+  <li>想知道一条规则 / skill / AGENTS.md 到底有没有用，得跑 <span class="term" data-term="eval">eval</span>——「相当于给规则、给 skill、给 AGENTS.md 写一个测试」。</li>
+  <li>最常见的一种叫 <span class="term" data-term="llmjudge">LLM-as-a-judge</span>：跑一遍 skill，让另一个 agent 读 transcript / 输出，按 rubric 打分。</li>
+  <li>如果结果「没用」，那它就是在<strong>白烧 token</strong>（因为它每次对话都被注入）。</li>
+  <li><strong>每次换新模型，还要重跑一遍 eval</strong>——又是一笔钱。<span class="ts">18:00–19:15</span></li>
+</ul>
+
+<h3>账 3 · 人类审查最贵</h3>
+<p><span class="ts">19:27</span>「take their annual salary and divide it by the number of working hours in a year, then it takes you an hour to review a PR thoroughly — that's how much that review costs.」——数目一定比一堆 token 贵。</p>
+
+<div class="callout">
+<span class="tag">她的替代方案：把重复的事变成确定性工具</span>
+<p>「如果你发现每次都要写 skill 才让 agent 设计得一致——写得太频繁了，就把它<strong>挪成一个脚本 / 模板 / 生成器</strong>。」（<span class="ts">16:00</span>）<br>
+同一个思路不只写代码：做 slide deck 有固定模板、固定格式，也可以写脚本检查。「确定性 = 一致、可重复」，不花 token，也不会因为换了模型就失灵。</p>
+</div>
+
+<p><span class="ts">20:00</span>她还回应了批评者：有人叫她「token princess」——你在 SpaceXSI 有无限 token 才敢这么说话。「我懂，我们确实有特权。这也正是我想<strong>帮大家省钱</strong>的原因：把更多人（的力气）挪进确定性里，确定性不花钱。」</p>
+
+<h2 id="s6"><span class="no">6</span>大规模验证：fuzzing + 属性测试</h2>
+
+<p><span class="ts">09:52</span>这一节回答的问题是：<strong>可信闭环里，「验证」具体长什么样？</strong> 她给了两件工具，加一个极简的入门版。</p>
+
+<h3>① fuzzing（模糊测试）：像用户一样用你的 app</h3>
+<p>她的定义很朴素：「fuzzing is just using your application」。</p>
+<ul>
+  <li><strong>最低配版本</strong>：让 agent 用 <span class="term" data-term="computeruse">computer use</span> 点按钮，确认按钮能工作。「hey build, click the buttons and make sure they work」。</li>
+  <li><strong>他们在用的版本</strong>：<span class="ts">10:24</span>Grok Bot 每次发客户端版本之前，让 Grok Bot spawn 一个 Grok Build project（一个 agent 编排器），在虚拟机上<strong>启动真的、要发到线上的那份 build</strong>，然后开始乱点、测新功能、看有没有崩。<strong>只有全过 fuzz 测试，才 rollout。</strong></li>
+</ul>
+
+<h3>② property-based testing（属性测试）：对任意输入都成立的性质</h3>
+<p>普通测试是你写「输入 A → 期望 B」。属性测试是你写一条<strong>性质</strong>：</p>
+<div class="callout jade">
+<span class="tag">她举的例子</span>
+<p>一个函数：吃一个字符串，吐一个字符串。你要保证的是<strong>「不管给它什么字符串，它都返回一个字符串，不抛错、不崩、不死循环」</strong>。属性测试会拿几千、几百万个不同的字符串去跑，给你一种「这个函数永远会返回一个字符串」的信心。</p>
+</div>
+
+<h3>③ UI 属性测试：Bombadil</h3>
+<p><span class="ts">12:47</span>她给 <span class="term" data-term="bombadil">Bombadil</span>（她说的是 Antithesis 的库）打了广告：它自带 runner，会随机点击、飞快地敲一堆随机字符、把<strong>每一个键盘快捷键</strong>都试一遍——比人、甚至比 agent 乱点更彻底，因为它是穷举式的。</p>
+
+<table>
+  <thead><tr><th></th><th>例子测试</th><th>属性测试</th></tr></thead>
+  <tbody>
+    <tr><td class="k">你写的</td><td>具体输入 → 具体期望</td><td>一条对<em>任意</em>输入都成立的性质</td></tr>
+    <tr><td class="k">跑多少</td><td>你列了几个就几个</td><td>几千到几百万个随机输入</td></tr>
+    <tr><td class="k">抓什么</td><td>你想到的 case</td><td>你<em>没想到</em>的边界</td></tr>
+    <tr><td class="k">谁来做</td><td>人写</td><td>适合让 agent 写：「turn every bug we've ever fixed into a property test」（她 11 月的 delusional prompts）</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s7"><span class="no">7</span>触发器与可观测性</h2>
+
+<h3>工厂 = 闭环里的一个触发器</h3>
+<p><span class="ts">20:39–21:08</span>：</p>
+<blockquote>
+<p>「a factory — it's really just an automated trigger. That kicks off some kind of loop. And if you don't have a good loop, you should fix that before you start automating.」「A factory is a trigger and a loop. You heard it here first.」</p>
+<cite>— Lauren Tan</cite>
+</blockquote>
+<p>例子是 Grok Bot 的 routine：收邮件触发、Slack 有人发帖触发、或者 cron 每天跑一次。</p>
+
+<h3>可观测性 = 触发器</h3>
+<p><span class="ts">21:08</span>「<span class="term" data-term="observability">observability</span> 听起来很玄，其实就只是 monitor 或 alert。」</p>
+<ul>
+  <li>工程里：Sentry、Datadog 这类东西盯着某个指标；超过/低于阈值 → 告警 → 触发。</li>
+  <li>例子：刚上线，10% 的用户崩溃 → 告警 → Grok Bot 起一队 agent 去调查 → 复现 → 修 → 提 PR → on-call 的人 review。</li>
+</ul>
+
+<h3>给非工程的人：同一套思维</h3>
+<p><span class="ts">22:30–24:42</span>她举了修车店：</p>
+<ul>
+  <li>开始量「客户从进门 → 跟柜台说上话 → 讲清楚问题 → 诊断 → 修好」每一段花多久；</li>
+  <li>做个小 app 让接待员在每次接待时打个点——<strong>数据就被计算机化了</strong>；</li>
+  <li>然后 bot 就能：实时 debug、给你做 dashboard、每天提醒你「今天所有客户等接待多等了 10 分钟，去看看」。</li>
+</ul>
+<p>一句她说的：「data is the new oil」——没有观测，就没有触发器，你的决策就不由数据驱动。</p>
+
+<h2 id="s8"><span class="no">8</span>别当个只会买的人 · 先把产品做出来</h2>
+
+<h3>装备党段子</h3>
+<p><span class="ts">24:44</span>你见过那种朋友吗：刚学网球，就带着 5000 美元的球拍、全套装备、50 美元一个的球来——<strong>他迷的是装备，不是网球</strong>。想要「软件工厂」的人是同一个<span class="term" data-term="buyhard">新手陷阱</span>：「你什么都还没发出去，就想要一个软件工厂——<strong>你的工厂产出什么？什么都没有。</strong>」</p>
+
+<h3>先做产品，别建工厂</h3>
+<ul>
+  <li><strong>do things that don't scale</strong>（保罗·格雷厄姆）＋「如果你的第一次发布没让你尴尬，说明你拖太久了」。</li>
+  <li>「如果你还在做产品——<strong>完全不要想工厂</strong>，工厂是分心的东西。」<span class="ts">27:20</span></li>
+  <li><strong>你现在自己就是工厂</strong>：手动问客户 → 回来改 → 再发布，这个手动闭环已经在跑了；把「反馈回路」收紧（多发布、多在 X 上发、快速拿到反馈）比「自动化」重要得多。</li>
+  <li>什么时候想自动化？<strong>有了 PMF、有 traction、被 velocity 卡住</strong>的时候。<span class="ts">29:00</span></li>
+  <li>最后一句：「<strong>mute the word factory</strong>」——做产品的时候，把「软件工厂」四个字静音，只盯着你的客户。</li>
+</ul>
+
+<h2 id="s9"><span class="no">9</span>争议与边界</h2>
+
+<p>这场分享不是「软件工厂布道」。<strong>她自己就是这个词最大的批评者</strong>：</p>
+<blockquote>
+<p>「关于『软件工厂』，这是我最后要说的——这个术语的语义已经变得如此含糊，以至于成了一个毫无意义的模糊说法。我真的希望这个术语能尽快消失。几个月前它或许还有用，如今更值得做的是具体一点，谈谈你可以用哪些具体技术，真正借助智能体改善结果。」</p>
+<cite>— @poteto，2026-12-07</cite>
+</blockquote>
+<blockquote>
+<p>「热门观点：你不需要软件工厂，我也不喜欢这个词。它只是营销噱头。你需要的只是优秀的软件工程，以及把 token 投在正确的地方。越确定性越好（而且 token 效率越高）。」</p>
+<cite>— @poteto，2026-11-06</cite>
+</blockquote>
+
+<p>同期的反对声音（与她的观点部分重合）：</p>
+<ul>
+  <li>ThePrimeagen：「你不应该打造软件工厂；你应该打造能提高人类创造力、精确性和表达需求能力的工具。」<sup>8</sup></li>
+  <li>「『软件工厂』这个词几乎只有那些打造和销售软件工厂的人才会用。」<sup>8</sup></li>
+  <li>「集中式软件工厂就是计划经济——不如押注个人的卓越。」<sup>8</sup></li>
+</ul>
+
+<div class="callout">
+<span class="tag">引用它的数字时，记清口径</span>
+<p>「每月 11,000 PR、回滚率约 0.5%、每人 3,000 PR」出自 2026-12-04 的 Latent Space 访谈介绍与团队口径；「2,000+ PR / 月、100% 代码由工厂交付」来自推文引述。都是<strong>自报数据</strong>，且发生在「无限 token」的 SpaceXSI。她自己也说：这些数字里不到 20% 是新功能——其余是打磨、修 bug、稳定性和性能。<sup>3</sup></p>
+</div>
+
+<p>边界（什么时候别照抄）：</p>
+<ul>
+  <li><strong>产品还没做出来</strong>——先做产品（她自己反复强调）。</li>
+  <li><strong>没有测试基建</strong>——可信闭环是金字塔的下三层先立起来，不是先去写 skill。</li>
+  <li><strong>兼职、小团队</strong>——把自动化的力气先花在「缩短反馈回路」上。</li>
+</ul>
+
+<h2 id="s10"><span class="no">10</span>对远景：我们已经有的，和缺口</h2>
+
+<h3>已经对齐的部分</h3>
+<p>我们已有一份基于她 11 月《All Code Is Slop》演讲的 skill：<code>agent-delivery-contract</code>（<code>research/tudou-skills/</code> ＋ <code>~/.config/alma/skills/</code>）。这份工作坊的核心其实和它同源：</p>
+<table>
+  <thead><tr><th>工作坊说</th><th>我们已有</th></tr></thead>
+  <tbody>
+    <tr><td>不要自动化糟糕的闭环</td><td>skill 的「内循环健康四条」（加并发/流水线前必须满足）</td></tr>
+    <tr><td>trust, but verify — 要证据不要自述</td><td>「交付五项证据包」＋「五步验收」</td></tr>
+    <tr><td>把规则搬进 lint / 断言 / 结构</td><td>「纠错三阶递进」（lint/断言 → 改结构 → 才写规则）</td></tr>
+    <tr><td>工程环境 = 园艺（造好的环境）</td><td>check-all 自检套件（五色玉匣 31 套 / 记账 12 项）</td></tr>
+  </tbody>
+</table>
+
+<h3>这场工作坊新补上的三个缺口</h3>
+<ol>
+  <li><strong>属性测试 / 模糊测试我们没有用过。</strong>现有自检都是「例子断言」（固定输入）。五色玉匣的背包 / 战斗 / 灵是纯函数模型，最适合补一个 <code>check-property.js</code>：随机生成 1 万条操作序列，验证不变量——炁 ≥ 0、体力在范围内、格子数 ≤ 上限、合成不产生未知 id、任意序列都不抛异常。</li>
+  <li><strong>「散文税」没算过。</strong>我们的 SKILL.md / AGENTS.md / 规则文档越来越多——没量过每一条值不值。可以按她的做法做一次清点（每条规则：可被机械执行 → 变成检查；否则删）。</li>
+  <li><strong>「可观测性 = 触发器」没有闭环。</strong>我们已经有每小时 SOP 巡检；但「业务指标异常 → 自动起 agent → 复现 → 修 → 人 review」这条链还没有。先补数据源（后台登录态没恢复之前做不了）。</li>
+</ol>
+
+<h3>接下来可以做的三件（按投入排序）</h3>
+<table>
+  <thead><tr><th>选项</th><th>做什么</th><th>成本</th><th>验收</th></tr></thead>
+  <tbody>
+    <tr><td class="k">A</td><td>给五色玉匣加 <code>scripts/check-property.js</code>（随机操作序列 + 不变量）</td><td>2–3 小时</td><td>1 万条随机序列无异常、不变量全成立、纳入 check-all</td></tr>
+    <tr><td class="k">B</td><td>给 <code>agent-delivery-contract</code> skill 补一节：「属性测试 / 模糊测试」＋「散文成本」</td><td>30 分钟</td><td>SKILL.md 有可复制的 checklist；下次派活用得上</td></tr>
+    <tr><td class="k">C</td><td>不买课、不买工具——这场 30 分钟已经是免费的完整版</td><td>0</td><td>—</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s11"><span class="no">11</span>来源与证据等级</h2>
+
+<ol class="srcs">
+  <li>AI Duck 的推文（含视频，2026-12-19）<span class="u">https://x.com/AIDuckLabs/status/2134061153743708503</span></li>
+  <li>视频直链（X 原生，480p 版已下载并转写）<span class="u">https://video.twimg.com/amplify_video/2134043579546812416/vid/avc1/480x270/0-BoSALlpI-fwXMd.mp4</span></li>
+  <li>poteto.fyi · Agent Engineering &amp; Prompt Field Manual（2026-12-06 快照，汇集她的 X 帖 / 访谈 / 文章）<span class="u">https://poteto.fyi/en/</span></li>
+  <li>Lauren Tan 的 X 主页<span class="u">https://x.com/poteto</span></li>
+  <li>pstack · cursor/plugins（60 skills / 24 principles）<span class="u">https://github.com/cursor/plugins/tree/main/pstack</span></li>
+  <li>poteto「关于软件工厂这个词」（2026-12-07）<span class="u">https://x.com/poteto/status/2130046873268334977</span></li>
+  <li>poteto「the inverse pyramid of trusting agents」（2026-10-16）<span class="u">https://x.com/poteto/status/2104744961904394699</span></li>
+  <li>她引用的反对声音（ThePrimeagen / kunchenguid 等，见 poteto.fyi 访谈页与 X 转帖）<span class="u">https://poteto.fyi/en/interviews/</span></li>
+</ol>
+
+<p style="font-size:13px;color:var(--ink3);margin-top:16px"><strong>证据等级</strong>：第 1、2 项是一手（视频 29:32 全量转写，时间戳逐条核对）；第 3–8 项是二手/补充背景。<strong>转写是机器做的</strong>（whisper-large-v3-turbo），引号内原话按 audio 听感校对过明显同音错（如 "potato pyramid"→poteto pyramid、"low truss"→low trust、"Asian"→agent），更细的措辞以视频为准。</p>
+
+<footer>
+调研：Alma · 2026-12-19 · 报告自带左侧目录、术语点击释义、空灵音效开关。<br>
+全文转写：<code>notes/01-transcript.txt</code> · 来源摘录：<code>notes/02-sources.md</code> · 改进实践：<code>notes/03-our-takeaways.md</code>
+</footer>
+
+</article>
+</main>
+
+<div id="termCard" role="dialog" aria-hidden="true">
+  <button class="close" aria-label="关闭">×</button>
+  <div class="tc-head"><span class="tc-seal">释</span><h6></h6><span class="en"></span></div>
+  <p></p>
+  <div class="tc-src"></div>
+</div>
+
+<script>
+(function(){
+  var TERMS = {
+    "loop": {t:"闭环（Loop）", en:"Loop", d:"agent 干活的一整个来回：给任务 → 写码 → 验证 → 打回重做。她的判断：闭环的质量决定一切，自动化只放大它。", s:"工作坊 03:04"},
+    "trigger": {t:"触发器 / 例程（Trigger / Routine）", en:"Trigger", d:"能让一个闭环自动开始的事件：收到邮件、Slack 有人发帖、一个 cron 定时，或一条监控告警。Grok Bot 里把这个叫 routine。", s:"工作坊 08:15–08:50、20:39"},
+    "factory": {t:"软件工厂（Software Factory）", en:"Software factory", d:"被她说破的词：其实 = 一个触发器 + 一个已经可信的闭环。她说自己反对的是这个词（太含糊），不是这个概念。", s:"工作坊 05:00、21:06；她 12-07 的 X 帖"},
+    "pyramid": {t:"poteto 金字塔（逆金字塔）", en:"Inverse pyramid of trusting agents", d:"按杠杆排序的五层：① 代码库（架构/类型/不变量）② 静态分析（lint/测试/CI/TLA+）③ 运行时与形式化验证 ④ 散文（规则/skill/AGENTS.md）⑤ 人审。越靠上越确定越省 token，越靠下越贵——力气应该花在顶上。", s:"工作坊 13:38；poteto 2026-10-16 X 帖"},
+    "prose": {t:"散文（Prose）", en:"Prose", d:"指注释、规则、AGENTS.md、skill 等「不能用代码强制执行、要靠 agent 判断」的文本。每一轮对话它都占 token，还要跑 eval 才知道有没有用。她的建议：用最少。", s:"工作坊 13:38–19:15"},
+    "staticanalysis": {t:"静态分析", en:"Static analysis", d:"不运行程序就能查错的工具：lint 规则、类型检查、编译器、测试、CI。她被引用的原话：这是「极省 token 的提前发现」，因为 CI 里自动跑，不占上下文窗口。", s:"工作坊 06:00；poteto 10-16 帖"},
+    "tla": {t:"TLA+", en:"TLA+", d:"一种形式化规约语言（Leslie Lamport 发明），用来把系统设计写成数学，让机器检查不变量。她在金字塔第 2 层提到的「形式化验证」例子。", s:"工作坊 07:00；poteto 10-16 帖"},
+    "fuzz": {t:"模糊测试（Fuzzing）", en:"Fuzzing", d:"她的定义：「fuzzing is just using your application」。让 agent（或随机程序）像用户一样去点、去输、去找崩溃；Grok Bot 每次发客户端版本前，都会在虚拟机上对「真正要发出去的那份 build」跑一轮，过了才 rollout。", s:"工作坊 09:52–11:30"},
+    "pbt": {t:"属性测试（Property-based testing）", en:"Property-based testing", d:"不写「输入 A → 期望 B」，而是写一条「对任意输入都成立的性质」（比如：任何字符串进，都返回字符串、不抛错、不死循环）。框架会用几千到几百万个随机输入去撞它。", s:"工作坊 11:50–12:45"},
+    "bombadil": {t:"Bombadil", en:"Bombadil", d:"Antithesis 的一个 UI 属性测试库。它自带 runner，会随机点击、狂敲随机字符、把每个键盘快捷键都试一遍。她说这比人或 agent 乱点更彻底。", s:"工作坊 12:47–13:30"},
+    "eval": {t:"Eval（评测）", en:"Eval", d:"给规则、skill、AGENTS.md 做的「测试」：跑一遍，看它有没有让结果变好。她强调：只要你说不出 eval 的结果，「这条规则有用」就只是感觉——而且换模型之后要重跑。", s:"工作坊 17:55–19:15"},
+    "llmjudge": {t:"LLM-as-a-judge", en:"LLM as a judge", d:"最常见的一种 eval：让一个 agent 去跑 skill，再让另一个 agent 读 transcript/输出，按 rubric 打分。", s:"工作坊 18:15"},
+    "contextwindow": {t:"上下文窗口", en:"Context window", d:"模型一次对话能「看到」的 token 上限。AGENTS.md 和所有 skill 的 description 会在对话开始时被注进去；她说：装太多 skill，一开对话就已经用了 10%。", s:"工作坊 14:40–15:30"},
+    "skill": {t:"Skill", en:"Skill", d:"写给 agent 的判断型指令包（说明 + 可选脚本），描述会注入系统提示。在金字塔里属于「散文层」——她认为应该用得尽量少，能被代码检查的就不该写成 skill。", s:"工作坊 14:30–15:30；pstack"},
+    "agentsmd": {t:"AGENTS.md", en:"AGENTS.md", d:"仓库根上给 agent 的说明文件（读什么、按什么规矩做）。它每次对话都会被 harness 读进去——所以是「每轮都在付的税」。", s:"工作坊 14:23–15:10"},
+    "pstack": {t:"pstack", en:"pstack", d:"Lauren Tan 开源的 agent 工程插件（cursor/plugins 里）：60 个 skill、24 条工程原则、22 个流程。可以在 Cursor / Claude Code 里直接装。", s:"github.com/cursor/plugins/tree/main/pstack"},
+    "grokbot": {t:"Grok Bot", en:"Grok Bot", d:"SpaceXSI（SpaceX Super Intelligence）的 AI 智能体产品，也是 Lauren Tan 所在的团队；她提到 Grok Build 即「formerly known as Cursor」。", s:"工作坊 08:30；X 简介"},
+    "observability": {t:"可观测性", en:"Observability", d:"她把它翻成一句大白话：「observability 就是 monitor 或 alert」。知道系统/业务正在发生什么（指标、日志、看板），才有触发下一步的「眼睛」。", s:"工作坊 21:08–22:20"},
+    "dune": {t:"Dune", en:"Dune", d:"Grok Bot 团队自己写的团队框架。她说框架本身没什么特别，但它「把团队的工程品味编码了进去」，所以设计师、PM 也能端到端发出生产级功能。", s:"工作坊 00:18–00:40"},
+    "computeruse": {t:"Computer use（计算机操作）", en:"Computer use", d:"让模型像人一样操作电脑：看屏幕、点按钮、敲键盘。她说的最低配 fuzzing 就是：让 agent 用 computer use 把按钮点一遍。", s:"工作坊 10:10"},
+    "buyhard": {t:"装备党 / 新手陷阱", en:"Buy-hard (beginner trap)", d:"学网球先买 5000 美元的球拍（原文对应网上的贬称，Tweet 里写作 \"buy-hard\"）。还没发过任何东西就想要「软件工厂」的人，是同一个陷阱。", s:"工作坊 24:44–26:05"},
+    "revert": {t:"回滚率", en:"Revert rate", d:"被回滚的改动占比。他们团队口径：每月 11,000 个 PR、回滚率约 0.5%——用来证明「量上去了质量没有掉」。注意这是自报数据。", s:"poteto.fyi 访谈页（Latent Space，2026-12-04）"},
+    "dothat": {t:"Do things that don't scale", en:"Do things that don't scale", d:"保罗·格雷厄姆的话：创业早期做「不可规模化」的脏活（一个个手动找客户）。她借来说：产品没起来之前，手动闭环就对了，别急着自动化。", s:"工作坊 26:31"}
+  };
+
+  var card = document.getElementById('termCard');
+  var cTitle = card.querySelector('h6');
+  var cEn = card.querySelector('.en');
+  var cDesc = card.querySelector('p');
+  var cSrc = card.querySelector('.tc-src');
+  var openKey = null;
+
+  function showTerm(key){
+    var d = TERMS[key]; if(!d) return;
+    cTitle.textContent = d.t; cEn.textContent = d.en || '';
+    cDesc.textContent = d.d; cSrc.textContent = d.s ? ('来源 · ' + d.s) : '';
+    card.classList.add('show'); card.setAttribute('aria-hidden','false');
+    openKey = key; ping(660, .6);
+  }
+  function hideTerm(){
+    if(!card.classList.contains('show')) return;
+    card.classList.remove('show'); card.setAttribute('aria-hidden','true'); openKey = null;
+  }
+  document.addEventListener('click', function(e){
+    var el = e.target.closest ? e.target.closest('.term') : null;
+    if(el){ e.preventDefault(); showTerm(el.getAttribute('data-term')); return; }
+    if(card.contains(e.target)) return;
+    hideTerm();
+  });
+  card.querySelector('.close').addEventListener('click', hideTerm);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') hideTerm(); });
+
+  /* ---------- 声音：古琴泛音（正弦整数倍泛音，软起音，指数长余韵） ---------- */
+  var ac = null, sndOn = true;
+  var soundBtn = document.getElementById('sound');
+  function ping(f, vol){
+    if(!sndOn) return;
+    try{
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if(ac.state === 'suspended') ac.resume();
+      var t0 = ac.currentTime, v = (vol || 1) * 0.10;
+      var parts = [[1,1],[2,.48],[3,.26],[4,.14],[1.5,.10]];
+      parts.forEach(function(p, i){
+        var o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sine'; o.frequency.value = f * p[0];
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(v * p[1], t0 + 0.018 + i*0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.15 + i*0.06);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t0); o.stop(t0 + 1.35);
+      });
+    }catch(err){}
+  }
+  soundBtn.addEventListener('click', function(){
+    sndOn = !sndOn;
+    soundBtn.classList.toggle('on', sndOn);
+    soundBtn.setAttribute('aria-pressed', sndOn ? 'true' : 'false');
+    if(sndOn) ping(440, .8);
+  });
+  document.querySelectorAll('#toc a').forEach(function(a){
+    a.addEventListener('click', function(){ ping(523.25, .5); document.body.classList.remove('toc-open'); });
+  });
+  document.getElementById('tocToggle').addEventListener('click', function(){
+    document.body.classList.toggle('toc-open');
+  });
+
+  /* ---------- 目录高亮 + 进度条 ---------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  var secs = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); });
+  var bar = document.getElementById('progress');
+  function spy(){
+    var y = window.scrollY + 130, cur = 0;
+    secs.forEach(function(s, i){ if(s && s.offsetTop <= y) cur = i; });
+    links.forEach(function(a, i){ a.classList.toggle('on', i === cur); });
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.width = (h > 0 ? Math.min(100, window.scrollY / h * 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', function(){ spy(); hideTerm(); }, {passive:true});
+  window.addEventListener('resize', spy);
+  spy();
+})();
+</script>
+</body>
+</html>
