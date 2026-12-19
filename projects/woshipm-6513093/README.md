@@ -52,15 +52,16 @@
 - 「品牌连谁被打动都判断不出来」
 - 「几千条动态加起来信息量约等于零」
 
-## 落地：改进实践说明（分项目）
+## 落地：改进实践说明（已进各项目 spec）
 
-研究完成后按现有项目逐一出说明，入口 `改进实践说明/00-总览.md`：
+研究完成后按现有项目逐一出说明，并落到各仓库自己的 spec：
 
-- `01-记账小程序.md` — 分享标题从「我抽到了」改成「我连续记了 N 天」
-- `02-五色玉匣.md` — 分享标题优先晒「我合成了 N 枚九州印」（读 `State.stats().seals`）
-- `03-品牌互动小工具.md` — 销售页加「为什么我们不做打卡送礼」对照节
-- `04-活动长海报工具.md` — 加「动手环节」字段（留空不渲染）
-- `05-企业AI服务与内容.md` — 验收记录 + 售前页「你自己出题」
+- 记账：`Yuanjingtech/jizhang/specs/007-分享文案经历化/`
+- 五色玉匣：`jiuzhou-wxgame/docs/specs/share-copy-experience-20261219.md`（+ `game/spec/wxgame/core/` 软链）
+- 活动长海报：`Yuanjingtech/jizhang/specs/006-活动长海报/spec.md` 第十一节
+- 品牌互动小工具：`research/projects/xhs-tools-20261218/specs/001-品牌互动小工具上线包/`
+- 企业 AI：`Yuanjingtech/sop/ai-employee-acceptance-evidence.md`
+- 索引入口：`改进实践说明/00-总览.md`
 
 ## 文件
 
