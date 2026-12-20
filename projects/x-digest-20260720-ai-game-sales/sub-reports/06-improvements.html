@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>能直接用的改进：五条线，每条都有验收口径</title>
+<style>
+:root{
+  --mibai:#F7F3E8; --tianqing:#7EC5D0; --yuqing:#5ed6c0; --zhusha:#E43F2D;
+  --liujin:#E6B422; --zhuqing:#789262; --dailan:#425066; --xiangse:#F0CE85;
+  --ink:#2a2a28; --ink2:#5b5b54; --line:rgba(66,80,102,.14);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--mibai);color:var(--ink);
+  font-family:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+  font-size:16.5px;line-height:1.95;letter-spacing:.01em;
+  background-image:radial-gradient(circle at 18% 12%,rgba(126,197,208,.10),transparent 42%),
+                   radial-gradient(circle at 82% 78%,rgba(240,206,133,.13),transparent 46%);
+  background-attachment:fixed;
+}
+aside#side{
+  position:fixed;left:0;top:0;width:250px;height:100vh;padding:34px 22px 24px;
+  border-right:1px solid var(--line);background:rgba(247,243,232,.86);
+  backdrop-filter:blur(6px);display:flex;flex-direction:column;gap:22px;z-index:20;
+}
+.brand{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink2);letter-spacing:.14em}
+.seal{
+  display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
+  background:var(--zhusha);color:#FBF7EE;font-size:15px;border-radius:2px;
+  box-shadow:0 1px 0 rgba(0,0,0,.08);transform:rotate(-2deg);
+}
+nav#toc{display:flex;flex-direction:column;gap:2px;overflow:auto;flex:1}
+.toc-item{
+  display:flex;gap:10px;align-items:baseline;text-decoration:none;color:var(--ink2);
+  font-size:13.5px;line-height:1.5;padding:7px 8px 7px 6px;border-left:2px solid transparent;
+  transition:color .2s,border-color .2s,background .2s;
+}
+.toc-item .toc-num{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:rgba(66,80,102,.45)}
+.toc-item:hover{color:var(--dailan);background:rgba(126,197,208,.10)}
+.toc-item.on{color:var(--dailan);border-left-color:var(--zhusha);background:rgba(126,197,208,.13);font-weight:600}
+.side-foot{font-size:11.5px;color:rgba(66,80,102,.55);line-height:1.7;border-top:1px solid var(--line);padding-top:14px}
+
+main{margin-left:250px;padding:0 6vw 140px;max-width:900px}
+.hero{padding:110px 0 64px;position:relative}
+.kicker{font-size:12px;letter-spacing:.32em;color:var(--zhuqing);margin-bottom:26px}
+h1{font-size:clamp(30px,3.6vw,46px);line-height:1.32;margin:0 0 22px;font-weight:600;letter-spacing:.02em}
+.sub{font-size:17px;color:var(--ink2);margin:0 0 26px;max-width:36em;line-height:1.9}
+.rule{width:64px;height:3px;background:var(--zhusha);margin:0 0 22px;border-radius:2px}
+.hero-meta{font-size:12.5px;color:rgba(66,80,102,.62);letter-spacing:.06em;margin:0;font-family:ui-monospace,Menlo,monospace}
+
+section{padding:54px 0 10px;border-top:1px solid var(--line);margin-top:52px}
+.sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:26px}
+.sec-num{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--tianqing);letter-spacing:.1em;padding-top:6px}
+h2{font-size:clamp(21px,2.2vw,27px);margin:0;font-weight:600;letter-spacing:.02em;line-height:1.5}
+h3{font-size:17.5px;margin:34px 0 12px;color:var(--dailan);font-weight:600}
+h3:before{content:"";display:inline-block;width:7px;height:7px;background:var(--liujin);margin-right:9px;transform:rotate(45deg) translateY(-2px)}
+p{margin:0 0 18px;max-width:38em}
+ul,ol{margin:0 0 20px;padding-left:1.3em;max-width:38em}
+li{margin-bottom:9px}
+strong{color:var(--dailan);font-weight:600}
+em{font-style:normal;background:linear-gradient(transparent 62%,rgba(240,206,133,.55) 0);padding:0 1px}
+blockquote{
+  margin:26px 0;padding:20px 26px;border-left:2px solid var(--tianqing);
+  background:rgba(255,255,255,.5);color:var(--ink2);font-size:15.5px;
+}
+blockquote p:last-child{margin-bottom:0}
+code{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;background:rgba(66,80,102,.07);padding:2px 6px;border-radius:3px}
+pre{background:rgba(66,80,102,.055);border:1px solid var(--line);padding:18px 20px;overflow:auto;font-size:13px;line-height:1.75;border-radius:3px}
+pre code{background:none;padding:0}
+table{width:100%;border-collapse:collapse;margin:24px 0 28px;font-size:14.5px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.7}
+th{font-weight:600;color:var(--dailan);background:rgba(126,197,208,.10);font-size:13.5px;letter-spacing:.04em;white-space:nowrap}
+td:first-child,th:first-child{min-width:6.5em}
+tbody tr:hover{background:rgba(255,255,255,.45)}
+a{color:var(--dailan);text-decoration:none;border-bottom:1px solid rgba(66,80,102,.28)}
+a:hover{border-bottom-color:var(--zhusha);color:var(--zhusha)}
+
+.term{
+  border-bottom:1px dashed var(--zhuqing);cursor:help;padding:0 1px;
+  transition:background .18s,border-color .18s;
+}
+.term:hover{background:rgba(126,197,208,.22);border-bottom-color:var(--dailan)}
+.term.active{background:rgba(240,206,133,.55);border-bottom-color:var(--zhusha)}
+
+.card{
+  position:fixed;right:30px;top:50%;transform:translateY(-50%) translateX(16px);
+  width:330px;max-height:70vh;overflow:auto;background:#FFFDF6;border:1px solid var(--line);
+  box-shadow:0 18px 44px rgba(66,80,102,.16);padding:26px 26px 24px;border-radius:3px;
+  opacity:0;pointer-events:none;transition:opacity .26s,transform .26s;z-index:60;
+}
+.card.on{opacity:1;pointer-events:auto;transform:translateY(-50%) translateX(0)}
+.card-x{position:absolute;right:10px;top:8px;border:0;background:none;font-size:20px;color:rgba(66,80,102,.5);cursor:pointer;line-height:1}
+.card-k{font-size:10.5px;letter-spacing:.3em;color:var(--zhuqing);margin-bottom:10px}
+.card h3{margin:0 0 10px;font-size:16px;color:var(--dailan)}
+.card h3:before{display:none}
+.card p{margin:0;font-size:14px;line-height:1.85;color:var(--ink2);max-width:none}
+
+.tone{
+  position:fixed;right:26px;top:22px;z-index:50;width:38px;height:38px;border-radius:50%;
+  border:1px solid var(--line);background:rgba(255,253,246,.9);color:var(--ink2);
+  font-family:inherit;font-size:14px;cursor:pointer;transition:all .2s;
+}
+.tone:hover{border-color:var(--zhuqing);color:var(--zhusha)}
+
+.note{
+  font-size:13.5px;color:rgba(66,80,102,.7);background:rgba(255,255,255,.55);
+  border:1px solid var(--line);padding:16px 20px;margin:22px 0;line-height:1.8;
+}
+.kpi{display:flex;flex-wrap:wrap;gap:18px 20px;margin:28px 0 34px}
+.kpi div{min-width:104px}
+.kpi b{display:block;font-size:26px;color:var(--zhuqing);font-family:ui-monospace,Menlo,monospace;letter-spacing:-.01em}
+.kpi span{font-size:12.5px;color:var(--ink2);letter-spacing:.05em}
+footer{border-top:1px solid var(--line);margin-top:70px;padding-top:26px;font-size:12.5px;color:rgba(66,80,102,.6);line-height:1.9;max-width:38em}
+
+@media (max-width:980px){
+  aside#side{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav#toc{max-height:none}
+  main{margin-left:0;padding:0 22px 90px}
+  .hero{padding:56px 0 40px}
+  .card{right:12px;left:12px;width:auto;top:auto;bottom:16px;transform:translateY(16px)}
+  .card.on{transform:translateY(0)}
+  .tone{top:auto;bottom:18px;right:18px}
+}
+</style>
+</head>
+<body>
+<button id="tone" class="tone" aria-label="开启音效">静</button>
+<aside id="side"><div class="brand"><span class="seal">景</span><span class="brand-t">远景科技 · 研究</span></div><nav id="toc"><a class="toc-item" href="#rule"><span class="toc-num">01</span><span class="toc-t">先说落点规则</span></a>
+<a class="toc-item" href="#game"><span class="toc-num">02</span><span class="toc-t">一 · 五色玉匣：把「质感」变成可跑的验收门</span></a>
+<a class="toc-item" href="#jz"><span class="toc-num">03</span><span class="toc-t">二 · 记账小程序：先修手感，不修功能</span></a>
+<a class="toc-item" href="#sale"><span class="toc-num">04</span><span class="toc-t">三 · 企业 AI 服务：把「验收」变成销售武器</span></a>
+<a class="toc-item" href="#xhs"><span class="toc-num">05</span><span class="toc-t">四 · 小红书内容号：新栏目《我不知道的事》</span></a>
+<a class="toc-item" href="#skills"><span class="toc-num">06</span><span class="toc-t">五 · skills：把「判断力」封装成可售件</span></a>
+<a class="toc-item" href="#order"><span class="toc-num">07</span><span class="toc-t">如果只做一件：先做哪个</span></a></nav><div class="side-foot">落地 2026-12-20 · 正文位置见每节末尾</div></aside><main><header class="hero"><div class="kicker">分报告 五 · 落地</div><h1>能直接用的改进：五条线，每条都有验收口径</h1><p class="sub">正文已分别写进各项目自己的 spec（研究目录只留这份索引）。每条都回答三个问题：改什么、为什么（引哪条结论）、怎么验收。</p><div class="rule"></div><p class="hero-meta">落地 2026-12-20 · 正文位置见每节末尾</p></header><section id="rule"><div class="sec-head"><span class="sec-num">01</span><h2>先说落点规则</h2></div>
+<p>按股东定的规矩：<strong>研究目录只留索引，改进正文放进对应项目自己的 spec</strong>，避免两处维护漂移。</p>
+<table>
+<thead><tr><th>项目</th><th>正文位置</th></tr></thead>
+<tbody>
+<tr><td>五色玉匣（微信小游戏）</td><td><code>gamer/game/jiuzhou-wxgame/docs/specs/game-quality-gate-20260720.md</code>（并在 <code>game/spec/wxgame/core/</code> 建软链）</td></tr>
+<tr><td>记账小程序</td><td><code>jizhang/specs/009-手感与反馈四件套/spec.md</code></td></tr>
+<tr><td>企业 AI 服务</td><td><code>sop/ai-employee-sales-sop.md</code></td></tr>
+<tr><td>小红书内容号</td><td><code>~/.config/alma/xiaohongshu/persona.md</code>（栏目）+ 本机 skill <code>zpd-daily-article</code></td></tr>
+<tr><td>skills</td><td><code>~/.config/alma/skills/game-ui-quality-gate/</code></td></tr>
+</tbody>
+</table>
+</section>
+<section id="game"><div class="sec-head"><span class="sec-num">02</span><h2>一 · 五色玉匣：把「质感」变成可跑的验收门</h2></div>
+<p><strong>依据</strong>：分报告一第四节的四个病因 + 五个 Agent 分工；分报告一第三节的视差卡包四件套。</p>
+
+<h3>改 1：Art Bible 文件化，并且禁止裸色值</h3>
+<ul>
+<li><strong>改什么</strong>：把现在散在 <code>draw.js</code> / <code>content.js</code> 里的颜色、字号、圆角、动画时长收进 <code>js/core/theme.js</code>，成为唯一真源。</li>
+<li><strong>为什么</strong>：「角色一种画风、场景另一种、UI 第三种」的根因是<em>没有单一来源</em>。AI 写代码时每次自己决定颜色，就会出现第三种画风。</li>
+<li><strong>怎么验收</strong>：静态扫描断言——除 <code>theme.js</code> 外，全仓不允许出现 <code>#RRGGBB</code> 字面量（白名单：<code>theme.js</code>、测试脚本、注释）。这条断言本身就是防退化的锁。</li>
+</ul>
+
+<h3>改 2：新套件 <code>check-quality.js</code>——8 项能自动查的，8 项只能人工</h3>
+<table>
+<thead><tr><th>能自动查（写进套件）</th><th>只能人工（写进清单）</th></tr></thead>
+<tbody>
+<tr><td>UI 元素是否越界/重叠（已有程序化布局断言可复用）</td><td>首页是否足够吸引人（<span class="term" data-term="attention">注意力层级</span>第一眼对不对）</td></tr>
+<tr><td>每个可点元素是否有反馈（四件套齐全）</td><td>第一关是否容易理解</td></tr>
+<tr><td>动画时长是否超预算（<span class="term" data-term="tween">补间</span>太长会拖慢操作）</td><td>通关是否有成就感</td></tr>
+<tr><td>同屏粒子数上限（≤24）</td><td>是否愿意继续玩</td></tr>
+<tr><td>资源加载失败是否降级</td><td>配色是否协调（需人眼）</td></tr>
+<tr><td>帧率是否达标（静止 20 / 动画 60）</td><td>材质与光照是否一致</td></tr>
+<tr><td>字号/间距是否来自 <span class="term" data-term="token">token</span></td><td>是否存在素材割裂</td></tr>
+<tr><td>颜色是否越出色板</td><td>动效节奏对不对（需看）</td></tr>
+</tbody>
+</table>
+<p>这条设计直接抄 luxiya 的提醒：<strong>程序能查「UI 是否溢出、资源是否加载失败、帧率是否达标」，查不出「好不好玩」</strong>。所以清单必须分成两半，不能假装全都自动化了。</p>
+
+<h3>改 3：反馈四件套（任何可点元素都要有）</h3>
+<p><strong>按下缩放 0.96 → 音效 → 位移/视差 → 结果文案</strong>。这是把「点击 → 执行」升级成「点击 → 有回应的七拍」最小可行版本。验收：<code>check-fx</code> 加断言，遍历所有 hit 区域，缺任一件即失败。</p>
+
+<h3>改 4：抽卡四段（视差卡包）</h3>
+<p>撕袋（0–180ms，锯齿路径 + 虹彩渐变）→ 卡面升起（180–480ms）→ 倾斜<span class="term" data-term="parallax">视差</span>（480–760ms，双层 <code>translate</code> + 扫光）→ 稀有度刻度点亮（760–900ms）。<strong>全程 0.9 秒</strong>，超过 1.2 秒就会变成「等待」。验收：录制 60fps 帧序列，逐帧检查四段是否存在、总时长在 800–1000ms。</p>
+
+<h3>改 5：五 Agent 分工写进流程，并锁死「验收不许自评」</h3>
+<p>视觉 / 交互 / 素材 / 验收 / 主控。硬规则：<strong>验收 Agent 的输出必须引用 <code>check-quality.js</code> 的 JSON，不允许写「我认为已达标」</strong>。这条来自 luxiya 原话「Agent 不应该自己给自己打高分」，也和我们自己的历史教训一致（158 条断言全绿却漏掉运行时错误）。</p>
+<p class="note">正文：<code>gamer/game/jiuzhou-wxgame/docs/specs/game-quality-gate-20260720.md</code></p>
+</section>
+<section id="jz"><div class="sec-head"><span class="sec-num">03</span><h2>二 · 记账小程序：先修手感，不修功能</h2></div>
+<p><strong>依据</strong>：分报告一第四节的「手感可工程化」与「反馈四件套」；分报告一第三节的卡片视差。</p>
+<table>
+<thead><tr><th>改什么</th><th>为什么</th><th>怎么验收</th></tr></thead>
+<tbody>
+<tr><td>卡片三拍：按下缩放 0.96（90ms）→ 抬起回弹 1.02（180ms）→ 高光扫过（320ms）</td><td>「玩家知道自己点击成功了，却感受不到操作的愉悦」——我们抽卡页现在是「点了就出结果」，中间没有一拍</td><td>WXML 里加 <code>hover-class</code> + 动画类；截图三帧（按下/回弹/高光）</td></tr>
+<tr><td>反馈四件套覆盖到记账主按钮、FAB、抽卡、签到</td><td>同上；也是我们「黄金标准」里「不能点了没反应」的具体化</td><td><code>node scripts/check.js</code> 新增 8 项断言，遍历四个入口的 <code>bindtap</code> 是否都有对应视觉态</td></tr>
+<tr><td>抽卡详情页加轻<span class="term" data-term="parallax">视差</span>（手指倾斜/位移映射，幅度 ≤6px）</td><td>crtv 那条证明「材质与视差」是抽卡爽感的主要来源，不需要真 3D</td><td>真机拖动截图对比，位移幅度在 0–6px 且不抖动</td></tr>
+<tr><td>字号/间距 token 化（<code>app.wxss</code> 变量）</td><td>「细节缺少打磨：字体、间距、阴影没有统一标准」</td><td>静态扫描：页面 wxss 不出现裸 <code>px</code> 字号（白名单：1px 边框）</td></tr>
+</tbody>
+</table>
+<p><strong>不做的事</strong>：不加新功能、不改抽卡概率、不动 1.4.4 提审版本。手感是「改法不改数」，风险最低、体感最强。</p>
+<p class="note">正文：<code>Yuanjingtech/jizhang/specs/009-手感与反馈四件套/spec.md</code></p>
+</section>
+<section id="sale"><div class="sec-head"><span class="sec-num">04</span><h2>三 · 企业 AI 服务：把「验收」变成销售武器</h2></div>
+<p><strong>依据</strong>：分报告四的第 ③④ 节（差异化 + 30 天计划）。</p>
+<table>
+<thead><tr><th>改什么</th><th>为什么</th><th>怎么验收</th></tr></thead>
+<tbody>
+<tr><td>报价单加「一行时薪」：把我们实测的形态时薪写进提案</td><td>Challenger 的 Teach：别人讲「怎么做」，我们能讲「做完之后每小时赚多少」。这是唯一别人拿不到的数据</td><td>报价单模板里三档各有一行时薪，且数字能指回实测记录</td></tr>
+<tr><td>21 题验收加一条「<strong>关掉 AI 再做一遍</strong>」，记无援助得分</td><td>PNAS 那个实验：用 GPT 练习时 +48%、考试 −17%。客户员工能自己复现，才叫落地</td><td>验收单上有一列「无援助得分」，客户当场勾</td></tr>
+<tr><td>异议卡三条（太贵 / 考虑下 / 我自己能做），全部用校准问题，不降价</td><td>Voss：降价等于承认定价虚。校准问题把难题还给对方</td><td>录音回放：出现「主动降价」次数 = 0</td></tr>
+<tr><td>新增免费诊断钩子：用「你公司里 AI 还没碰的三个流程」开场</td><td>nana 那条的「认知盲区」换成客户版，是最省力的破冰</td><td>前 3 通电话里至少 2 通对方主动说出一个流程</td></tr>
+</tbody>
+</table>
+<p class="note">正文：<code>Yuanjingtech/sop/ai-employee-sales-sop.md</code></p>
+</section>
+<section id="xhs"><div class="sec-head"><span class="sec-num">05</span><h2>四 · 小红书内容号：新栏目《我不知道的事》</h2></div>
+<p><strong>依据</strong>：分报告一第二节（nana 的 ZPD 提示词）+ 第五节（无援助得分）+ 分报告四第 ② 节（品类判断）。</p>
+<table>
+<thead><tr><th>改什么</th><th>为什么</th><th>怎么验收</th></tr></thead>
+<tbody>
+<tr><td>新栏目：每天让 AI 写一篇「你可能不知道的事」，我加一段反驳或验证</td><td>收藏 > 点赞 的内容结构（3199 赞 / 3894 收藏）说明读者要的是「可以照做/可以存」的东西；这条栏目零采访成本</td><td>连续 3 天产出；每篇必须有 1 个可点开的原始来源</td></tr>
+<tr><td>标题一律写「钩子」不写「汇报」</td><td>五条推文的收藏数据是第二次独立验证（第一次是我们 12-11 自己三篇 16/2/2 曝光的复盘）</td><td>标题里不出现「我做了/我用了/我测了」开头；改为冲突或数字</td></tr>
+<tr><td>不碰虚拟资料/教育类；只发过程内容</td><td>2026-02 类目门槛 + 2026-04 教育类禁售 + 商业化笔记不推流</td><td>发布前对照红线清单逐条打勾</td></tr>
+</tbody>
+</table>
+<p class="note">正文：<code>~/.config/alma/xiaohongshu/persona.md</code> 新增栏目段落；生成器 skill <code>zpd-daily-article</code>。</p>
+</section>
+<section id="skills"><div class="sec-head"><span class="sec-num">06</span><h2>五 · skills：把「判断力」封装成可售件</h2></div>
+<p><strong>依据</strong>：分报告三的结论——不做截图库，卖「品质验收」这项能力。</p>
+<table>
+<thead><tr><th>skill</th><th>它替用户做什么</th><th>怎么验收</th></tr></thead>
+<tbody>
+<tr><td><strong>game-ui-quality-gate</strong></td><td>给定一款游戏/一个界面，输出：四组检查清单的逐条判定 + 自动项的命令 + 人工项的截图位 + 加权得分 + 修复优先级。核心规则：<strong>不许自己打分，必须贴证据</strong></td><td>对一个真实界面跑一遍：输出里每条判定都带「依据（截图坐标/命令输出/文件行号）」，且给出一条「不通过」</td></tr>
+<tr><td><strong>zpd-daily-article</strong></td><td>每天产出一篇「你不知道的事」，带一个可核验来源 + 一个反问 + 一个 5 分钟能做的动作</td><td>跑一次：文章里至少 1 个真实 URL，且结尾有「关掉本文你能做什么」</td></tr>
+</tbody>
+</table>
+<p>可售性：<code>game-ui-quality-gate</code> 的内容 100% 自产（清单 + 评分表 + 提示词 + 我们自己的截图规范），<strong>零第三方截图</strong>，因此可以作为 SkillPay 候选（建议 ¥99–299，带 8 题验收）。</p>
+<p class="note">正文：<code>~/.config/alma/skills/game-ui-quality-gate/SKILL.md</code>、<code>~/.config/alma/skills/zpd-daily-article/SKILL.md</code></p>
+</section>
+<section id="order"><div class="sec-head"><span class="sec-num">07</span><h2>如果只做一件：先做哪个</h2></div>
+<p>按「改动小 × 体感强 × 有验收」排序：</p>
+<ol>
+<li><strong>五色玉匣的 <code>check-quality.js</code></strong>：它是唯一能防止「以后每次加功能都掉质感」的东西。没有门禁，前面所有美术工作都会慢慢退化。</li>
+<li><strong>记账小程序的卡片三拍</strong>：改动最小（几个 class），体感最直接。</li>
+<li><strong>企业 AI 服务的「一行时薪 + 无援助得分」</strong>：改的是文档，但直接决定下一单能不能报上价。</li>
+</ol>
+<p>不建议先做的是「抽卡四段视差」——它最漂亮，但工作量最大，且没有门禁的话做完也不知道算不算达标。</p>
+</section><footer><p>每条改进的验收方式都写成可执行的检查（脚本名 / 截图要求 / 录音回放），不用「感觉更好」这种口径。</p></footer></main><div id="card" class="card" role="dialog" aria-hidden="true"><button id="cardClose" class="card-x" aria-label="关闭">×</button><div class="card-k">术语</div><h3 id="cardT"></h3><p id="cardD"></p></div><script>var DICT={"zpd":{"t":"最近发展区（ZPD）","d":"维果茨基提出的概念：学生「自己能做到」与「在他人引导下能做到」之间的那段区间。有效的学习发生在这一段里——太难会放弃，太易无增长。"},"grf":{"t":"GamRef","d":"一个付费的远程 MCP 服务（gamref.com）。它把 10 万+ 已上线游戏的界面截图与整理好的工程 Spec（层级树、tokens、状态机）开放给 AI 编码助手检索。定价 7 天 $5.99 / 月 $9 / 年 $49 / 终身 $59。"},"mcp":{"t":"MCP","d":"Model Context Protocol，Anthropic 提出的开放协议。它让 AI 助手用统一方式调用外部工具与数据源，所以「一套数据 + 一个 MCP 端点」就能被多个 AI 客户端使用。"},"spec":{"t":"Spec（工程规格）","d":"把界面的结构写成机器可读的描述：层级树、间距、圆角、配色 token、组件状态机。它的价值不是图，而是「可被 AI 直接照做」的结构。"},"token":{"t":"Design Token","d":"设计里的原子变量：颜色、字号、间距、圆角、阴影。把散落各处的魔法数字收敛成命名变量，改一处全站变。"},"artbible":{"t":"Art Bible（美术规范）","d":"项目级视觉宪法：配色、材质、光照、角色比例、UI 组件样式。有它，AI 每次生成都在同一体系内；没有它，每张图都「单独好看、放一起割裂」。"},"nine":{"t":"9-slice（九宫格缩放）","d":"把一张按钮图切成 9 块，四角不拉伸、四边单向拉伸、中心铺满。这样同一个按钮能适配任意尺寸而不变形。"},"parallax":{"t":"视差（parallax）","d":"多层图像按不同幅度移动，产生深度感。卡牌上表现为「倾斜时前景人物比背景楼宇动得多」。"},"zcr":{"t":"零交叉率（ZCR）","d":"一秒钟内波形穿过零点的次数，是衡量声音「尖锐程度」的客观指标。尖锐的高频噪声 ZCR 高，空灵的低频泛音 ZCR 低。"},"cv":{"t":"变点（CV / 交叉验证）","d":"衡量模型或评分体系在新数据上是否稳定的方法。这里用来提醒：任何「评分表」都要用没参与设计的样本验一遍，否则只是自我安慰。"},"valueeq":{"t":"价值等式","d":"Hormozi 的报价公式：价值 =（梦想结果 × 感知成功率）÷（时间延迟 × 投入精力）。四个变量任一改善都能提价，而不是只能降价。"},"challenger":{"t":"Challenger 销售","d":"CEB/Gartner 研究出的销售类型：不靠关系，靠「用洞察颠覆客户现状认知（Teach）→ 按角色定制（Tailor）→ 主导价格与流程（Take Control）」赢下复杂 B2B 单。"},"spin":{"t":"SPIN 提问法","d":"Rackham 基于 12 年研究提出的四段提问：现状（Situation）→ 问题（Problem）→ 影响（Implication）→ 价值（Need-payoff）。大单里决定成败的是「影响」类问题的数量。"},"tactical":{"t":"战术同理心","d":"Chris Voss 的谈判方法：镜像（重复对方最后几个词）、标注（「听起来你担心的是…」）、校准提问（「我该怎么把它做到你的预算内？」）、指控预演（先说出对方的负面猜测）。"},"positioning":{"t":"定位五要素","d":"April Dunford 的顺序：竞争替代品 → 独特能力 → 价值 → 目标客户 → 市场品类。先换品类，价格锚才会换。"},"tokenpay":{"t":"买断制 / 付费笔记","d":"小红书 2026-12-07 全量的创作者付费能力：读者一次性买断，价格 0.1–100 元，发布后不能切换免费/付费，调价不超过原价 ±50%。"},"sandbox":{"t":"离线 H5 沙箱","d":"小红书小工具的运行形态：ZIP ≤10MB 的网页包，在客户端离线运行。禁止 fetch/XHR/外链/CDN/iframe，21 个原生 API 里没有任何身份（openid）接口。"},"attention":{"t":"注意力层级","d":"界面上每个元素争夺注意力的优先级。好的设计是第一眼看到核心玩法、第二眼知道当前目标、第三眼才是辅助功能。"},"tween":{"t":"补间动画（Tween）","d":"给定起点、终点、时长与缓动曲线，由引擎自动插值出中间帧。手感好不好，八成取决于缓动曲线与时长，而不是特效数量。"},"eCPM":{"t":"eCPM","d":"每千次广告展示的收入。激励视频的 eCPM 决定「多少 DAU 才能养活一个产品」，是小游戏商业模型的第一个数字。"},"ltv":{"t":"LTV（客户终身价值）","d":"一个客户在整个关系周期里贡献的毛利。它决定「获客成本上限」，也决定该不该做低客单生意。"},"pattern":{"t":"模式库（pattern library）","d":"把反复出现的界面解法（商店三列网格、抽卡保底进度条）沉淀成可复用条目。它的价值在「见过并在正确场景复用」，不在图本身。"},"cc0":{"t":"CC0","d":"创作共享的「公共领域贡献」许可：作者放弃一切权利，可商用、可修改、可再分发、无需署名。是唯一无争议可商用的素材许可。"},"fairuse":{"t":"合理使用","d":"著作权法里的例外。中国《著作权法》第 24 条是封闭列举（个人学习、评论引用等），没有「做检索库对外提供服务」这一项，所以不能拿它给商业分发兜底。"},"zpd30":{"t":"无援助得分","d":"离开 AI 之后能独立完成的比例：unaided score = 通过的用例数 ÷ 尝试的用例数。它是「学会了」唯一可验证的口径。"}};
+(function(){
+  var card=document.getElementById('card'),cardT=document.getElementById('cardT'),cardD=document.getElementById('cardD');
+  function openTerm(k){
+    var t=DICT[k]; if(!t){return;}
+    cardT.textContent=t.t; cardD.textContent=t.d;
+    card.classList.add('on'); card.setAttribute('aria-hidden','false');
+    var r=document.querySelector('.term[data-term="'+k+'"]');
+    if(r){document.querySelectorAll('.term.active').forEach(function(e){e.classList.remove('active');});r.classList.add('active');}
+  }
+  function closeTerm(){card.classList.remove('on');card.setAttribute('aria-hidden','true');document.querySelectorAll('.term.active').forEach(function(e){e.classList.remove('active');});}
+  document.addEventListener('click',function(e){
+    var el=e.target.closest?e.target.closest('.term'):null;
+    if(el){e.preventDefault();openTerm(el.getAttribute('data-term'));return;}
+    if(e.target.closest && (e.target.closest('#card')||e.target.closest('#cardClose'))){return;}
+    if(card.classList.contains('on')){closeTerm();}
+  });
+  document.getElementById('cardClose').addEventListener('click',closeTerm);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeTerm();}});
+
+  // 滚动高亮
+  var items=[].slice.call(document.querySelectorAll('.toc-item'));
+  var secs=[].slice.call(document.querySelectorAll('main section'));
+  function mark(){
+    var y=window.scrollY+140,cur=0;
+    for(var i=0;i<secs.length;i++){ if(secs[i].offsetTop<=y){cur=i;} }
+    items.forEach(function(a,i){a.classList.toggle('on',i===cur);});
+  }
+  window.addEventListener('scroll',mark,{passive:true}); mark();
+
+  // 古琴泛音式音效：纯正弦整数倍泛音，软起音，指数长余韵
+  var ac=null,on=false;
+  function ctx(){ if(!ac){ ac=new (window.AudioContext||window.webkitAudioContext)(); } return ac; }
+  function pluck(freq,dur){
+    if(!on){return;}
+    var a=ctx(), t=a.currentTime;
+    var master=a.createGain();
+    master.gain.setValueAtTime(0.0001,t);
+    master.gain.exponentialRampToValueAtTime(0.55,t+0.012);
+    master.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    master.connect(a.destination);
+    var amps=[1,0.42,0.24,0.12,0.06];
+    for(var i=0;i<amps.length;i++){
+      var o=a.createOscillator(), g=a.createGain();
+      o.type='sine'; o.frequency.value=freq*(i+1);
+      g.gain.value=amps[i]/2.2;
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t+dur+0.05);
+    }
+  }
+  document.getElementById('tone').addEventListener('click',function(){
+    on=!on; this.textContent=on?'音':'静';
+    if(on){ if(ac&&ac.state==='suspended'){ac.resume();} pluck(523.25,1.6); }
+  });
+  document.addEventListener('click',function(e){
+    if(!on){return;}
+    if(e.target.closest && e.target.closest('.term')){pluck(659.25,1.4);return;}
+    if(e.target.closest && e.target.closest('.toc-item')){pluck(392.0,1.5);return;}
+    if(e.target.closest && e.target.closest('a')){pluck(440.0,1.2);}
+  });
+
+  // 自检：音效参数 + 结构
+  window.__check=function(){
+    return new Promise(function(res){
+      var ac2=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,44100*2,44100);
+      var dur=1.6,t=0;
+      var master=ac2.createGain();
+      master.gain.setValueAtTime(0.0001,t);
+      master.gain.exponentialRampToValueAtTime(0.55,t+0.012);
+      master.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      master.connect(ac2.destination);
+      var amps=[1,0.42,0.24,0.12,0.06];
+      for(var i=0;i<amps.length;i++){
+        var o=ac2.createOscillator(), g=ac2.createGain();
+        o.type='sine'; o.frequency.value=523.25*(i+1); g.gain.value=amps[i]/2.2;
+        o.connect(g); g.connect(master); o.start(0); o.stop(dur+0.05);
+      }
+      ac2.startRendering().then(function(buf){
+        var d=buf.getChannelData(0),peak=0,zc=0;
+        for(var i=1;i<d.length;i++){ var v=Math.abs(d[i]); if(v>peak){peak=v;} if((d[i-1]<0&&d[i]>=0)||(d[i-1]>0&&d[i]<=0)){zc++;} }
+        res({
+          sections:document.querySelectorAll('main section').length,
+          toc:document.querySelectorAll('.toc-item').length,
+          terms:document.querySelectorAll('.term').length,
+          termsDefined:Object.keys(DICT).length,
+          peak:Math.round(peak*1000)/1000,
+          zcr:Math.round(zc/(d.length/44100)),
+          audioOk: (peak<=0.62 && zc/(d.length/44100)<=2600)
+        });
+      });
+    });
+  };
+})();
+</script>
+</body>
+</html>
